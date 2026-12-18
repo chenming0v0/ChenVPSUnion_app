@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">辰林统一服务器管理</string>
+    <string name="title_activity_main">辰林统一服务器管理</string>
+    <string name="package_name">com.chenlin.chenvpsunion</string>
+    <string name="custom_url_scheme">com.chenlin.chenvpsunion</string>
+</resources>

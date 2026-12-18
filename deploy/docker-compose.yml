@@ -1,0 +1,32 @@
+name: chenvpsunion
+services:
+  controller:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    read_only: true
+    user: '65532:65532'
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    ports:
+      - '127.0.0.1:8080:8080'
+    volumes:
+      - state:/opt/cvu/data
+    environment:
+      CVU_PUBLIC_URL: ${CVU_PUBLIC_URL:-https://panel.example.org}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-172.31.253.1/32}
+      CVU_ADMIN_EMAIL: ${CVU_ADMIN_EMAIL:-}
+      CVU_ADMIN_PASSWORD: ${CVU_ADMIN_PASSWORD:-}
+      CVU_SETUP_TOKEN: ${CVU_SETUP_TOKEN:-}
+      CVU_MASTER_KEY: ${CVU_MASTER_KEY:-}
+    networks: [control]
+networks:
+  control:
+    ipam:
+      config:
+        - subnet: 172.31.253.0/28
+          gateway: 172.31.253.1
+volumes:
+  state:

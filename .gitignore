@@ -32,7 +32,7 @@ coverage.txt
 node_modules/
 web/dist/
 web/.vite/
-dist/
+/dist/
 *.log
 npm-debug.log*
 
@@ -47,3 +47,13 @@ android/capacitor-cordova-android-plugins/build/
 # Playwright / Test artifacts
 test-results/
 playwright-report/
+
+# 本地运行数据与编译生成文件
+/data/
+/bin/
+backend/internal/site/dist/*
+!backend/internal/site/dist/README.txt
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor*.json
+android/.kotlin/
+*.tsbuildinfo

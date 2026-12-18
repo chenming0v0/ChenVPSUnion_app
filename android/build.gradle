@@ -1,0 +1,30 @@
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.7.2'
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.21'
+    }
+}
+
+if (JavaVersion.current().majorVersion != findProperty('cvu.javaVersion')) {
+    throw new GradleException('请将 JAVA_HOME 指向 JDK 21')
+}
+apply from: 'variables.gradle'
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+subprojects {
+    ['com.android.application', 'com.android.library'].each { pluginId ->
+        plugins.withId(pluginId) {
+            android.buildToolsVersion = '35.0.0'
+            dependencies.add('implementation', dependencies.platform('org.jetbrains.kotlin:kotlin-bom:2.1.21'))
+        }
+    }
+}
