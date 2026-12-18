@@ -2,12 +2,12 @@ package migrations
 
 import (
 	"database/sql"
-	_ "embed"
+	"embed"
 	"fmt"
 )
 
-//go:embed 001.sql
-var initial string
+//go:embed *.sql
+var scripts embed.FS
 
 func Apply(db *sql.DB) error {
 	tx, err := db.Begin()
@@ -19,17 +19,25 @@ func Apply(db *sql.DB) error {
 	if err = tx.QueryRow("PRAGMA user_version").Scan(&version); err != nil {
 		return err
 	}
-	switch version {
-	case 0:
-		if _, err = tx.Exec(initial); err != nil {
-			return err
-		}
-		if _, err = tx.Exec("PRAGMA user_version=1"); err != nil {
-			return err
-		}
-	case 1:
-	default:
+	entries, err := scripts.ReadDir(".")
+	if err != nil {
+		return err
+	}
+	if version > len(entries) {
 		return fmt.Errorf("数据库版本 %d 高于当前程序版本", version)
+	}
+	for _, entry := range entries[version:] {
+		sqlText, e := scripts.ReadFile(entry.Name())
+		if e != nil {
+			return e
+		}
+		if _, e = tx.Exec(string(sqlText)); e != nil {
+			return fmt.Errorf("迁移 %s 失败: %w", entry.Name(), e)
+		}
+		version++
+		if _, e = tx.Exec(fmt.Sprintf("PRAGMA user_version=%d", version)); e != nil {
+			return e
+		}
 	}
 	return tx.Commit()
 }

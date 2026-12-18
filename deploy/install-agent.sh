@@ -9,7 +9,7 @@ base=${1%/}
 id=$2
 token=$3
 case "$base" in https://*) ;; *) echo '控制端需要 HTTPS' >&2; exit 2 ;; esac
-case "${base#https://}" in ''|*[!a-zA-Z0-9.:_-]*) echo '站点地址无效' >&2; exit 2 ;; esac
+case "${base#https://}" in ''|*[!a-zA-Z0-9.:_\[\]-]*) echo '站点地址无效' >&2; exit 2 ;; esac
 case "$id" in ''|*[!a-zA-Z0-9_-]*) echo '主机 ID 无效' >&2; exit 2 ;; esac
 case "$(uname -m)" in
   x86_64|amd64) arch=amd64 ;;

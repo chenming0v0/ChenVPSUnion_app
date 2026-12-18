@@ -1,0 +1,9 @@
+.search-box { padding: 0 20px 12px; border-bottom: 1px solid var(--border); }
+.search-box md-icon { color: var(--primary); }
+.search-box input[type=text], .search-box input[type=text]:focus { font-size: 16px; outline: none; border: none; box-shadow: none; padding: 4px; }
+.search-results { min-height: 180px; padding: 10px 14px; }
+.search-results .list-action[aria-selected=true] { background: var(--active); }
+.search-results .grow small { display: block; margin-top: 3px; }
+.search-palette .scroll-row { gap: 5px; }
+.search-palette footer { gap: 8px; }
+@media(max-width: 520px) { .search-palette .chip { padding: 6px 9px; } }

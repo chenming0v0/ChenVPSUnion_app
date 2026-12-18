@@ -161,6 +161,7 @@ func (a *App) Handler() http.Handler {
 		r.Get("/servers", auth(a.servers))
 		r.Post("/servers", auth(a.addServer))
 		r.Delete("/servers/{id}", auth(a.removeServer))
+		r.Post("/servers/{id}/enrollment", auth(a.retryAgent))
 		r.Get("/servers/directory", auth(a.directory))
 		r.Get("/notes", auth(a.notes))
 		r.Get("/notes/snapshot", auth(a.snapshot))

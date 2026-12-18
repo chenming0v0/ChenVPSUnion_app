@@ -243,7 +243,7 @@ type registry struct {
 }
 
 func (a *App) registries(_ http.ResponseWriter, _ *http.Request, p principal) (any, error) {
-	if !p.can("docker:read") {
+	if !p.can("docker:read") || !p.interactive() || (!p.Future && p.HostCount == 0) {
 		return nil, forbidden
 	}
 	return store.List(a.db, `SELECT id,name,url,user,remark FROM docker_registries ORDER BY name`, func(rows *sql.Rows, reg *registry) error {

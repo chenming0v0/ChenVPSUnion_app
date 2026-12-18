@@ -1,0 +1,116 @@
+import { useState } from 'react'
+import { segment, send } from '../../api/client'
+import { useAction, useRemote } from '../../api/hooks'
+import type { Registry } from '../../api/types'
+import { AsyncState, Confirm, Copy, Empty, ErrorText, Panel } from '../../components/Common'
+import { searchText } from '../../components/format'
+import { Button, Field, Password, Submit } from '../../components/md'
+import { notify, useProfile, useRevision } from '../../stores/app'
+
+function RegistryForm({ onClose, saved }: { onClose: () => void; saved: () => void }) {
+  const action = useAction()
+  async function create(form: HTMLFormElement) {
+    const data = Object.fromEntries(new FormData(form))
+    await send('/registries', data)
+    notify('已添加镜像仓库')
+    saved()
+  }
+  return (
+    <Panel title="添加仓库" onClose={onClose} busy={action.busy}>
+      <form
+        className="panel-form"
+        autoComplete="off"
+        onSubmit={(event) => {
+          event.preventDefault()
+          const form = event.currentTarget
+          void action.run(() => create(form))
+        }}
+      >
+        <div className="panel-body stack">
+          <Field label="仓库名称" name="name" required data-focus="" />
+          <Field label="仓库地址" name="url" required placeholder="https://" spellCheck={false} />
+          <Field label="用户名（选填）" name="user" />
+          <Password label="密码或访问令牌（选填）" name="password" autoComplete="new-password" />
+          <Field label="备注（选填）" name="remark" />
+        </div>
+        <footer className="stack">
+          <ErrorText text={action.error} />
+          <div className="actions">
+            <Submit busy={action.busy}>保存仓库</Submit>
+          </div>
+        </footer>
+      </form>
+    </Panel>
+  )
+}
+export function Registries({ search, grid }: { search: string; grid: boolean }) {
+  const manageable = useProfile().user.role === 'Owner'
+  const result = useRemote<Registry[]>('/registries', useRevision())
+  const [target, select] = useState<Registry>()
+  const [adding, add] = useState(false)
+  const visible = (result.data ?? []).filter((item) =>
+    searchText(search, item.name, item.url, item.remark, item.user),
+  )
+  async function remove() {
+    if (!target) return
+    await send(`/registries/${segment(target.id)}`, {}, 'DELETE')
+    select(undefined)
+    result.reload()
+    notify('已删除仓库')
+  }
+  return (
+    <>
+      <div className="spread">
+        <h3>仓库地址簿</h3>
+        {manageable && (
+          <Button variant="primary" icon="add" onClick={() => add(true)}>
+            添加仓库
+          </Button>
+        )}
+      </div>
+      <AsyncState value={result} />
+      {!result.loading && !result.error && !visible.length && (
+        <Empty title="暂无匹配的镜像仓库" icon="inventory_2" />
+      )}
+      <div className={grid ? 'card-grid' : 'docker-list'}>
+        {visible.map((item) => (
+          <article key={item.id} className="card stack">
+            <div className="inline">
+              <h3 className="grow">{item.name}</h3>
+              <Copy value={item.url} label="复制仓库地址" />
+            </div>
+            <dl className="info">
+              <dt>地址</dt>
+              <dd className="mono">{item.url}</dd>
+              <dt>账号</dt>
+              <dd>{item.user || '匿名'}</dd>
+              <dt>备注</dt>
+              <dd>{item.remark || '—'}</dd>
+            </dl>
+            {manageable && (
+              <div className="actions">
+                <Button variant="outline" icon="delete" onClick={() => select(item)}>
+                  删除仓库
+                </Button>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+      {adding && (
+        <RegistryForm
+          onClose={() => add(false)}
+          saved={() => {
+            add(false)
+            result.reload()
+          }}
+        />
+      )}
+      {target && (
+        <Confirm title="删除仓库" confirm="确认删除" onClose={() => select(undefined)} onConfirm={remove}>
+          <p>将从地址簿中删除 {target.name} 及其访问凭据。</p>
+        </Confirm>
+      )}
+    </>
+  )
+}

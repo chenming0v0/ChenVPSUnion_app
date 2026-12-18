@@ -2,8 +2,11 @@ package control
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -56,6 +59,31 @@ func (a *App) socketIdentity(r *http.Request) (principal, error) {
 	}
 	return a.identity(v.digest, v.api)
 }
+
+// 移动端会轮换访问令牌，已建立的连接绑定设备会话，撤销和权限收回始终生效。
+func (a *App) revalidate(p principal) (principal, error) {
+	if p.Token != "" {
+		return a.identity(p.Digest, true)
+	}
+	var id string
+	err := a.db.QueryRow(`SELECT user_id FROM sessions WHERE id=? AND coalesce(refresh_expires,expires)>?`, p.Session, time.Now().Unix()).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return principal{}, unauthorized
+	}
+	if err != nil {
+		return principal{}, err
+	}
+	p.user, err = getUser(a.db, id)
+	if err != nil || p.Status != "active" {
+		return principal{}, unauthorized
+	}
+	return p, nil
+}
+
+func sameAccess(a, b principal) bool {
+	return a.Role == b.Role && a.Future == b.Future && slices.Equal(a.ServerIDs, b.ServerIDs) && slices.Equal(a.Permissions, b.Permissions)
+}
+
 func (a *App) events(w http.ResponseWriter, r *http.Request) {
 	p, err := a.socketIdentity(r)
 	if err != nil {
@@ -84,9 +112,19 @@ func (a *App) events(w http.ResponseWriter, r *http.Request) {
 		case n = <-ch:
 		case <-ticker.C:
 		}
-		p, err = a.identity(p.Digest, p.Token != "")
+		old := p
+		p, err = a.revalidate(p)
 		if err != nil {
+			_ = conn.Close(websocket.StatusPolicyViolation, "session expired")
 			return
+		}
+		if !sameAccess(old, p) {
+			if err = wsjson.Write(ctx, conn, M{"type": "permissions"}); err != nil {
+				return
+			}
+		}
+		if n.kind == "access" {
+			continue
 		}
 		if n.kind != "" && (!p.host(n.host) || (n.kind == "notes" && !p.can("notes:read")) || (n.kind == "servers" && !p.can("server:read"))) {
 			continue
@@ -111,7 +149,7 @@ func (a *App) watchAccess(ctx context.Context, cancel context.CancelFunc, p prin
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			fresh, e := a.identity(p.Digest, p.Token != "")
+			fresh, e := a.revalidate(p)
 			if e != nil || !fresh.host(host) || !fresh.can(permission) {
 				cancel()
 				return

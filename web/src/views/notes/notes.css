@@ -1,0 +1,11 @@
+.note-filter { display: flex; flex-wrap: wrap; gap: 10px; }
+.note-filter > label { flex: 1 1 130px; }
+.note-filter > label:first-child { flex: 2 1 190px; }
+.notes .note { padding: 12px 14px; border-radius: 16px; }
+.note-title { text-align: left; min-height: 44px; }
+.note-title > md-icon { color: var(--primary); font-size: 20px; }
+.note-title > md-icon:last-child { color: var(--muted); }
+.note-meta { display: block; margin-top: 4px; color: var(--subtle); font-size: 12px; }
+.note pre { margin: 12px 0; padding: 14px; border-radius: 12px; background: var(--md-sys-color-surface-container-lowest); line-height: 1.7; user-select: text; }
+.offline-view { height: 100dvh; padding: calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); overflow: auto; }
+.offline-view > * { flex-shrink: 0; }

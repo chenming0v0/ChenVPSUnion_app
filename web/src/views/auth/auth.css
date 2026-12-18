@@ -1,0 +1,44 @@
+.auth-screen {
+  background: var(--md-sys-color-surface-container-lowest);
+  height: 100dvh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: max(env(safe-area-inset-top), 28px) 24px max(env(safe-area-inset-bottom), 28px);
+}
+.auth-screen > * { margin-block: auto; }
+.auth-card {
+  display: grid;
+  width: min(100%, 920px);
+  min-height: 372px;
+  border-radius: 32px;
+  background: var(--md-sys-color-surface-container-low);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 56px;
+  padding: 46px 44px 38px;
+  animation: rise .28s var(--spring);
+}
+.auth-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.auth-brand h1 { font-size: 34px; font-weight: 400; line-height: 1.28; }
+.auth-brand p { line-height: 1.8; color: var(--muted); font-size: 15px; text-wrap: pretty; }
+.auth-content { align-self: center; min-width: 0; }
+.auth-content > form { gap: 22px; }
+.auth-content .field input { min-height: 52px; border-radius: 14px; }
+.auth-content .password-field .icon-button { top: 28px; }
+.auth-content .actions { margin-top: 8px; }
+.setup-steps { display: flex; align-items: center; gap: 6px; color: var(--primary); font-size: 12px; font-family: var(--font-mono); }
+.setup-steps span { height: 5px; width: 46px; border-radius: 6px; background: var(--line); }
+.setup-steps span.active { background: var(--primary); }
+@media (max-width: 700px) {
+  .auth-screen { padding: max(32px, env(safe-area-inset-top)) 22px max(24px, env(safe-area-inset-bottom)); background: var(--md-sys-color-surface); }
+  .auth-card { display: flex; flex-direction: column; padding: 0; gap: 30px; margin: 0; width: min(100%, 440px); min-height: 100%; background: transparent; }
+  .auth-brand { gap: 10px; }
+  .auth-brand img { width: 48px; height: 48px; }
+  .auth-brand h1 { font-size: 28px; }
+  .auth-brand p { font-size: 14px; }
+  .auth-content, .auth-content > form { display: flex; flex-direction: column; width: 100%; flex: 1; }
+  .auth-content .actions { padding-top: 8px; margin-top: auto; }
+  .auth-content .field input { min-height: 48px; }
+  .auth-content .password-field .icon-button { top: 26px; }
+}

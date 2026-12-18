@@ -154,15 +154,11 @@ func (a *App) addServer(_ http.ResponseWriter, r *http.Request, p principal) (an
 		s.Status = "pending"
 		token := security.Token()
 		digest = security.Digest(token)
-		base := a.cfg.PublicURL
-		if base == "" {
-			base = "https://" + r.Host
+		command, e := a.installCommand(r, s.ID, token)
+		if e != nil {
+			return nil, e
 		}
-		u, err := url.Parse(base)
-		if err != nil || u.Hostname() == "" || (!hostPattern.MatchString(u.Hostname()) && net.ParseIP(u.Hostname()) == nil) || strings.Contains(base, "'") {
-			return nil, bad("请先设置有效的公开站点地址")
-		}
-		out["installCommand"] = fmt.Sprintf("curl -fsS '%s/install/install-agent.sh' -o cvu-install.sh && sudo sh cvu-install.sh '%s' '%s' '%s'", base, base, s.ID, token)
+		out["installCommand"] = command
 	}
 	out["server"] = s
 	err := store.Update(a.db, func(tx *sql.Tx) error {
@@ -176,6 +172,45 @@ func (a *App) addServer(_ http.ResponseWriter, r *http.Request, p principal) (an
 	}
 	return out, err
 }
+func (a *App) installCommand(r *http.Request, id, token string) (string, error) {
+	base := a.cfg.PublicURL
+	if base == "" {
+		base = "https://" + r.Host
+	}
+	u, err := url.Parse(base)
+	if err != nil || u.Hostname() == "" || (!hostPattern.MatchString(u.Hostname()) && net.ParseIP(u.Hostname()) == nil) || strings.Contains(base, "'") {
+		return "", bad("请先设置有效的公开站点地址")
+	}
+	return fmt.Sprintf("curl -fsS '%s/install/install-agent.sh' -o cvu-install.sh && sudo sh cvu-install.sh '%s' '%s' '%s'", base, base, id, token), nil
+}
+
+func (a *App) retryAgent(_ http.ResponseWriter, r *http.Request, p principal) (any, error) {
+	id := param(r, "id")
+	if !p.can("server:all") || !p.host(id) {
+		return nil, forbidden
+	}
+	token := security.Token()
+	command, err := a.installCommand(r, id, token)
+	if err != nil {
+		return nil, err
+	}
+	err = store.Update(a.db, func(tx *sql.Tx) error {
+		res, e := tx.Exec(`UPDATE servers SET enrolled=0,agent_digest=? WHERE id=? AND mode='agent'`, security.Digest(token), id)
+		if e != nil {
+			return e
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return missing
+		}
+		return a.record(tx, r, p, "agent.reset", id, id)
+	})
+	if err == nil {
+		a.hub.disconnect(id)
+		a.hub.notify("servers", id)
+	}
+	return M{"installCommand": command}, err
+}
+
 func (a *App) removeServer(_ http.ResponseWriter, r *http.Request, p principal) (any, error) {
 	id := param(r, "id")
 	if !p.can("server:all") || !p.host(id) {

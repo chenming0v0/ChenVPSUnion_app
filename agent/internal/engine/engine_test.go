@@ -58,3 +58,71 @@ func TestLiveContainerPTY(t *testing.T) {
 		t.Fatalf("PTY 未回显或尺寸不符 %q", raw)
 	}
 }
+
+func TestLiveDockerResources(t *testing.T) {
+	id := os.Getenv("CVU_TEST_CONTAINER")
+	volume := os.Getenv("CVU_TEST_VOLUME")
+	if id == "" || volume == "" {
+		t.Skip("需要挂载专用测试卷的临时容器")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 45*time.Second)
+	defer cancel()
+	e, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer e.Close()
+	inventory, err := e.Inventory(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var current *protocol.Container
+	for i := range inventory.Containers {
+		if inventory.Containers[i].ID == id {
+			current = &inventory.Containers[i]
+			break
+		}
+	}
+	if current == nil || current.Status != "running" || len(current.Mounts) == 0 || current.Mem == nil {
+		t.Fatal("缺少测试容器、挂载或内存信息")
+	}
+	if err = removable(inventory.Volumes, volume); err == nil {
+		t.Fatal("引用中的卷被误判为空闲")
+	}
+	var matched bool
+	for _, v := range inventory.Volumes {
+		if v.ID == volume && len(v.UsedBy) > 0 {
+			matched = true
+		}
+	}
+	if !matched {
+		t.Fatal("测试容器挂载引用缺失")
+	}
+	for _, v := range inventory.Networks {
+		if v.Name == "bridge" && !v.System {
+			t.Fatal("未识别系统网络")
+		}
+	}
+	for _, action := range []string{"pause", "unpause", "restart"} {
+		if err = e.Run(ctx, protocol.Action{ID: id, Kind: "containers", Action: action}, ""); err != nil {
+			t.Fatal(action, err)
+		}
+		items, err := e.Index(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		expected := "running"
+		if action == "pause" {
+			expected = "paused"
+		}
+		found := false
+		for _, c := range items {
+			if c.ID == id && c.Status == expected {
+				found = true
+			}
+		}
+		if !found {
+			t.Fatalf("%s 后状态错误", action)
+		}
+	}
+}

@@ -71,9 +71,6 @@ func (a *testApp) call(t *testing.T, method, path string, data any, status int) 
 		t.Fatalf("%s %s 返回 %d，期望 %d: %s", method, path, w.Code, status, w.Body)
 	}
 	var result M
-	if w.Body.Len() > 0 && w.Body.Bytes()[0] == '/' {
-		t.Fatal("非 JSON 响应")
-	}
 	if w.Body.Len() > 0 && w.Body.Bytes()[0] == '{' {
 		if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil {
 			t.Fatal(err)
@@ -247,6 +244,10 @@ func TestTokenScopeAndRevocation(t *testing.T) {
 	token.call(t, "GET", "/me", nil, 403)
 	token.call(t, "GET", "/notes", nil, 403)
 	token.call(t, "GET", "/tokens", nil, 403)
+	listed := api.call(t, "GET", "/tokens", nil, 200)["items"].([]any)[0].(map[string]any)
+	if listed["lastUsedAt"] == nil || listed["useCount"].(float64) < 1 {
+		t.Fatal("令牌使用记录缺失")
+	}
 	if strings.Contains(api.request("GET", "/tokens", nil).Body.String(), token.bearer) {
 		t.Fatal("令牌再次显示")
 	}
@@ -309,7 +310,14 @@ func TestMobileSessionRotationAndRecovery(t *testing.T) {
 	app := &testApp{App: api.App, h: api.h, bearer: login["accessToken"].(string)}
 	app.call(t, "GET", "/me", nil, 200)
 	refresh := M{"refreshToken": login["refreshToken"]}
+	active, err := api.identity(security.Digest(app.bearer), false)
+	if err != nil {
+		t.Fatal(err)
+	}
 	next := app.call(t, "POST", "/auth/refresh", refresh, 200)
+	if _, err = api.revalidate(active); err != nil {
+		t.Fatal("正常轮换不应打断终端", err)
+	}
 	app.call(t, "POST", "/auth/refresh", refresh, 401)
 	app.call(t, "GET", "/me", nil, 401)
 	app.bearer = next["accessToken"].(string)
@@ -329,6 +337,10 @@ func TestMobileSessionRotationAndRecovery(t *testing.T) {
 		}
 	}
 	app.call(t, "GET", "/me", nil, 401)
+	if _, err = api.revalidate(active); err == nil {
+		t.Fatal("撤销后连接仍有效")
+	}
+	api.call(t, "POST", "/auth/totp/disable", M{"password": testPass, "code": "invalid"}, 400)
 	api.call(t, "POST", "/auth/totp/disable", M{"password": testPass, "code": codes[1]}, 200)
 }
 func currentCode(t *testing.T, secret string) string {

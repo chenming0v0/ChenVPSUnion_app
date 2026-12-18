@@ -1,0 +1,28 @@
+.telemetry { display: grid; gap: 7px; grid-template-columns: minmax(48px,.57fr) repeat(2,minmax(0,1fr)); font-size: 12px; }
+.telemetry > div { background: #ffffff08; border-radius: 14px; padding: 10px; min-width: 0; }
+.telemetry small { color: var(--subtle); font-size: 10.5px; white-space: nowrap; }
+.telemetry .spread { gap: 5px; }
+.load-meter { display: flex; flex-direction: column; align-items: center; gap: 6px; grid-row: span 2; }
+.tank { flex: 1; min-height: 58px; width: 76%; max-width: 48px; border-radius: 9px; display: flex; flex-direction: column-reverse; background: var(--line); overflow: hidden; }
+.tank > div { transition: height .35s; border-radius: 5px; }
+.gauge svg { margin: 6px auto 0; width: min(100%,112px); }
+.gauge .arc { stroke-width: 8; stroke: var(--line); stroke-linecap: round; fill: none; transition: stroke-dashoffset .3s ease; }
+.gauge text { fill: var(--fg); font-family: var(--font-mono); font-size: 15px; font-weight: 500; }
+.disks { grid-column: span 2; }
+.disks.draggable { cursor: grab; user-select: none; touch-action: pan-y; }
+.disks.draggable:active { cursor: grabbing; }
+.disks .track { height: 6px; border-radius: 8px; flex: 1; overflow: hidden; background: var(--line); }
+.disks .track > div { height: 100%; border-radius: 8px; transition: width .35s; }
+.disk-slide { animation: rise .18s var(--spring); }
+.disk-dots { display: flex; flex-wrap: wrap; justify-content: center; margin: 0 auto -7px; }
+.disk-dots button { width: 24px; height: 20px; }
+.disk-dots button::before { content: ''; display: block; width: 7px; height: 7px; border-radius: 9px; margin-inline: auto; background: var(--line); }
+.disk-dots button[aria-pressed=true]::before { background: var(--primary); width: 16px; }
+.sample-time, .traffic { font-size: 11px; color: var(--subtle); }
+.traffic { color: var(--muted); }
+@media(max-width: 400px) {
+  .telemetry > div { padding: 8px; }
+  .telemetry { gap: 6px; }
+  .telemetry .spread { gap: 2px; }
+  .telemetry small { font-size: 10px; }
+}

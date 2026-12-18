@@ -130,6 +130,9 @@ func (a *App) login(w http.ResponseWriter, r *http.Request, _ principal) (any, e
 				return failure{401, "请输入动态验证码或备用码", "totp_required"}
 			}
 			if e = a.consumeCode(tx, id, f.Code); e != nil {
+				if errors.Is(e, invalidCode) {
+					return failure{401, invalidCode.message, invalidCode.code}
+				}
 				return e
 			}
 		}
@@ -200,6 +203,9 @@ func (a *App) revoke(w http.ResponseWriter, r *http.Request, p principal, id str
 		}
 		return a.record(tx, r, p, "session.revoke", id, "")
 	})
+	if err == nil {
+		a.hub.notify("access", "")
+	}
 	if err == nil && id == p.Session {
 		a.setCookie(w, r, "")
 	}

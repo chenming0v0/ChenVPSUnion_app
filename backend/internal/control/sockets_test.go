@@ -101,7 +101,15 @@ func TestAgentLifecycleAndTicket(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(w.Body.String(), `"registryMirrors":["https://actual.example.org"]`) || !strings.Contains(w.Body.String(), `"draft":["https://draft.example.org"]`) {
 		t.Fatal(w.Body)
 	}
-	agent.CloseNow()
+	reset := api.call(t, "POST", "/servers/"+id+"/enrollment", M{}, 200)
+	if reset["installCommand"] == created["installCommand"] {
+		t.Fatal("重置探针未轮换令牌")
+	}
 	check("offline")
+	if c, e := dial("/ws/agent/"+id, http.Header{"Authorization": []string{"Bearer " + key}}); e == nil {
+		c.CloseNow()
+		t.Fatal("旧密钥仍可接入")
+	}
+	api.call(t, "POST", "/agent/enroll", enroll, 403)
 	api.call(t, "GET", path, nil, 503)
 }

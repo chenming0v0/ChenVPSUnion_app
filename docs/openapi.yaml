@@ -1,0 +1,1939 @@
+openapi: 3.1.0
+info:
+  title: 辰林统一服务器管理
+  version: 1.0.0
+  description: Web 使用同源会话，安卓使用访问令牌。API Token 的每项操作同时检查签发人权限、令牌权限与主机范围。
+servers:
+- url: /api/v1
+security:
+- cookie: []
+- bearer: []
+paths:
+  /setup/status:
+    get:
+      summary: 查询初始化状态
+      security: []
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /setup/init:
+    post:
+      summary: 原子创建唯一所有者和初始会话
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Setup'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/login:
+    post:
+      summary: 验证密码和可选的动态码或备用码
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/refresh:
+    post:
+      summary: 轮换安卓刷新凭据
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - refreshToken
+              properties:
+                refreshToken:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/logout:
+    post:
+      summary: 撤销当前设备会话
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /me:
+    get:
+      summary: 当前账号、站点和偏好
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /sessions:
+    get:
+      summary: 列出本账号设备
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Session'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /sessions/{id}:
+    delete:
+      summary: 撤销指定设备
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /settings:
+    put:
+      summary: 保存终端偏好
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Settings'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/totp/setup:
+    post:
+      summary: 准备十分钟有效的验证器密钥
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - password
+              properties:
+                password:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - secret
+                - uri
+                properties:
+                  secret:
+                    type: string
+                  uri:
+                    type: string
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/totp/enable:
+    post:
+      summary: 验证动态码并签发十组备用码
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - code
+              properties:
+                code:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - backupCodes
+                properties:
+                  backupCodes:
+                    type: array
+                    items:
+                      type: string
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/totp/disable:
+    post:
+      summary: 验证身份并关闭两步验证
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - password
+              - code
+              properties:
+                password:
+                  type: string
+                code:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /groups:
+    get:
+      summary: 列出工作组
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Group'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 创建工作组
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /members:
+    get:
+      summary: 查看可管理团队和实际主机数
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Team'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 创建成员账号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberCreate'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /members/{id}:
+    patch:
+      summary: 仅更新指定字段
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemberPatch'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: 移除成员与关联会话
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /tokens:
+    get:
+      summary: 查看令牌范围和最近调用
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenList'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 签发令牌并一次性显示原文
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Issue'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Issued'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /tokens/{id}:
+    patch:
+      summary: 暂停或恢复令牌
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - active
+                  - paused
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: 永久吊销令牌
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /servers:
+    get:
+      summary: 列出有权限的主机与采样
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Server'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 添加探针或纯 SSH 主机
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServerInput'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerCreated'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /servers/{id}:
+    delete:
+      summary: 删除没有活动备忘的主机
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /servers/directory:
+    get:
+      summary: 获取已授权主机目录
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Host'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /servers/{id}/enrollment:
+    post:
+      summary: 撤销旧探针并签发新的注册命令
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - installCommand
+                properties:
+                  installCommand:
+                    type: string
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /agent/enroll:
+    post:
+      summary: 由探针使用一次性凭据注册
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - id
+              - token
+              - agentDigest
+              properties:
+                id:
+                  type: string
+                token:
+                  type: string
+                agentDigest:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /notes:
+    get:
+      summary: 读取备忘或游标之后的变更
+      parameters:
+      - name: serverId
+        in: query
+        schema:
+          type: string
+        required: false
+      - name: updated_since
+        in: query
+        schema:
+          type: integer
+        required: false
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Note'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 创建加密备忘
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteInput'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /notes/{id}:
+    put:
+      summary: 按版本更新备忘
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteEdit'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: 按版本写入删除记录
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      - name: version
+        in: query
+        schema:
+          type: integer
+        required: true
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /notes/snapshot:
+    get:
+      summary: 在同一事务中读取游标和增量
+      parameters:
+      - name: since
+        in: query
+        schema:
+          type: integer
+        required: false
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Snapshot'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /search:
+    get:
+      summary: 跨类别检索
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+        required: true
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Search'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /audit:
+    get:
+      summary: 查询最近 500 条授权审计记录
+      parameters:
+      - name: serverId
+        in: query
+        schema:
+          type: string
+        required: false
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Audit'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /ws-ticket:
+    post:
+      summary: 签发有效期 30 秒的单次握手票据
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ticket
+                properties:
+                  ticket:
+                    type: string
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /docker/{id}:
+    get:
+      summary: 读取主机 Docker 资源与配置
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inventory'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /docker/{id}/action:
+    post:
+      summary: 下发单项 Docker 操作
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Action'
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /docker/{id}/mirrors:
+    put:
+      summary: 保存镜像加速草稿
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - draft
+              properties:
+                draft:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - draft
+                properties:
+                  draft:
+                    type: array
+                    items:
+                      type: string
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /registries:
+    get:
+      summary: 列出仓库元数据
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Registry'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: 新增仓库凭据
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              - url
+              properties:
+                name:
+                  type: string
+                url:
+                  type: string
+                user:
+                  type: string
+                password:
+                  type: string
+                remark:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registry'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /registries/{id}:
+    delete:
+      summary: 移除仓库凭据
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    cookie:
+      type: apiKey
+      in: cookie
+      name: cvu_session
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Permission:
+      type: string
+      enum:
+      - server:read
+      - server:all
+      - docker:read
+      - docker:restart
+      - docker:pull
+      - docker:all
+      - bash:exec
+      - notes:read
+      - notes:all
+      - token:manage
+      - team:admin
+      - audit:read
+    Scope:
+      type: string
+      enum:
+      - server:read
+      - docker:read
+      - docker:restart
+      - docker:pull
+      - docker:all
+      - bash:exec
+      - notes:read
+      - notes:all
+    OK:
+      type: object
+      required:
+      - ok
+      properties:
+        ok:
+          type: boolean
+    Error:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+    Status:
+      type: object
+      required:
+      - initialized
+      properties:
+        initialized:
+          type: boolean
+    Setup:
+      type: object
+      required:
+      - setupToken
+      - name
+      - email
+      - password
+      properties:
+        setupToken:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 12
+          writeOnly: true
+        siteTitle:
+          type: string
+        client:
+          type: string
+          enum:
+          - android
+    Login:
+      type: object
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          writeOnly: true
+        code:
+          type: string
+        client:
+          type: string
+          enum:
+          - android
+    Group:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    Automation:
+      type: object
+      required:
+      - id
+      - name
+      - task
+      - issued
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        task:
+          type: string
+        issued:
+          type: boolean
+    MemberPatch:
+      type: object
+      properties:
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+          - Admin
+          - Member
+          - Viewer
+        groupId:
+          type: string
+        status:
+          type: string
+          enum:
+          - active
+          - paused
+        serverIds:
+          type: array
+          items:
+            type: string
+        includeFutureHosts:
+          type: boolean
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+    MemberCreate:
+      type: object
+      required:
+      - name
+      - email
+      - password
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 12
+          writeOnly: true
+        role:
+          type: string
+          enum:
+          - Admin
+          - Member
+          - Viewer
+        groupId:
+          type: string
+        status:
+          type: string
+          enum:
+          - active
+          - paused
+        serverIds:
+          type: array
+          items:
+            type: string
+        includeFutureHosts:
+          type: boolean
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+    User:
+      type: object
+      required:
+      - id
+      - email
+      - name
+      - role
+      - groupId
+      - status
+      - serverIds
+      - includeFutureHosts
+      - permissions
+      - hostCount
+      - twoFactorEnabled
+      properties:
+        id:
+          type: string
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+          - Owner
+          - Admin
+          - Member
+          - Viewer
+        groupId:
+          type: string
+        status:
+          type: string
+          enum:
+          - active
+          - paused
+        serverIds:
+          type: array
+          items:
+            type: string
+        includeFutureHosts:
+          type: boolean
+        permissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Permission'
+        hostCount:
+          type: integer
+        twoFactorEnabled:
+          type: boolean
+        automations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Automation'
+    Team:
+      type: object
+      required:
+      - items
+      - totalHosts
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+        totalHosts:
+          type: integer
+    Settings:
+      type: object
+      required:
+      - defaultServerId
+      - autoOpen
+      - fontSize
+      properties:
+        defaultServerId:
+          type: string
+        autoOpen:
+          type: boolean
+        fontSize:
+          type: integer
+          minimum: 8
+          maximum: 36
+    Session:
+      type: object
+      required:
+      - id
+      - device
+      - ip
+      - createdAt
+      - current
+      properties:
+        id:
+          type: string
+        device:
+          type: string
+        ip:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        current:
+          type: boolean
+    Profile:
+      type: object
+      required:
+      - user
+      - siteTitle
+      - settings
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        siteTitle:
+          type: string
+        settings:
+          $ref: '#/components/schemas/Settings'
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+    Issue:
+      type: object
+      required:
+      - name
+      - owner
+      - purpose
+      - serverIds
+      - scopes
+      - expiresAt
+      properties:
+        name:
+          type: string
+        owner:
+          type: string
+        ownerId:
+          type: string
+        purpose:
+          type: string
+        task:
+          type: string
+        serverIds:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          uniqueItems: true
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scope'
+          minItems: 1
+          uniqueItems: true
+        expiresAt:
+          type: string
+          format: date-time
+    Token:
+      type: object
+      required:
+      - name
+      - owner
+      - purpose
+      - serverIds
+      - scopes
+      - expiresAt
+      - id
+      - issuerId
+      - createdAt
+      - hostCount
+      - status
+      - lastUsedAt
+      - useCount
+      properties:
+        name:
+          type: string
+        owner:
+          type: string
+        ownerId:
+          type: string
+        purpose:
+          type: string
+        task:
+          type: string
+        serverIds:
+          type: array
+          items:
+            type: string
+        scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Scope'
+          minItems: 1
+          uniqueItems: true
+        expiresAt:
+          type: string
+          format: date-time
+        id:
+          type: string
+        issuerId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        hostCount:
+          type: integer
+        status:
+          type: string
+          enum:
+          - active
+          - paused
+          - expired
+          - revoked
+        lastUsedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        useCount:
+          type: integer
+    TokenList:
+      type: object
+      required:
+      - items
+      - totalHosts
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Token'
+        totalHosts:
+          type: integer
+    Issued:
+      type: object
+      required:
+      - token
+      - secret
+      properties:
+        token:
+          $ref: '#/components/schemas/Token'
+        secret:
+          type: string
+    Host:
+      type: object
+      required:
+      - id
+      - name
+      - ip
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        ip:
+          type: string
+    Disk:
+      type: object
+      required:
+      - mount
+      - total
+      - used
+      - pct
+      properties:
+        mount:
+          type: string
+        total:
+          type: integer
+        used:
+          type: integer
+        pct:
+          type: number
+    Metrics:
+      type: object
+      required:
+      - cpu
+      - mem
+      - load
+      - cpuCores
+      - cpuModel
+      - kernel
+      - os
+      - memTotal
+      - uptime
+      - netUp
+      - netDown
+      - disks
+      properties:
+        cpu:
+          type: number
+        mem:
+          type: number
+        load:
+          type: number
+        cpuCores:
+          type: integer
+        cpuModel:
+          type: string
+        kernel:
+          type: string
+        os:
+          type: string
+        memTotal:
+          type: integer
+        uptime:
+          type: integer
+        netUp:
+          type: integer
+        netDown:
+          type: integer
+        disks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Disk'
+    ServerInput:
+      type: object
+      required:
+      - name
+      - ip
+      - mode
+      properties:
+        name:
+          type: string
+        ip:
+          type: string
+        mode:
+          type: string
+          enum:
+          - ssh
+          - agent
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        username:
+          type: string
+        fingerprint:
+          type: string
+        region:
+          type: string
+        provider:
+          type: string
+        expireDate:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        password:
+          type: string
+          writeOnly: true
+        privateKey:
+          type: string
+          writeOnly: true
+    Server:
+      type: object
+      required:
+      - id
+      - name
+      - ip
+      - mode
+      - status
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        ip:
+          type: string
+        mode:
+          type: string
+          enum:
+          - ssh
+          - agent
+        port:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        username:
+          type: string
+        fingerprint:
+          type: string
+        region:
+          type: string
+        provider:
+          type: string
+        expireDate:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        status:
+          type: string
+          enum:
+          - pending
+          - connecting
+          - online
+          - offline
+          - ssh-only
+        sampledAt:
+          type: string
+          format: date-time
+        metrics:
+          $ref: '#/components/schemas/Metrics'
+    ServerCreated:
+      type: object
+      required:
+      - server
+      properties:
+        server:
+          $ref: '#/components/schemas/Server'
+        installCommand:
+          type: string
+    NoteInput:
+      type: object
+      required:
+      - serverId
+      - title
+      - content
+      properties:
+        serverId:
+          type: string
+        title:
+          type: string
+        content:
+          type: string
+        category:
+          type: string
+        pinned:
+          type: boolean
+    NoteEdit:
+      type: object
+      required:
+      - serverId
+      - title
+      - content
+      - version
+      properties:
+        serverId:
+          type: string
+        title:
+          type: string
+        content:
+          type: string
+        category:
+          type: string
+        pinned:
+          type: boolean
+        version:
+          type: integer
+    Note:
+      type: object
+      required:
+      - serverId
+      - title
+      - content
+      - id
+      - version
+      - updatedAt
+      properties:
+        serverId:
+          type: string
+        title:
+          type: string
+        content:
+          type: string
+        category:
+          type: string
+        pinned:
+          type: boolean
+        id:
+          type: string
+        version:
+          type: integer
+        updatedAt:
+          type: string
+          format: date-time
+        deletedAt:
+          type: string
+          format: date-time
+    Snapshot:
+      type: object
+      required:
+      - items
+      - cursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Note'
+        cursor:
+          type: integer
+    Audit:
+      type: object
+      required:
+      - id
+      - actor
+      - action
+      - target
+      - serverId
+      - ip
+      - createdAt
+      properties:
+        id:
+          type: string
+        actor:
+          type: string
+        action:
+          type: string
+        target:
+          type: string
+        serverId:
+          type: string
+        ip:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    Mount:
+      type: object
+      required:
+      - source
+      - destination
+      - rw
+      properties:
+        source:
+          type: string
+        destination:
+          type: string
+        rw:
+          type: boolean
+    Container:
+      type: object
+      required:
+      - id
+      - serverId
+      - name
+      - image
+      - status
+      - exitCode
+      - ports
+      - env
+      - mounts
+      - createdAt
+      properties:
+        id:
+          type: string
+        serverId:
+          type: string
+        name:
+          type: string
+        image:
+          type: string
+        status:
+          type: string
+          enum:
+          - running
+          - paused
+          - stopped
+          - exited
+        exitCode:
+          type: integer
+        ports:
+          type: array
+          items:
+            type: string
+        cpu:
+          type: number
+        mem:
+          type: integer
+        memLimit:
+          type: integer
+        env:
+          type: array
+          items:
+            type: string
+        mounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Mount'
+        createdAt:
+          type: string
+          format: date-time
+    Resource:
+      type: object
+      required:
+      - id
+      - serverId
+      - name
+      - usedBy
+      - system
+      properties:
+        id:
+          type: string
+        serverId:
+          type: string
+        name:
+          type: string
+        driver:
+          type: string
+        mountpoint:
+          type: string
+        subnet:
+          type: string
+        gateway:
+          type: string
+        usedBy:
+          type: array
+          items:
+            type: string
+        system:
+          type: boolean
+        size:
+          type: integer
+    DockerSettings:
+      type: object
+      required:
+      - registryMirrors
+      - draft
+      - dockerVersion
+      - dataRoot
+      properties:
+        registryMirrors:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+        draft:
+          type: array
+          items:
+            type: string
+        dockerVersion:
+          type: string
+        dataRoot:
+          type: string
+    Inventory:
+      type: object
+      required:
+      - containers
+      - images
+      - networks
+      - volumes
+      - settings
+      properties:
+        containers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Container'
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/Resource'
+        networks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Resource'
+        volumes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Resource'
+        settings:
+          $ref: '#/components/schemas/DockerSettings'
+    Action:
+      type: object
+      required:
+      - kind
+      - id
+      - action
+      properties:
+        kind:
+          type: string
+          enum:
+          - containers
+          - images
+          - volumes
+          - networks
+        id:
+          type: string
+        action:
+          type: string
+          enum:
+          - start
+          - stop
+          - pause
+          - unpause
+          - restart
+          - remove
+          - pull
+        registryId:
+          type: string
+    Registry:
+      type: object
+      required:
+      - id
+      - name
+      - url
+      - user
+      - remark
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+        user:
+          type: string
+        remark:
+          type: string
+    Search:
+      type: object
+      required:
+      - servers
+      - containers
+      - notes
+      properties:
+        servers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Server'
+        containers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Container'
+        notes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Note'

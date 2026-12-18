@@ -210,7 +210,11 @@ func (h *hub) start(ctx context.Context, server string, frame protocol.Frame) (*
 }
 func (c *call) send(ctx context.Context, f protocol.Frame) error {
 	f.ID = c.id
-	write, stop := context.WithTimeout(ctx, 10*time.Second)
+	// 请求取消独立于公用探针连接，禁止将一次页面关闭传播给整个节点。
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	write, stop := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer stop()
 	return wsjson.Write(write, c.peer.conn, f)
 }

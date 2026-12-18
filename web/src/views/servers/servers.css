@@ -1,0 +1,60 @@
+.map-card { border-radius: 26px; padding: 16px 18px; gap: 14px; }
+.map-card .pills > md-icon { color: var(--primary); }
+.map-card .spread > .row { margin-left: auto; }
+.map-mode { border-radius: 99px; display: flex; gap: 4px; background: var(--md-sys-color-surface-container-low); border: 1px solid var(--line); padding: 3px; }
+.map-mode .chip { border-radius: 99px; border: none; min-height: 30px; }
+.map-mode .chip[aria-pressed=true] { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+.map-stage { height: clamp(300px,43dvh,460px); background: radial-gradient(circle at 50% 48%,#24365870,#0b0f17f5 78%); border: 1px solid var(--border); border-radius: 20px; position: relative; overflow: hidden; display: grid; place-items: center; }
+.map-surface { position: absolute; inset: 0; cursor: grab; }
+.map-surface:active { cursor: grabbing; }
+.map-message { position: absolute; bottom: 10px; right: 14px; color: var(--muted); pointer-events: none; }
+.region-strip { padding-bottom: 5px; gap: 10px; }
+.region-card { display: grid; gap: 7px; min-width: 150px; padding: 11px 14px; border-radius: 16px; text-align: left; background: var(--panel); border: 1px solid var(--border); font-size: 13px; }
+.region-card[aria-pressed=true] { background: #a8c7fa12; border-color: var(--primary); }
+.region-card .spread { gap: 18px; }
+.region-card .status-pill { font-size: 11px; height: 20px; }
+.region-card strong { max-width: 220px; }
+.host-card { position: relative; display: grid; gap: 12px; transition: border-color .2s; }
+.host-card:hover { border-color: var(--line); }
+.host-open, .ssh-row > button:first-child { text-align: left; }
+.host-open { position: static; }
+.host-open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.host-card .disks.draggable, .host-card .icon-button { position: relative; z-index: 1; }
+.host-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; color: var(--primary); background: #a8c7fa17; flex-shrink: 0; }
+.host-heading .mono, .ssh-row .mono { display: block; color: var(--subtle); font-size: 12px; }
+.host-heading strong, .ssh-row strong { font-size: 15px; }
+.ssh-row { background: var(--panel); border-radius: 18px; border: 1px solid var(--border); padding-right: 10px; gap: 5px; }
+.ssh-row > button:first-child { padding: 14px 6px 14px 16px; }
+.ssh-row md-icon { color: var(--primary); }
+.ssh-row:hover { background: var(--raised); }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--subtle); flex-shrink: 0; }
+.dot.online { background: var(--ok); }
+.dot.offline { background: var(--err); }
+.dot.connecting, .dot.pending { background: var(--warn); }
+.server-details .card-grid { align-items: stretch; }
+.server-details .telemetry { max-width: 520px; width: 100%; }
+.server-details .telemetry .gauge svg { width: min(100%,144px); }
+.audit-entry > md-icon { color: var(--primary); }
+.audit-entry + .audit-entry { border-top: 1px solid var(--border); padding-top: 14px; }
+@media(max-width: 1023px) {
+  .servers-page { gap: 10px; }
+  .mobile-host-tools { font-size: 12px; color: var(--muted); }
+  .mobile-host-tools > .inline { gap: 2px; }
+  .mobile-host-tools b { color: var(--primary); }
+  .mobile-host-tools md-filled-tonal-button { --md-filled-tonal-button-container-height: 36px; --md-filled-tonal-button-leading-space: 13px; --md-filled-tonal-button-trailing-space: 15px; }
+  .host-card.compact { padding: 10px 14px 12px; gap: 6px; }
+  .host-card .host-heading { gap: 4px; }
+  .host-card .host-heading .icon-button { margin-block: -5px; }
+  .host-card.compact .host-open { gap: 8px; }
+  .host-card.compact .host-open strong { font-size: 14px; }
+  .compact-stats { display: flex; justify-content: space-between; color: var(--muted); gap: 6px; font-size: 12px; }
+  .compact-stats b { color: var(--fg); }
+  .host-card .spread { gap: 4px; }
+  .host-card .status-pill { height: 21px; padding-inline: 8px; }
+  .server-details .page-title .inline { max-width: 100%; }
+  .server-details .page-title .row { margin-left: 0; }
+}
+@media(max-width: 350px) {
+  .compact-stats { font-size: 11px; }
+  .mobile-host-tools { font-size: 11px; }
+}

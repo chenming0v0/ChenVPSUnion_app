@@ -12,7 +12,7 @@ import (
 	"github.com/pquerna/otp/totp"
 )
 
-var invalidCode = failure{401, "验证码无效或已使用", "invalid_code"}
+var invalidCode = failure{400, "验证码无效或已使用", "invalid_code"}
 
 func (a *App) confirmPassword(p principal, password string) error {
 	if !p.interactive() {

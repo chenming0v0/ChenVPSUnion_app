@@ -13,6 +13,7 @@ import (
 type tokenForm struct {
 	Name      string    `json:"name"`
 	Owner     string    `json:"owner"`
+	OwnerID   string    `json:"ownerId,omitempty"`
 	Purpose   string    `json:"purpose"`
 	Task      string    `json:"task"`
 	ServerIDs []string  `json:"serverIds"`
@@ -21,19 +22,23 @@ type tokenForm struct {
 }
 type apiToken struct {
 	tokenForm
-	ID        string `json:"id"`
-	CreatedAt string `json:"createdAt"`
-	Status    string `json:"status"`
-	HostCount int    `json:"hostCount"`
+	ID         string  `json:"id"`
+	CreatedAt  string  `json:"createdAt"`
+	Status     string  `json:"status"`
+	HostCount  int     `json:"hostCount"`
+	IssuerID   string  `json:"issuerId"`
+	LastUsedAt *string `json:"lastUsedAt"`
+	UseCount   int64   `json:"useCount"`
 }
 
 func (a *App) tokens(_ http.ResponseWriter, _ *http.Request, p principal) (any, error) {
 	if !p.can("token:manage") {
 		return nil, forbidden
 	}
-	items, err := store.List(a.db, `SELECT id,name,owner,purpose,task,expires_at,created_at,status FROM api_tokens WHERE issuer=? OR ? ORDER BY created_at DESC`, func(r *sql.Rows, t *apiToken) error {
+	items, err := store.List(a.db, `SELECT id,name,owner,purpose,task,expires_at,created_at,status,
+ issuer,coalesce(owner_id,''),last_used_at,use_count FROM api_tokens WHERE issuer=? OR ? ORDER BY created_at DESC`, func(r *sql.Rows, t *apiToken) error {
 		var expiry string
-		if err := r.Scan(&t.ID, &t.Name, &t.Owner, &t.Purpose, &t.Task, &expiry, &t.CreatedAt, &t.Status); err != nil {
+		if err := r.Scan(&t.ID, &t.Name, &t.Owner, &t.Purpose, &t.Task, &expiry, &t.CreatedAt, &t.Status, &t.IssuerID, &t.OwnerID, &t.LastUsedAt, &t.UseCount); err != nil {
 			return err
 		}
 		date, e := time.Parse(time.RFC3339Nano, expiry)
@@ -80,13 +85,31 @@ func (a *App) issueToken(_ http.ResponseWriter, r *http.Request, p principal) (a
 	if !f.ExpiresAt.After(time.Now()) {
 		return nil, bad("到期时间须晚于当前时间")
 	}
-	t := apiToken{tokenForm: f, ID: security.ID(), CreatedAt: stamp(), Status: "active", HostCount: len(f.ServerIDs)}
+	t := apiToken{tokenForm: f, IssuerID: p.ID, ID: security.ID(), CreatedAt: stamp(), Status: "active", HostCount: len(f.ServerIDs)}
 	secret := "cvu_api_" + security.Token()
 	err := store.Update(a.db, func(tx *sql.Tx) error {
 		if e := validateGrant(tx, p, t.ServerIDs, t.Scopes, apiScopes); e != nil {
 			return e
 		}
-		if _, e := tx.Exec(`INSERT INTO api_tokens(id,issuer,digest,name,owner,purpose,task,expires_at,created_at) VALUES(?,?,?,?,?,?,?,?,?)`, t.ID, p.ID, security.Digest(secret), t.Name, t.Owner, t.Purpose, t.Task, t.ExpiresAt.UTC().Format(time.RFC3339Nano), t.CreatedAt); e != nil {
+		if t.OwnerID != "" {
+			account, e := getUser(tx, t.OwnerID)
+			if e != nil {
+				return e
+			}
+			if account.ID != p.ID && (!p.can("team:admin") || !manageable(p, account)) {
+				return forbidden
+			}
+			t.Owner = account.Name
+		} else if p.can("team:admin") {
+			var matched string
+			if e := tx.QueryRow(`SELECT CASE WHEN count(*)=1 THEN max(id) ELSE '' END FROM users WHERE email=? OR name=?`, t.Owner, t.Owner).Scan(&matched); e != nil {
+				return e
+			}
+			t.OwnerID = matched
+		}
+		if _, e := tx.Exec(`INSERT INTO api_tokens(id,issuer,digest,name,owner,purpose,task,expires_at,created_at,owner_id)
+   VALUES(?,?,?,?,?,?,?,?,?,nullif(?,''))`, t.ID, p.ID, security.Digest(secret), t.Name, t.Owner, t.Purpose, t.Task,
+			t.ExpiresAt.UTC().Format(time.RFC3339Nano), t.CreatedAt, t.OwnerID); e != nil {
 			return e
 		}
 		if e := insertGrant(tx, t.ID, t.ServerIDs, t.Scopes, true); e != nil {

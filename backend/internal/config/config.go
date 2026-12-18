@@ -15,7 +15,17 @@ type Config struct {
 }
 
 func Load() (Config, error) {
-	c := Config{Address: os.Getenv("CVU_LISTEN"), Dir: os.Getenv("CVU_DATA_DIR"), PublicURL: strings.TrimSuffix(os.Getenv("CVU_PUBLIC_URL"), "/"), AdminEmail: os.Getenv("CVU_ADMIN_EMAIL"), AdminPassword: os.Getenv("CVU_ADMIN_PASSWORD"), MasterKey: os.Getenv("CVU_MASTER_KEY"), SetupToken: os.Getenv("CVU_SETUP_TOKEN"), AgentDir: os.Getenv("CVU_AGENT_DIR"), Origins: []string{"https://localhost"}}
+	c := Config{
+		Address:       os.Getenv("CVU_LISTEN"),
+		Dir:           os.Getenv("CVU_DATA_DIR"),
+		PublicURL:     strings.TrimSuffix(os.Getenv("CVU_PUBLIC_URL"), "/"),
+		AdminEmail:    os.Getenv("CVU_ADMIN_EMAIL"),
+		AdminPassword: os.Getenv("CVU_ADMIN_PASSWORD"),
+		MasterKey:     os.Getenv("CVU_MASTER_KEY"),
+		SetupToken:    os.Getenv("CVU_SETUP_TOKEN"),
+		AgentDir:      os.Getenv("CVU_AGENT_DIR"),
+		Origins:       []string{"https://localhost"},
+	}
 	if c.Address == "" {
 		c.Address = "127.0.0.1:8080"
 	}

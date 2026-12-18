@@ -1,0 +1,113 @@
+:root {
+  /* 官方 Material Web Dark Token 映射 */
+  --md-sys-color-background: #111318;
+  --md-sys-color-on-background: #e2e2e9;
+  --md-sys-color-surface: #111318;
+  --md-sys-color-surface-dim: #111318;
+  --md-sys-color-surface-bright: #37393e;
+  --md-sys-color-surface-container-lowest: #0c0e13;
+  --md-sys-color-surface-container-low: #191c22;
+  --md-sys-color-surface-container: #1d2026;
+  --md-sys-color-surface-container-high: #282a31;
+  --md-sys-color-surface-container-highest: #33353c;
+
+  --md-sys-color-on-surface: #e2e2e9;
+  --md-sys-color-on-surface-variant: #c4c6d0;
+  --md-sys-color-outline: #8e9099;
+  --md-sys-color-outline-variant: #44474f;
+
+  --md-sys-color-primary: #a8c7fa;
+  --md-sys-color-on-primary: #062e6f;
+  --md-sys-color-primary-container: #0842a0;
+  --md-sys-color-on-primary-container: #d3e3fd;
+
+  --md-sys-color-secondary: #bec6dc;
+  --md-sys-color-on-secondary: #283141;
+  --md-sys-color-secondary-container: #3a4458;
+  --md-sys-color-on-secondary-container: #dae2f9;
+
+  --md-sys-color-tertiary: #6dd58c;
+  --md-sys-color-on-tertiary: #0a3818;
+  --md-sys-color-tertiary-container: #0f5223;
+  --md-sys-color-on-tertiary-container: #c4eed0;
+
+  --md-sys-color-error: #f2b8b5;
+  --md-sys-color-on-error: #601410;
+  --md-sys-color-error-container: #8c1d18;
+  --md-sys-color-on-error-container: #f9dedc;
+
+  --md-sys-color-warning: #fdd663;
+  --md-sys-color-warning-container: #4a3b10;
+  --md-sys-color-on-warning-container: #fef0c3;
+
+  /* 官方 Material Web 字体与图标字体 */
+  --md-ref-typeface-brand: "Roboto", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --md-ref-typeface-plain: "Roboto", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --md-icon-font: "Material Symbols Rounded";
+  --font-mono: "Roboto Mono", "JetBrains Mono", Consolas, monospace;
+
+  /* 调整官方组件深色容器色 */
+  --md-list-container-color: transparent;
+  --md-dialog-container-color: var(--md-sys-color-surface-container-high);
+  --md-outlined-text-field-container-shape: 14px;
+  --md-outlined-select-text-field-container-shape: 14px;
+  --md-filled-tonal-button-container-shape: 999px;
+  --md-filled-button-container-shape: 999px;
+  --md-outlined-button-container-shape: 999px;
+  --md-filter-chip-container-shape: 10px;
+  --md-assist-chip-container-shape: 10px;
+}
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+/* 仅重置原生 HTML 排版元素，严禁对 <md-*> Web Components 全局清零 margin/padding，否则会覆盖其 Shadow DOM :host 居中与内边距 */
+html, body, h1, h2, h3, h4, h5, h6, p, ul, ol, li, figure, blockquote, dl, dd, pre {
+  margin: 0;
+  padding: 0;
+}
+html, body {
+  height: 100%;
+  background: var(--md-sys-color-background);
+  color: var(--md-sys-color-on-surface);
+  font-family: var(--md-ref-typeface-plain);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.mono { font-family: var(--font-mono); }
+
+md-icon {
+  font-family: "Material Symbols Rounded";
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--md-sys-color-surface-container-highest);
+  border-radius: 99px;
+}
+
+/* 语义状态药丸 */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.status-pill.ok { background: var(--md-sys-color-tertiary-container); color: var(--md-sys-color-on-tertiary-container); }
+.status-pill.warn { background: var(--md-sys-color-warning-container); color: var(--md-sys-color-on-warning-container); }
+.status-pill.err { background: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+.status-pill.neutral { background: var(--md-sys-color-surface-container-highest); color: var(--md-sys-color-on-surface-variant); }
+.status-pill.primary { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }

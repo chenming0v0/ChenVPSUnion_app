@@ -1,0 +1,36 @@
+.team-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.team-filters > .field { flex: 1 1 120px; }
+.team-filters > .field:first-child { flex: 2 1 180px; }
+.member-card { text-align: left; width: 100%; transition: background .2s, border-color .2s; }
+.member-card:hover { background: var(--raised); border-color: var(--line); }
+.member-card .avatar, .access-icon { width: 44px; height: 44px; }
+.member-card .inline .muted, .token-card .inline .muted { margin-top: 4px; }
+.member-card .pills { gap: 6px; }
+.member-card .spread:last-child { border-top: 1px solid var(--border); padding-top: 12px; margin-top: auto; }
+.member-card .spread .inline { gap: 2px; }
+.access-icon { flex: none; display: grid; place-items: center; border-radius: 15px; color: var(--primary); background: #a8c7fa1a; }
+.access-list { list-style: none; }
+.access-list li { display: flex; gap: 10px; align-items: center; min-height: 38px; padding-block: 5px; font-size: 13px; }
+.access-list li + li { border-top: 1px solid var(--border); }
+.access-list md-icon { font-size: 18px; color: var(--primary); }
+.access-list code, .picker code { color: var(--subtle); overflow-wrap: anywhere; max-width: 52%; }
+.picker { gap: 10px; }
+.picker .inline { gap: 0; }
+.picker-list { max-height: min(254px,36dvh); overflow: auto; border: 1px solid var(--border); border-radius: 14px; padding: 7px 12px; }
+.picker-list .check { min-height: 42px; font-size: 13px; }
+.picker-list .check + .check { border-top: 1px solid var(--border); }
+.permission-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.permission-grid label { padding: 10px; border: 1px solid var(--border); border-radius: 12px; font-size: 13px; }
+.permission-grid label:has(:checked) { border-color: #a8c7fa70; background: #a8c7fa12; }
+.permission-grid code { display: block; max-width: none; margin-top: 2px; font-size: 11px; }
+.preset { gap: 7px; align-items: flex-start; }
+.token-card .info { gap: 8px; grid-template-columns: 64px 1fr; }
+.token-card .spread { border-top: 1px solid var(--border); padding-top: 10px; }
+@media(max-width: 480px) {
+  .team-filters > .field:first-child { flex-basis: 100%; }
+  .team-filters > .field { flex-basis: 110px; }
+  .member-card .avatar { width: 36px; height: 36px; }
+  .member-card .pills { gap: 4px; }
+  .permission-grid label { padding: 9px 7px; gap: 7px; font-size: 12px; }
+  .picker .spread .inline { margin-left: auto; }
+}

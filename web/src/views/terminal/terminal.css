@@ -1,0 +1,60 @@
+.terminal-view { height: 100%; min-height: 0; display: flex; background: #0c0e13; }
+.pty-sidebar { flex: 0 0 clamp(188px,19vw,274px); padding: 10px; overflow: auto; background: var(--md-sys-color-surface-container-low); border-right: 1px solid var(--border); }
+.pty-sidebar > .spread { padding-left: 12px; }
+.term-hosts .list-action { padding: 11px; }
+.term-hosts code { color: var(--subtle); display: block; font-size: 11px; margin-top: 3px; }
+.pty-content { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.pty-content > .empty { flex: 1; }
+.pty-tabs { padding: 6px 10px 5px; gap: 4px; flex-shrink: 0; border-bottom: 1px solid var(--border); }
+.pty-tab { background: var(--panel); border-radius: 13px; height: 38px; gap: 0; overflow: hidden; }
+.pty-tab.active { color: var(--primary); background: var(--active); }
+.pty-tab [role=tab] { display: flex; align-items: center; gap: 8px; max-width: 180px; height: 100%; padding-left: 13px; }
+.pty-tab .icon-button { width: 34px; height: 34px; margin: 0 2px; }
+.pty-tab md-icon { font-size: 17px; }
+.pty-pane { flex: 1; min-width: 0; min-height: 0; position: relative; }
+.pty-host { position: absolute; inset: 10px 6px 6px 12px; }
+.pty-host .xterm { height: 100%; }
+.pty-info { position: absolute; display: flex; align-items: center; gap: 10px; justify-content: center; left: 10px; right: 10px; bottom: 10px; width: fit-content; margin: auto; padding: 10px 14px; background: var(--raised); color: var(--muted); border-radius: 14px; overflow-wrap: anywhere; }
+.keys { border-top: 1px solid var(--border); flex-shrink: 0; padding: 6px 10px; }
+.keys .scroll-row { padding: 4px 0; gap: 5px; }
+.keys button { background: var(--raised); padding: 7px 11px; border-radius: 9px; font-family: var(--font-mono); font-size: 12px; min-width: 34px; }
+.keys button:active, .keys button[aria-pressed=true] { background: var(--active); }
+.keys .snippets span { margin-right: 6px; }
+.keys .key-strip .icon-button { display: none; }
+@media(max-width: 1023px) {
+  .terminal-view { background: transparent; }
+  .mobile-command { height: 48px; flex: none; border-radius: 28px; background: var(--raised); display: flex; gap: 10px; align-items: center; padding: 0 16px; color: var(--muted); text-align: left; margin-bottom: 8px; animation: split-in .43s cubic-bezier(.18,.87,.29,1.05); }
+  .mobile-command md-icon { color: var(--primary); }
+  .pty-tabs { padding: 0 0 4px; border: 0; }
+  .pty-tab [role=tab] { max-width: 132px; font-size: 13px; }
+  .pty-tab { height: 36px; }
+  .pty-host { inset: 6px 2px 4px 6px; }
+  .pty-pane { background: #0c0e13; border-radius: 14px; overflow: hidden; }
+  .keys { padding: 4px 0 0; }
+  .keys .key-strip .icon-button { display: flex; padding: 0; }
+  .keys .key-strip { display: grid; grid-template-rows: repeat(2,40px); grid-auto-flow: column; grid-auto-columns: max-content; }
+  .keys .snippets:not(.expanded) { display: none; }
+  .keys .snippets.expanded { animation: rise .2s var(--spring); }
+  .keys button { height: 40px; min-width: 40px; }
+  .keys .scroll-row { padding: 2px 0; }
+  .panel.terminal-picker { transform-origin: 45% 100px; animation: unfold .34s cubic-bezier(.24,.82,.32,1); }
+  .terminal-picker form input[type=search] { border-radius: 99px; height: 48px; }
+}
+/* 软键盘压缩视口后，已有会话通过标签栏的加号继续新建连接。 */
+@media(max-width: 1023px) and (max-height: 540px) {
+  .workspace:has(.terminal-mode .pty-tabs) .terminal-top { display: none; }
+  .mobile-command:has(+ .pty-tabs) { display: none; }
+  .keys .key-strip { display: flex; }
+  .keys button, .keys .key-strip .icon-button { height: 36px; }
+  .shell:has(.terminal-mode .pty-tabs) .mobile-nav { padding-block: 4px calc(4px + env(safe-area-inset-bottom)); }
+}
+@keyframes split-in {
+  0% { transform: translateY(-48px) scale(.99); opacity: 0; }
+  32% { transform: translateY(-44px) scale(.98); opacity: .6; }
+  74% { transform: translateY(2px); opacity: 1; }
+  100% { transform: translateY(0); }
+}
+@keyframes unfold {
+  0% { clip-path: inset(72px 14px calc(100% - 120px) round 24px); opacity: .55; }
+  100% { clip-path: inset(0 round 0); opacity: 1; }
+}

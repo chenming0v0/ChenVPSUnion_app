@@ -1,0 +1,41 @@
+.docker-nav { gap: 4px; border-bottom: 1px solid var(--border); padding-bottom: 0; }
+.docker-nav button { padding: 8px 18px 13px; font-weight: 500; color: var(--muted); border-bottom: 3px solid transparent; }
+.docker-nav button[aria-current=page] { color: var(--primary); border-color: var(--primary); }
+.docker-filters { display: flex; align-items: end; gap: 12px; }
+.docker-filters > .field:first-child:not(.grow) { min-width: 130px; width: 32%; }
+.docker-unavailable summary { color: var(--subtle); font-size: 13px; }
+.docker-list { display: flex; flex-direction: column; gap: 10px; }
+.container-card { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+.container-card.chosen { border-color: var(--primary); background: #a8c7fa0c; }
+.container-header button { text-align: left; gap: 8px; }
+.container-header .icon-button { margin-block: -5px; }
+.container-header button > md-icon:first-child { color: var(--primary); }
+.container-header small { display: block; color: var(--subtle); margin-top: 3px; }
+.container-meta { min-width: 0; background: #ffffff06; padding: 10px; border-radius: 12px; display: grid; gap: 6px; grid-template-columns: minmax(0,1fr); }
+.container-meta md-icon { font-size: 17px; color: var(--subtle); }
+.port-chips { position: relative; display: flex; align-items: center; gap: 5px; overflow: hidden; font-size: 12px; white-space: nowrap; }
+.port-chips code, .port-chips button { border-radius: 7px; background: var(--active); color: var(--md-sys-color-on-secondary-container); padding: 3px 7px; }
+.port-chips button { flex-shrink: 0; background: var(--md-sys-color-primary-container); }
+.port-measure { position: absolute; visibility: hidden; pointer-events: none; }
+.container-usage { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; font-size: 12px; color: var(--muted); }
+.container-usage b { font-family: var(--font-mono); color: var(--fg); }
+.container-usage .bar { height: 5px; overflow: hidden; border-radius: 6px; margin-top: 7px; background: var(--line); }
+.container-usage .bar span { display: block; height: 100%; border-radius: 6px; background: var(--ok); }
+.container-usage > div + div .bar span { background: var(--primary); }
+.log-stream { min-height: 260px; max-height: 54dvh; overflow: auto; padding: 14px; color: var(--muted); background: var(--md-sys-color-surface-container-lowest); border-radius: 15px; line-height: 1.65; font-size: 12px; }
+.env-list .list-action { min-height: 40px; padding: 6px 8px; }
+.env-list md-icon { font-size: 16px; }
+@media(min-width: 720px) {
+  .docker-list .container-card { grid-template-columns: minmax(0,1fr) minmax(0,1fr); padding: 12px 16px; align-items: center; }
+  .docker-list .container-meta { grid-column: 2; grid-row: span 2; }
+}
+@media(max-width: 540px) {
+  .docker-nav { justify-content: space-between; gap: 0; }
+  .docker-nav button { padding: 7px 8px 10px; font-size: 13px; }
+  .docker-filters { gap: 6px; }
+  .docker-filters > .field:first-child:not(.grow) { min-width: 110px; width: 36%; }
+  .docker-filters select, .docker-filters input[type=search] { font-size: 13px; padding: 8px; }
+  .container-card { gap: 12px; }
+  .container-header { gap: 8px; }
+  .bulk-tools md-filled-tonal-button { --md-filled-tonal-button-container-height: 34px; --md-filled-tonal-button-leading-space: 12px; --md-filled-tonal-button-trailing-space: 12px; }
+}

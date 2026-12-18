@@ -48,6 +48,14 @@ func (a *App) addGroup(_ http.ResponseWriter, r *http.Request, p principal) (any
 	})
 	return M{"id": id, "name": f.Name}, err
 }
+
+type automation struct {
+	ID     string `json:"id"`
+	Name   string `json:"name"`
+	Task   string `json:"task"`
+	Issued bool   `json:"issued"`
+}
+
 func (a *App) members(_ http.ResponseWriter, _ *http.Request, p principal) (any, error) {
 	if !p.can("team:admin") {
 		return nil, forbidden
@@ -63,6 +71,14 @@ func (a *App) members(_ http.ResponseWriter, _ *http.Request, p principal) (any,
 			return nil, e
 		}
 		if p.Role == "Owner" || id == p.ID || manageable(p, u) {
+			u.Automations, e = store.List(a.db, `SELECT id,name,task,issuer=? FROM api_tokens
+    WHERE (issuer=? OR owner_id=?) AND status<>'revoked' AND julianday(expires_at)>julianday('now')`,
+				func(r *sql.Rows, item *automation) error {
+					return r.Scan(&item.ID, &item.Name, &item.Task, &item.Issued)
+				}, id, id, id)
+			if e != nil {
+				return nil, e
+			}
 			items = append(items, u)
 		}
 	}
@@ -286,13 +302,16 @@ func (a *App) editMember(_ http.ResponseWriter, r *http.Request, p principal) (a
 		u, e = getUser(tx, u.ID)
 		return e
 	})
+	if err == nil {
+		a.hub.notify("access", "")
+	}
 	return u, err
 }
 func (a *App) removeMember(_ http.ResponseWriter, r *http.Request, p principal) (any, error) {
 	if !p.can("team:admin") {
 		return nil, forbidden
 	}
-	return nil, store.Update(a.db, func(tx *sql.Tx) error {
+	err := store.Update(a.db, func(tx *sql.Tx) error {
 		u, err := getUser(tx, param(r, "id"))
 		if err != nil {
 			return err
@@ -305,4 +324,8 @@ func (a *App) removeMember(_ http.ResponseWriter, r *http.Request, p principal) 
 		}
 		return a.record(tx, r, p, "member.remove", u.ID, "")
 	})
+	if err == nil {
+		a.hub.notify("access", "")
+	}
+	return nil, err
 }

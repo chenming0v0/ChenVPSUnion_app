@@ -26,6 +26,7 @@ type user struct {
 	TwoFactor   bool            `json:"twoFactorEnabled"`
 	HostCount   int             `json:"hostCount"`
 	Settings    json.RawMessage `json:"-"`
+	Automations []automation    `json:"automations,omitempty"`
 }
 type principal struct {
 	user
@@ -91,7 +92,13 @@ func (a *App) authenticate(r *http.Request) (principal, error) {
 	if raw == "" {
 		return principal{}, unauthorized
 	}
-	return a.identity(security.Digest(raw), strings.HasPrefix(raw, "cvu_api_"))
+	p, err := a.identity(security.Digest(raw), strings.HasPrefix(raw, "cvu_api_"))
+	if err != nil || p.Token == "" {
+		return p, err
+	}
+	// 只计入真实请求，长连接的周期性鉴权不增加调用次数。
+	_, err = a.db.Exec(`UPDATE api_tokens SET last_used_at=?,use_count=use_count+1 WHERE id=?`, stamp(), p.Token)
+	return p, err
 }
 func (a *App) identity(digest string, api bool) (principal, error) {
 	p := principal{Digest: digest}

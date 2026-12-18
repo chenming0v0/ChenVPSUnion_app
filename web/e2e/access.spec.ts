@@ -1,0 +1,202 @@
+import { randomUUID } from 'node:crypto'
+import {
+  api,
+  button,
+  createMember,
+  createToken,
+  dialog,
+  expect,
+  login,
+  mobile,
+  shot,
+  test,
+  unique,
+} from './fixtures'
+import type { AccessList, Server, User } from '../src/api/types'
+
+test('首次建号后可重新登录，地图记忆和双端主机列表', async ({ page, seed }) => {
+  await login(page)
+  await expect(page.getByRole('heading', { name: '服务器集群' })).toBeVisible()
+  await expect(page.locator('.map-surface[aria-busy="false"] canvas').first()).toBeVisible()
+  await shot(page, 'desktop-hosts')
+  await button(page, '2D 地图').click()
+  await expect(page.locator('[aria-label="二维节点分布"][aria-busy="false"] canvas').first()).toBeVisible()
+  await shot(page, 'desktop-map')
+  await button(page, '收起地图').click()
+  await page.reload()
+  await expect(button(page, '展开地图')).toBeVisible()
+  await expect(page.locator('.map-stage')).toHaveCount(0)
+  await expect(button(page, `查看主机 ${seed.hosts[0].name}`)).toBeVisible()
+  await shot(page, 'desktop-collapsed')
+  await page.setViewportSize(mobile)
+  await expect(page.getByRole('navigation', { name: '手机端主导航' })).toBeVisible()
+  await expect(page.getByTestId('host-card').nth(3)).toBeInViewport({ ratio: 1 })
+  const pending = page.getByTestId('host-card').filter({ has: button(page, `查看主机 ${seed.hosts[0].name}`) })
+  await expect(pending).not.toContainText('0%')
+  await shot(page, 'mobile-hosts')
+  await button(page, 'Agent').click()
+  await expect(page.getByText('AI 运维助手正在开发中')).toBeVisible()
+  await button(page, '账号菜单').click()
+  await button(page, '退出登录').click()
+  await button(page, '确认退出').click()
+  await expect(button(page, '登录')).toBeVisible()
+})
+
+test('桌面团队 · 创建空授权成员，筛选并分配主机，保留未编辑权限', async ({ signed: page, seed }) => {
+  const suffix = unique()
+  const name = `只读账号 ${suffix}`
+  const total = (await api<Server[]>(page.request, '/servers')).length
+  await button(page, '团队与权限').click()
+  await expect(page.getByText(`集群主机总数 ${total} 台`, { exact: false })).toBeVisible()
+  await button(page, '创建成员账号').click()
+  const form = dialog(page, '创建成员账号')
+  await form.getByLabel('昵称').fill(name)
+  await form.getByLabel('邮箱').fill(`${suffix}@e2e.example.invalid`)
+  await form.getByLabel('初始密码').fill(randomUUID())
+  await form.getByLabel('工作组').selectOption(seed.group.id)
+  await form.getByLabel('团队角色').selectOption('Viewer')
+  await expect(form.getByText(/当前未选择主机/)).toBeVisible()
+  await button(page, '预览成员账号').click()
+  await expect(dialog(page, '确认创建成员账号')).toContainText('无主机访问权限')
+  await button(page, '确认创建').click()
+  await expect(form).toHaveCount(0)
+  await page.getByRole('button', { name: /^回归工作组/ }).click()
+  await page.getByRole('combobox', { name: '角色' }).selectOption('Viewer')
+  await page.getByRole('combobox', { name: '状态' }).selectOption('active')
+  await page.getByLabel('搜索成员').fill(name)
+  const card = button(page, `查看成员 ${name}`)
+  await expect(card).toContainText('无主机访问权限')
+  await shot(page, 'desktop-team')
+  await card.click()
+  await button(page, '编辑').click()
+  const editor = dialog(page, '编辑成员权限')
+  const host = seed.hosts[6]
+  await editor.getByLabel('搜索主机').fill(host.ip)
+  await editor.getByRole('checkbox', { name: new RegExp(host.name) }).check()
+  await button(page, '预览变更').click()
+  await expect(dialog(page, '确认权限变更')).toContainText(host.name)
+  const patch = page.waitForRequest(
+    (request) => request.method() === 'PATCH' && request.url().includes('/members/'),
+  )
+  await button(page, '确认保存').click()
+  expect((await patch).postDataJSON()).toEqual({ serverIds: [host.id] })
+  await expect(card).toContainText(`1 / ${total}`)
+  const members = await api<AccessList<User>>(page.request, '/members')
+  expect(members.items.find((item) => item.name === name)?.permissions).toEqual(['server:read'])
+})
+
+test('手机团队 · 只读核对、全量与零访问切换、暂停恢复和移除', async ({ signed: page, seed }) => {
+  const member = await createMember(page, seed)
+  const task = `巡检任务 ${unique()}`
+  await api(page.request, '/tokens', {
+    name: `关联凭据 ${unique()}`,
+    owner: member.name,
+    ownerId: member.id,
+    purpose: '成员交接回归',
+    task,
+    serverIds: [seed.hosts[0].id],
+    scopes: ['server:read'],
+    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+  })
+  await page.setViewportSize(mobile)
+  await button(page, '更多').click()
+  await button(page, '团队与权限').click()
+  const card = button(page, `查看成员 ${member.name}`)
+  await card.click()
+  const detail = dialog(page, '成员权限详情（只读）')
+  await expect(detail.getByRole('checkbox')).toHaveCount(0)
+  await expect(detail).toContainText(seed.hosts[0].name)
+  await expect(detail).toContainText('notes:read')
+  await expect(detail).toContainText(task)
+  await shot(page, 'mobile-team-detail')
+  await button(page, '编辑').click()
+  await button(page, '全部主机（含今后新增）').click()
+  await button(page, '预览变更').click()
+  await expect(dialog(page, '确认权限变更')).toContainText('含今后新增主机')
+  await button(page, '确认保存').click()
+  await expect(card).toContainText('含今后新增主机')
+  await card.click()
+  await button(page, '编辑').click()
+  await button(page, '指定主机').click()
+  await button(page, '预览变更').click()
+  await expect(dialog(page, '确认权限变更')).toContainText('无主机访问权限')
+  await button(page, '确认保存').click()
+  await expect(card).toContainText('无主机访问权限')
+  for (const [action, label] of [
+    ['暂停', '已暂停'],
+    ['恢复', '正常'],
+    ['移除', ''],
+  ]) {
+    await card.click()
+    await button(page, action === '移除' ? '移除成员' : `${action}访问`).click()
+    await expect(dialog(page, `${action}成员访问`)).toContainText(member.email)
+    await expect(dialog(page, `${action}成员访问`)).toContainText(task)
+    await button(page, `确认${action}`).click()
+    if (label) await expect(card).toContainText(label)
+    else await expect(card).toHaveCount(0)
+  }
+})
+
+test('桌面 Token · 空选阻断、短期只读、归属与一次性密钥', async ({ signed: page, seed }) => {
+  const name = `只读凭据 ${unique()}`
+  await button(page, 'Token & API').click()
+  await button(page, '签发新 Token').click()
+  const form = dialog(page, '签发新 Token')
+  await form.getByLabel('Token 名称').fill(name)
+  await form.getByRole('combobox', { name: '关联团队成员' }).selectOption(seed.profile.user.id)
+  await expect(form.getByLabel('负责人', { exact: true })).toHaveValue(seed.profile.user.name)
+  await form.getByLabel('负责人').fill('巡检负责人')
+  await form.getByLabel('用途').fill('只读检查')
+  await form.getByLabel('关联任务').fill('每日巡检')
+  await expect(form.locator('input:checked')).toHaveCount(0)
+  await button(page, '核对授权').click()
+  await expect(form.getByText('请至少选择一台授权主机')).toBeVisible()
+  await expect(form.getByText('请至少选择一项操作权限')).toBeVisible()
+  await form.getByRole('checkbox', { name: new RegExp(`^${seed.hosts[0].name} `) }).check()
+  await button(page, '核对授权').click()
+  await expect(form.getByText('请至少选择一项操作权限')).toBeVisible()
+  await button(page, '短期只读监控（7 天）').click()
+  await expect(form.getByTestId('permission-picker').locator('input:checked')).toHaveCount(2)
+  await button(page, '核对授权').click()
+  const check = dialog(page, '核对 Token 授权')
+  await expect(check).toContainText('server:read')
+  await expect(check).toContainText('docker:read')
+  await expect(check).not.toContainText('bash:exec')
+  await shot(page, 'desktop-token-review')
+  await button(page, '确认签发').click()
+  await expect(dialog(page, 'Token 签发成功').locator('pre')).not.toBeEmpty()
+  await button(page, '已保存，关闭').click()
+  await expect(dialog(page, 'Token 签发成功')).toHaveCount(0)
+  const article = page.getByRole('article', { name })
+  await expect(article).toContainText('巡检负责人')
+  await expect(article).toContainText('每日巡检')
+  await expect(article).toContainText('尚未使用')
+  await article.getByRole('button', { name: '展开明细' }).click()
+  await expect(article).toContainText(seed.hosts[0].name)
+})
+
+test('手机 Token · 更多与头像入口共享名单，暂停、恢复、永久吊销', async ({ signed: page, seed }) => {
+  const token = await createToken(page, seed)
+  await page.setViewportSize(mobile)
+  await button(page, '更多').click()
+  await button(page, 'Token & API').click()
+  const card = page.getByRole('article', { name: token.name })
+  await card.getByRole('button', { name: '展开明细' }).click()
+  for (const host of seed.hosts.slice(0, 2)) await expect(card).toContainText(host.name)
+  await shot(page, 'mobile-token-detail')
+  await card.getByRole('button', { name: '暂停' }).click()
+  await button(page, '确认暂停').click()
+  await expect(card).toContainText('已暂停')
+  await button(page, '主机').click()
+  await button(page, '账号菜单').click()
+  await button(page, 'Token & API').click()
+  await card.getByRole('button', { name: '恢复' }).click()
+  await button(page, '确认恢复').click()
+  await expect(card).toContainText('使用中')
+  await card.getByRole('button', { name: '更多 Token 操作' }).click()
+  await button(page, '永久吊销').click()
+  await expect(dialog(page, '永久吊销 Token')).toContainText('凭据将永久失效')
+  await button(page, '确认永久吊销').click()
+  await expect(card).toContainText('已吊销')
+  await expect(card.getByRole('button', { name: '恢复' })).toHaveCount(0)
+})

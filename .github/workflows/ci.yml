@@ -17,7 +17,28 @@ jobs:
       - run: docker compose -f deploy/docker-compose.yml config --quiet
       - run: sh -n deploy/install-agent.sh
 
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --prefix web
+      - run: npm run typecheck --prefix web
+      - run: npm run build --prefix web
+      - run: node scripts/budget.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: web/dist
+          retention-days: 1
+          if-no-files-found: error
+
   backend:
+    needs: web
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -25,6 +46,11 @@ jobs:
         with:
           go-version: '1.26.x'
           cache-dependency-path: backend/go.sum
+      - uses: actions/download-artifact@v5
+        with:
+          name: site
+          path: web/dist
+      - run: node scripts/embed.mjs
       - run: go vet ./... && go test -race -count=1 ./...
         working-directory: backend
       - run: sudo apt-get update -qq && sudo apt-get install -y openssh-server
@@ -43,3 +69,85 @@ jobs:
         working-directory: agent
       - run: bash scripts/live-docker.sh
       - run: bash scripts/build-go.sh agent
+
+  android:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - uses: actions/download-artifact@v5
+        with:
+          name: site
+          path: web/dist
+      - run: npm ci && npm run sync
+      - run: ./gradlew testDebugUnitTest assembleDebug :app:assembleDebugAndroidTest
+        working-directory: android
+      - name: 允许测试进程访问 KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: cd android && ./gradlew :app:connectedDebugAndroidTest
+
+  e2e-smoke:
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/download-artifact@v5
+        with:
+          name: site
+          path: web/dist
+      - run: node scripts/embed.mjs
+      - run: npm ci --prefix web
+      - run: npx playwright install --with-deps chromium
+        working-directory: web
+      - run: go build -o "$RUNNER_TEMP/cvu" ./cmd/server
+        working-directory: backend
+      - name: 首次建号与双端交互回归
+        run: |
+          export CVU_DATA_DIR="$RUNNER_TEMP/cvu-state" CVU_LISTEN=127.0.0.1:18765 BASE_URL=http://127.0.0.1:18765
+          export CVU_SETUP_TOKEN=$(openssl rand -hex 24)
+          "$RUNNER_TEMP/cvu" &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl --retry 10 --retry-connrefused -fsS "$BASE_URL/healthz"
+          npm run e2e --prefix web
+
+  deployment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: bash scripts/deploy-check.sh

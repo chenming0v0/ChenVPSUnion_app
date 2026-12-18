@@ -1,0 +1,18 @@
+.account-trigger { border-radius: 50%; touch-action: none; user-select: none; flex-shrink: 0; display: grid; place-items: center; padding: 3px; background: conic-gradient(#a8c7fa 0 32%, #6dd58c 32% 58%, #fdd663 58% 75%, #f2b8b5 75% 100%); }
+.account-trigger .avatar { border: 2px solid var(--md-sys-color-background); }
+.identity { padding: 6px; gap: 14px; }
+.identity .avatar { width: 50px; height: 50px; font-size: 21px; }
+.identity .muted { margin-top: 4px; }
+.account-group { background: var(--panel); border-radius: 20px; padding: 6px; }
+.panel .account-group { background: var(--raised); }
+.account-group .list-action { gap: 14px; }
+.account-group .list-action .muted { margin-left: auto; }
+.account-group .list-action .muted + md-icon { margin-left: 0; }
+.account-group .critical > md-icon { color: inherit; }
+.qr { margin-inline: auto; border-radius: 12px; }
+.settings-form { max-width: 820px; }
+.font-preview { padding: 14px; border-radius: 12px; color: var(--ok); background: var(--md-sys-color-surface-container-lowest); overflow: auto; font-family: var(--font-mono); }
+@media(max-width: 1023px) {
+  .account-trigger { padding: 2px; }
+  .account-trigger .avatar { width: 32px; height: 32px; font-size: 14px; }
+}
