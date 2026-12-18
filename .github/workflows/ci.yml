@@ -30,26 +30,22 @@ jobs:
       - run: npm run typecheck --prefix web
       - run: npm run build --prefix web
       - run: node scripts/budget.mjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: site
-          path: web/dist
-          retention-days: 1
-          if-no-files-found: error
 
   backend:
-    needs: web
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
       - uses: actions/setup-go@v6
         with:
           go-version: '1.26.x'
           cache-dependency-path: backend/go.sum
-      - uses: actions/download-artifact@v5
-        with:
-          name: site
-          path: web/dist
+      - run: npm ci --prefix web && npm run build --prefix web
       - run: node scripts/embed.mjs
       - run: go vet ./... && go test -race -count=1 ./...
         working-directory: backend
@@ -71,7 +67,6 @@ jobs:
       - run: bash scripts/build-go.sh agent
 
   android:
-    needs: web
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -85,12 +80,10 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
-      - uses: actions/download-artifact@v5
-        with:
-          name: site
-          path: web/dist
+      - name: 安装指定平台与构建工具
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;35.0.0'
+      - run: npm ci --prefix web && npm run build --prefix web
       - run: npm ci && npm run sync
       - run: ./gradlew testDebugUnitTest assembleDebug :app:assembleDebugAndroidTest
         working-directory: android
@@ -108,7 +101,6 @@ jobs:
           script: cd android && ./gradlew :app:connectedDebugAndroidTest
 
   e2e-smoke:
-    needs: web
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -122,12 +114,8 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - uses: actions/download-artifact@v5
-        with:
-          name: site
-          path: web/dist
+      - run: npm ci --prefix web && npm run build --prefix web
       - run: node scripts/embed.mjs
-      - run: npm ci --prefix web
       - run: npx playwright install --with-deps chromium
         working-directory: web
       - run: go build -o "$RUNNER_TEMP/cvu" ./cmd/server
