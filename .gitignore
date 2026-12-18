@@ -1,0 +1,49 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+local.properties
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Go
+backend/bin/
+agent/bin/
+*.exe
+*.out
+*.test
+coverage.txt
+*.db
+*.db-wal
+*.db-shm
+
+# Node / Web
+node_modules/
+web/dist/
+web/.vite/
+dist/
+*.log
+npm-debug.log*
+
+# Android / Gradle
+android/.gradle/
+android/app/build/
+android/build/
+android/capacitor-cordova-android-plugins/build/
+*.apk
+*.aab
+
+# Playwright / Test artifacts
+test-results/
+playwright-report/
