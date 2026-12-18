@@ -1,9 +1,8 @@
 # ChenVPSUnion_app
 
-辰林统一服务器管理（ChenVPSUnion）主代码子仓库（Private）。
+辰林统一服务器管理（ChenVPSUnion）主代码仓库（Public，开发中暂未发布正式 Release）。
 
-- 上级超仓库：`https://github.com/chenming0v0/ChenVPSUnion`
-- 原型参考子仓库：`https://github.com/chenming0v0/ChenVPSUnion_html`
+> 开源协议（如 MIT / Apache-2.0）待正式发布前确定。请勿向本仓库提交任何真实服务器凭据、`keystore/` 或 `.env`。
 
 ## 规划技术栈
 
