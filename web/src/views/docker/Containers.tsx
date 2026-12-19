@@ -67,6 +67,7 @@ function Ports({ values }: { values: string[] }) {
 }
 
 interface ContainerProps {
+  initialContainer?: string
   hosts: Server[]
   items: Container[]
   search: string
@@ -77,13 +78,12 @@ interface Plan {
   action: Operation
   items: Container[]
 }
-export function Containers({ hosts, items, search, grid, reload }: ContainerProps) {
+export function Containers({ hosts, items, search, grid, reload, initialContainer }: ContainerProps) {
   const { user } = useProfile()
-  const target = useApp((state) => state.target)
   const [status, filter] = useState('')
   const [selected, select] = useState<string[]>([])
   const [inspect, open] = useState(
-    target.containerId && target.serverId ? identity({ id: target.containerId, serverId: target.serverId }) : '',
+    initialContainer && hosts.length === 1 ? identity({ id: initialContainer, serverId: hosts[0].id }) : '',
   )
   const [menu, show] = useState<Container>()
   const [plan, setPlan] = useState<Plan>()

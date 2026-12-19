@@ -75,8 +75,9 @@ class OfflineLaunchTest {
         js(app, "document.querySelector('[aria-label=账号菜单]').click()")
         awaitJs(app, "!!document.querySelector('dialog .account-links')")
         js(app, "Array.from(document.querySelectorAll('dialog button')).find(b => b.textContent.includes('系统设置')).click()")
-        awaitJs(app, "!!document.querySelector('md-switch[aria-label=离线查看时验证指纹或锁屏]')")
-        js(app, "document.querySelector('md-switch[aria-label=离线查看时验证指纹或锁屏]').shadowRoot.querySelector('input').click()")
+        val toggle = "Array.from(document.querySelectorAll('label.toggle')).find(el => el.textContent.includes('离线查看时验证指纹或锁屏'))"
+        awaitJs(app, "!!$toggle?.querySelector('md-switch')?.shadowRoot?.querySelector('input')")
+        js(app, "$toggle.querySelector('md-switch').shadowRoot.querySelector('input').click()")
         awaitJs(app, "document.body.innerText.includes('离线设置已更新')")
         assertFalse(store.locked)
     }

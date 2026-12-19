@@ -7,7 +7,7 @@ import sys
 
 paths = subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')
 issues = []
-forbidden = re.compile(r'sync[\s_\-]*' + r'chip', re.I)
+forbidden = re.compile(r'sync[\W_]*' + r'chip', re.I)
 credentials = re.compile(r'-----BEGIN (?:[A-Z ]+ )?PRIVATE KEY-----|gh[pousr]_[a-zA-Z0-9]{30,}|github_pat_[a-zA-Z0-9_]{40,}|\bAKIA[A-Z0-9]{16}\b|cvu_api_[a-zA-Z0-9_-]{40,}')
 addresses = re.compile(r'(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])')
 for raw in paths:

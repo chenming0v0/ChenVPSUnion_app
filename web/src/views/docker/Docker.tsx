@@ -13,6 +13,7 @@ export default function Docker() {
   const target = useApp((state) => state.target)
   const servers = useServers().filter((item) => item.mode === 'agent')
   const [serverId, select] = useState(target.serverId ?? '')
+  const [initialContainer, clearContainer] = useState(target.containerId)
   const [section, setSection] = useState<Module>('containers')
   const [search, setSearch] = useState('')
   const [grid, setGrid] = useState(true)
@@ -45,6 +46,7 @@ export default function Docker() {
             aria-current={section === key ? 'page' : undefined}
             onClick={() => {
               setSearch('')
+              clearContainer(undefined)
               setSection(key as Module)
             }}
           >
@@ -58,6 +60,7 @@ export default function Docker() {
             label="宿主机"
             value={serverId}
             onValue={(value) => {
+              clearContainer(undefined)
               select(value)
               setSearch('')
             }}
@@ -120,6 +123,7 @@ export default function Docker() {
               {section === 'containers' && (
                 <Containers
                   key={serverId}
+                  initialContainer={initialContainer}
                   items={available.flatMap((item) => item.containers)}
                   hosts={hosts}
                   grid={grid}

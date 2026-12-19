@@ -1,26 +1,52 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { send } from '../../api/client'
 import { useAction } from '../../api/hooks'
 import type { Server } from '../../api/types'
 import { Chip, ErrorText, Panel, Secret } from '../../components/Common'
 import { Button, Field, Icon, Password, Submit, Toggle } from '../../components/md'
-import { loadServers, notify } from '../../stores/app'
+import { loadServers, notify, useApp, useServers } from '../../stores/app'
+import { Status } from './Telemetry'
 
 export function Installation({ host, command, onClose }: { host: Server; command?: string; onClose: () => void }) {
+  const current = useServers().find(item => item.id === host.id) ?? host
+  const [delayed, setDelayed] = useState(false)
+  const action = useAction()
+  useEffect(() => {
+    if (current.status === 'online') return
+    const timer = window.setTimeout(() => setDelayed(true), 30000)
+    return () => window.clearTimeout(timer)
+  }, [current.status])
+  async function checkStatus() {
+    await loadServers()
+    const error = useApp.getState().serverError
+    if (error) throw new Error(error)
+    setDelayed(true)
+  }
+  const online = current.status === 'online'
   return (
     <Panel title="安装探针" onClose={onClose}>
       <div className="panel-body stack">
-        <h3>{host.name}</h3>
-        <p>请在目标主机上使用管理员权限执行下列命令，等待探针上报有效采样。</p>
-        {command ? (
-          <Secret value={command} label="复制安装命令" />
-        ) : (
-          <ErrorText text="控制端未返回安装命令，请检查控制端部署设置。" />
-        )}
-        <div className="notice">
-          <Icon name="lock" />
-          安装命令包含接入凭据，请在关闭前复制并妥善保管。
+        <div className="spread" aria-live="polite">
+          <h3>{host.name} · {host.ip}</h3>
+          <Status server={current} />
         </div>
+        {online ? <p>已收到有效采样，探针接入成功。</p> : <>
+          <p>请在目标主机上使用管理员权限执行下列命令，等待探针上报有效采样。</p>
+          {command ? (
+            <Secret value={command} label="复制安装命令" />
+          ) : (
+            <ErrorText text="控制端未返回安装命令，请检查控制端部署设置。" />
+          )}
+          <div className="notice">
+            <Icon name="lock" />
+            安装命令包含接入凭据，请在关闭前复制并妥善保管。
+          </div>
+          {(delayed || current.status === 'offline') && (
+            <p className="warning">尚未收到有效采样，请检查安装输出和网络连接。可在主机详情重新生成安装命令。</p>
+          )}
+          <ErrorText text={action.error} />
+          <Button disabled={action.busy} onClick={() => void action.run(checkStatus)}>重新检测</Button>
+        </>}
       </div>
       <footer className="actions">
         <Button variant="primary" onClick={onClose}>
@@ -102,12 +128,7 @@ export function ServerForm({ onClose }: { onClose: () => void }) {
                 spellCheck={false}
                 hint="请通过可信渠道核对目标主机的公钥指纹"
               />
-              <div className="fields">
-            <Field name="name" label="主机名称" data-focus="" required pattern=".*\S.*" />
-            <Field name="ip" label="IP 或域名" required pattern="\S+" spellCheck={false} />
-          </div>
-          <h3>接入方式</h3>
-          <div className="pills">
+              <div className="pills">
                 <Chip active={!keyAuth} onClick={() => useKey(false)}>
                   密码
                 </Chip>

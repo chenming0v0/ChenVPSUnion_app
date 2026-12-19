@@ -54,7 +54,7 @@ function TokenCard({
             <h3>{token.name}</h3>
             <span className={`status-pill ${tone}`}>{label}</span>
           </div>
-          <p className="muted">负责人 · {token.owner}</p>
+          <p className="muted">负责人 · {token.owner?.trim() || '待认领'}</p>
         </div>
         {changeable && <IconButton icon="more_horiz" label="更多 Token 操作" onClick={() => open(true)} />}
       </div>
@@ -145,7 +145,7 @@ function TokenCard({
           danger={confirm === '永久吊销'}
         >
           <h3>
-            {token.name} · {token.owner}
+            {token.name} · {token.owner?.trim() || '待认领'}
           </h3>
           <p>
             {token.purpose} · {token.task || '未关联任务'}
