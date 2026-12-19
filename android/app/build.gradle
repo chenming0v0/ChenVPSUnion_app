@@ -3,6 +3,18 @@ apply plugin: 'org.jetbrains.kotlin.android'
 
 kotlin { jvmToolchain(rootProject.findProperty('cvu.javaVersion').toInteger()) }
 
+def releaseSigningVars = [
+    path: System.getenv('ANDROID_KEYSTORE_PATH'),
+    storePassword: System.getenv('ANDROID_KEYSTORE_PASSWORD'),
+    keyAlias: System.getenv('ANDROID_KEY_ALIAS'),
+    keyPassword: System.getenv('ANDROID_KEY_PASSWORD'),
+]
+def hasAnyReleaseSigning = releaseSigningVars.values().any { it != null && !it.isEmpty() }
+def hasAllReleaseSigning = releaseSigningVars.values().every { it != null && !it.isEmpty() }
+if (hasAnyReleaseSigning && !hasAllReleaseSigning) {
+    throw new GradleException('Release 签名环境变量不完整，请同时提供 ANDROID_KEYSTORE_PATH、ANDROID_KEYSTORE_PASSWORD、ANDROID_KEY_ALIAS 和 ANDROID_KEY_PASSWORD')
+}
+
 android {
     namespace "com.chenlin.chenvpsunion"
     compileSdk rootProject.ext.compileSdkVersion
@@ -21,8 +33,25 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (hasAllReleaseSigning) {
+            release {
+                def keystoreFile = file(releaseSigningVars.path)
+                if (!keystoreFile.isFile()) {
+                    throw new GradleException('未找到 ANDROID_KEYSTORE_PATH 指定的签名文件')
+                }
+                storeFile keystoreFile
+                storePassword releaseSigningVars.storePassword
+                keyAlias releaseSigningVars.keyAlias
+                keyPassword releaseSigningVars.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            if (hasAllReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
