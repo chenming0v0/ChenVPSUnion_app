@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { connect, message, query, segment } from '../../api/client'
 import type { Container } from '../../api/types'
-import { ErrorText } from '../../components/Common'
+import { useMobile } from '../../api/hooks'
+import { Copy, ErrorText } from '../../components/Common'
 import { Button, Field, Toggle } from '../../components/md'
 
 function parseLine(raw: string) {
@@ -14,7 +15,8 @@ function parseLine(raw: string) {
       const json = JSON.parse(prefixed?.[2] ?? raw)
       level = String(json.level ?? json.severity ?? '')
       const body = json.message ?? json.msg
-      if (typeof body === 'string') line = [json.time ?? json.timestamp ?? prefixed?.[1], level, body].filter(Boolean).join(' ')
+      if (typeof body === 'string')
+        line = [json.time ?? json.timestamp ?? prefixed?.[1], level, body].filter(Boolean).join(' ')
     } catch {
       /* 普通文本也可能以左括号开头。 */
     }
@@ -30,6 +32,8 @@ function parseLine(raw: string) {
   return { line, tone }
 }
 export function Logs({ item }: { item: Container }) {
+  const mobile = useMobile()
+  const [tools, showTools] = useState(false)
   const [lines, setLines] = useState<ReturnType<typeof parseLine>[]>([])
   const [error, setError] = useState('')
   const [filter, search] = useState('')
@@ -57,7 +61,10 @@ export function Logs({ item }: { item: Container }) {
     }
     async function start() {
       try {
-        const ws = await connect(`docker/${segment(item.id)}/logs?${query({ serverId: item.serverId })}`, signal)
+        const ws = await connect(
+          `docker/${segment(item.id)}/logs?${query({ serverId: item.serverId })}`,
+          signal,
+        )
         ws.onmessage = (event) => {
           if (signal.aborted) return
           const text = typeof event.data === 'string'
@@ -84,6 +91,58 @@ export function Logs({ item }: { item: Container }) {
   useEffect(() => {
     if (follow && view.current) view.current.scrollTop = view.current.scrollHeight
   }, [lines, follow, filter])
+  if (!mobile)
+    return (
+      <>
+        <div className="dk-detail-card-head">
+          <div className="dk-detail-card-title-group">
+            <span className="dk-detail-card-title">实时日志</span>
+            <span className="dk-detail-card-meta">stdout / stderr · {lines.length} 条</span>
+          </div>
+          <div className="inline">
+            <button className="dk-mini-btn" onClick={() => showTools(!tools)}>
+              筛选
+            </button>
+            <Copy value={lines.map((entry) => entry.line).join('\n')} label="复制完整原始日志" />
+          </div>
+        </div>
+        {tools && (
+          <div className="row">
+            <Field type="search" label="筛选日志" value={filter} onValue={search} />
+            <Toggle label="自动滚动" checked={follow} onChange={setFollow} />
+            <Button variant="text" onClick={() => setLines([])}>
+              清屏
+            </Button>
+          </div>
+        )}
+        <ErrorText text={error} retry={() => retry((value) => value + 1)} />
+        <pre ref={view} className="dk-log-panel log-stream" role="log" aria-label="实时容器日志">
+          {!lines.length && <span className="dk-log-row">等待日志输出…</span>}
+          {lines
+            .filter((entry) => entry.line.toLowerCase().includes(filter.toLowerCase()))
+            .map(({ line, tone }, index) => {
+              const match =
+                /^(\d{4}-\d\d-\d\dT(\d\d:\d\d:\d\d(?:\.\d{1,3})?)\S*)\s+\[?(info|warn|debug|error|fatal|panic|trace|err)\]?\s+(.+)$/i.exec(
+                  line,
+                )
+              const level = { critical: 'err', warning: 'warn', success: 'info', subtle: 'debug' }[tone]
+              return (
+                <span key={index} className={`dk-log-row ${match ? '' : 'is-raw'}`}>
+                  {match && (
+                    <span className="dk-log-meta">
+                      <span className="dk-log-time mono" title={match[1]}>
+                        {match[2]}
+                      </span>
+                      <span className={`dk-log-level is-${level} mono`}>{match[3].toUpperCase()}</span>
+                    </span>
+                  )}
+                  <span className={`dk-log-msg mono ${tone}`}>{match ? match[4] : line}</span>
+                </span>
+              )
+            })}
+        </pre>
+      </>
+    )
   return (
     <div className="stack">
       <Field type="search" label="筛选日志" value={filter} onValue={search} autoComplete="off" />

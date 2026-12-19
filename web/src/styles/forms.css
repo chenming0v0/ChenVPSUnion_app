@@ -1,0 +1,152 @@
+.d-create-head-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.d-create-head-title {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  line-height: 1.3;
+}
+.d-create-head-sub {
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-top: 3px;
+}
+
+/* 通用分节收集表单组件（桌面左侧抽屉与手机全屏页复用） */
+.cf-section {
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.cf-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--md-sys-color-primary);
+  letter-spacing: 0.01em;
+}
+.cf-section-head md-icon {
+  font-size: 18px;
+}
+.cf-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.cf-grid-2 > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.cf-section md-outlined-text-field,
+.cf-section md-outlined-select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.cf-auth-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--md-sys-color-surface-container-low);
+}
+.cf-auth-tab {
+  height: 36px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s;
+}
+.cf-auth-tab md-icon {
+  font-size: 17px;
+}
+.cf-auth-tab.active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+.cf-hint {
+  font-size: 12px;
+  color: var(--md-sys-color-outline);
+  line-height: 1.5;
+}
+.cf-check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* 接入主机表单：是否安装 Agent 探针双卡选择 */
+.cf-agent-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.cf-agent-card {
+  border: 1.5px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  border-radius: 16px;
+  padding: 12px;
+  text-align: left;
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.16s, background 0.16s;
+}
+.cf-agent-card.active {
+  border-color: var(--md-sys-color-primary);
+  background: rgba(168, 199, 250, 0.12);
+}
+.cf-agent-card-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+.cf-agent-card.active .cf-agent-card-top md-icon {
+  color: var(--md-sys-color-primary);
+}
+.cf-agent-card-top md-icon {
+  font-size: 18px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.cf-agent-card-desc {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.panel.drawer .panel-head:has(.d-create-head-ico) { align-items:flex-start; }
+.panel.drawer .d-create-head-title { font-size:18px; }
+.server-onboard .field input,.server-onboard .field textarea { border-radius:14px; min-height:52px; }
+.server-onboard .server-extra { background:var(--panel); border:1px solid #ffffff0f;border-radius:16px;padding:14px 16px; }
+.server-extra .fields { margin-top:14px; }
+.server-onboard .cf-agent-card { display:flex; flex-direction:column; gap:6px; }
+@media(max-width:480px){.server-onboard .cf-agent-grid { grid-template-columns:1fr; }}

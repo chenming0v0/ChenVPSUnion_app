@@ -7,7 +7,7 @@ import { searchText } from '../../components/format'
 import { Button, Field, Password, Submit } from '../../components/md'
 import { notify, useProfile, useRevision } from '../../stores/app'
 
-function RegistryForm({ onClose, saved }: { onClose: () => void; saved: () => void }) {
+export function RegistryForm({ onClose, saved }: { onClose: () => void; saved: () => void }) {
   const action = useAction()
   async function create(form: HTMLFormElement) {
     const data = Object.fromEntries(new FormData(form))

@@ -1,0 +1,35 @@
+.desktop-docker > * { flex-shrink: 0; min-width: 0; }
+.desktop-docker:has(.dk-inspector) > :not(.dk-inspector) { display: none; }
+.desktop-docker :where(button:not(.icon-button,.list-action,.submit)) { font-family: Arial, sans-serif; line-height: normal; }
+.desktop-docker .dk-title-clickable { font: inherit; text-align: left; }
+.desktop-docker .dk-name { max-width: 100%; }
+.desktop-docker .container-card { display: flex; gap: 12px; }
+.desktop-docker .container-card.dk-list-row { display: grid; gap: 10px; }
+.docker-heading { gap: 12px; }
+.docker-heading .row { gap: 14px; position: relative; }
+.docker-heading h1 { line-height: 1.5; }
+.dk-refresh { color: var(--muted); display: inline-flex; align-items: center; opacity: 0; transition: opacity .16s; }
+.docker-heading:hover .dk-refresh, .dk-refresh:focus-visible { opacity: 1; }
+.desktop-docker :is(.dk-host-strip,.dk-subtabs,.dk-filter-row) { min-width: 0; }
+.desktop-docker .dk-card { min-width: 0; }
+.desktop-docker .dk-list-shell { min-width: 0; }
+.desktop-docker .dk-list-head, .desktop-docker .dk-list-row { min-width: 930px; }
+.dk-table { min-width: 0; overflow-x: auto; padding-bottom: 1px; }
+.dk-table:has(.menu-open) { padding-bottom: 300px; }
+.desktop-docker .dk-code-pill { overflow-wrap: anywhere; }
+.desktop-docker .dk-port-chip.is-more { cursor: pointer; }
+.dk-card-check { flex: none; }
+.dk-detail-header button, .dk-info-row, .dk-port-section { min-width: 0; }
+.desktop-docker .dk-info-row { text-align:left; font-family:inherit; line-height:1.5; }
+.dk-info-row .dk-info-val { overflow-wrap: anywhere; }
+.dk-inspector { display: flex; flex-direction: column; gap: 20px; }
+.dk-inspector .dk-subtab md-icon { font-size: 15px; width: 15px; height: 15px; }
+.dk-settings-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.dk-card .dk-name, .dk-card .dk-image-name { overflow-wrap: anywhere; }
+.dk-image-name + .dk-host-line { margin-top: 4px; }
+.dk-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.dk-creation .field { font-size: 13px; }
+.dk-creation .field input, .dk-creation select { height: 56px; border-radius: 14px; }
+.desktop-docker select.dk-subbar-hint { width: auto; padding: 0; min-height: 0; border: 0; background: transparent; appearance: none; }
+.desktop-docker .dk-meta-row > span:not(.dk-k) { overflow-wrap: anywhere; }
+.desktop-docker .dk-tags { min-width: 0; overflow-wrap: anywhere; }

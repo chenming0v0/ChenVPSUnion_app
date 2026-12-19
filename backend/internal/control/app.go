@@ -142,6 +142,7 @@ func (a *App) Handler() http.Handler {
 		auth := func(fn endpoint) http.HandlerFunc { return a.handle(fn, false) }
 		r.Post("/auth/logout", auth(a.logout))
 		r.Get("/me", auth(a.me))
+		r.Get("/navigation", auth(a.navigation))
 		r.Get("/sessions", auth(a.sessions))
 		r.Delete("/sessions/{id}", auth(a.dropSession))
 		r.Put("/settings", auth(a.settings))

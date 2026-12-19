@@ -18,8 +18,17 @@ interface TerminalState {
   current: number | null
   picker: boolean
   sidebar: boolean
+  shortcuts: boolean
+  clearRequest: number
 }
-const initial: TerminalState = { tabs: [], current: null, picker: false, sidebar: true }
+const initial: TerminalState = {
+  tabs: [],
+  current: null,
+  picker: false,
+  sidebar: true,
+  shortcuts: false,
+  clearRequest: 0,
+}
 export const useTerminal = create<TerminalState>(() => initial)
 const { getState, setState } = useTerminal
 let nextId = 0

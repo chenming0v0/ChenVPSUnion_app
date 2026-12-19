@@ -43,6 +43,8 @@ func summary(c container.Summary) protocol.Container {
 		name = strings.TrimPrefix(c.Names[0], "/")
 	}
 	out := protocol.Container{ID: c.ID, Name: name, Image: c.Image, Status: state(string(c.State), 0), CreatedAt: time.Unix(c.Created, 0).UTC(), Ports: []string{}, Env: []string{}, Mounts: []protocol.Mount{}}
+	out.Project = c.Labels["com.docker.compose.project"]
+	out.Restarting = c.State == "restarting"
 	for _, port := range c.Ports {
 		label := fmt.Sprintf("%d/%s", port.PrivatePort, port.Type)
 		if port.PublicPort > 0 {
@@ -77,8 +79,16 @@ func (e *Engine) detail(ctx context.Context, c *protocol.Container) {
 	}
 	info := inspected.Container
 	if info.State != nil {
+		c.StartedAt = info.State.StartedAt
+		c.FinishedAt = info.State.FinishedAt
+		c.Restarting = info.State.Restarting
+		c.RestartCount = info.RestartCount
 		c.ExitCode = info.State.ExitCode
 		c.Status = state(string(info.State.Status), c.ExitCode)
+	}
+	if info.HostConfig != nil {
+		c.RestartPolicy = string(info.HostConfig.RestartPolicy.Name)
+		c.Network = string(info.HostConfig.NetworkMode)
 	}
 	if info.Config != nil && info.Config.Env != nil {
 		c.Env = info.Config.Env
@@ -151,7 +161,7 @@ func (e *Engine) resources(ctx context.Context, inv *protocol.Inventory, list []
 		if len(img.RepoTags) > 0 {
 			name = strings.Join(img.RepoTags, ", ")
 		}
-		res := protocol.Resource{ID: img.ID, Name: name, UsedBy: []string{}, Size: img.Size}
+		res := protocol.Resource{ID: img.ID, Name: name, UsedBy: []string{}, Size: img.Size, CreatedAt: time.Unix(img.Created, 0).UTC().Format(time.RFC3339)}
 		for i, c := range list {
 			if c.ImageID == img.ID {
 				res.UsedBy = append(res.UsedBy, inv.Containers[i].Name)
@@ -164,7 +174,7 @@ func (e *Engine) resources(ctx context.Context, inv *protocol.Inventory, list []
 		return err
 	}
 	for _, n := range nets.Items {
-		res := protocol.Resource{ID: n.ID, Name: n.Name, UsedBy: []string{}, Driver: n.Driver, System: slices.Contains([]string{"host", "none", "bridge", "ingress", "docker_gwbridge"}, n.Name)}
+		res := protocol.Resource{ID: n.ID, Name: n.Name, CreatedAt: time.Time(n.Created).UTC().Format(time.RFC3339), UsedBy: []string{}, Driver: n.Driver, System: slices.Contains([]string{"host", "none", "bridge", "ingress", "docker_gwbridge"}, n.Name)}
 		if len(n.IPAM.Config) > 0 {
 			cfg := n.IPAM.Config[0]
 			if cfg.Subnet.IsValid() {
@@ -188,7 +198,7 @@ func (e *Engine) resources(ctx context.Context, inv *protocol.Inventory, list []
 		return err
 	}
 	for _, v := range volumes.Items {
-		res := protocol.Resource{ID: v.Name, Name: v.Name, Driver: v.Driver, Mountpoint: v.Mountpoint, UsedBy: []string{}}
+		res := protocol.Resource{ID: v.Name, Name: v.Name, CreatedAt: v.CreatedAt, Driver: v.Driver, Mountpoint: v.Mountpoint, UsedBy: []string{}}
 		if v.UsageData != nil && v.UsageData.Size >= 0 {
 			res.Size = v.UsageData.Size
 		}

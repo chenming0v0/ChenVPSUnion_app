@@ -6,8 +6,17 @@ import { api, button, desktop, dialog, expect, mobile, shot, test } from './fixt
 import type { Container, Metrics, Server } from '../src/api/types'
 
 const metrics: Metrics = {
-  cpu: 0, cpuCores: 4, cpuModel: '测试处理器', mem: 34.5, memTotal: 8 * 1024 ** 3,
-  load: 1.25, os: 'Linux', kernel: '6.12', uptime: 300, netDown: 920000, netUp: 102400,
+  cpu: 0,
+  cpuCores: 4,
+  cpuModel: '测试处理器',
+  mem: 34.5,
+  memTotal: 8 * 1024 ** 3,
+  load: 1.25,
+  os: 'Linux',
+  kernel: '6.12',
+  uptime: 300,
+  netDown: 920000,
+  netUp: 102400,
   disks: [
     { mount: '/', total: 100, used: 20, pct: 20 },
     { mount: '/data', total: 200, used: 80, pct: 40 },
@@ -15,10 +24,16 @@ const metrics: Metrics = {
 }
 
 async function agent(page: Page, host: Server) {
-  const { installCommand } = await api<{ installCommand: string }>(page.request, `/servers/${host.id}/enrollment`, {})
+  const { installCommand } = await api<{ installCommand: string }>(
+    page.request,
+    `/servers/${host.id}/enrollment`,
+    {},
+  )
   const key = randomBytes(32).toString('base64url')
   await api(page.request, '/agent/enroll', {
-    id: host.id, token: installCommand.split("'").at(-2), agentDigest: createHash('sha256').update(key).digest('base64url'),
+    id: host.id,
+    token: installCommand.split("'").at(-2),
+    agentDigest: createHash('sha256').update(key).digest('base64url'),
   })
   const socket = new WebSocket(`${process.env.BASE_URL!.replace(/^http/, 'ws')}/ws/agent/${host.id}`, {
     headers: { Authorization: `Bearer ${key}` },
@@ -31,11 +46,18 @@ async function agent(page: Page, host: Server) {
 function inventory(serverId: string) {
   const states: Container['status'][] = ['running', 'paused', 'stopped', 'exited']
   const containers: Container[] = states.map((status, idx) => ({
-    id: `test-${idx}`, name: ['nginx-proxy-manager', 'cache', 'backup', 'queue'][idx],
-    image: 'alpine:3.22', serverId, status, exitCode: idx === 3 ? 137 : 0,
+    id: `test-${idx}`,
+    name: ['nginx-proxy-manager', 'cache', 'backup', 'queue'][idx],
+    image: 'alpine:3.22',
+    serverId,
+    status,
+    exitCode: idx === 3 ? 137 : 0,
     ports: Array.from({ length: 12 }, (_, port) => `${8000 + port}/tcp`),
     env: ['EXAMPLE_LABEL=' + 'demo'.repeat(30)],
-    mounts: [{ source: '/data', destination: '/cache', rw: false }, { source: '/tmp', destination: '/work', rw: true }],
+    mounts: [
+      { source: '/data', destination: '/cache', rw: false },
+      { source: '/tmp', destination: '/work', rw: true },
+    ],
     createdAt: new Date().toISOString(),
   }))
   return {
@@ -44,23 +66,26 @@ function inventory(serverId: string) {
     networks: [{ id: 'bridge', name: 'bridge', system: true }],
     volumes: [{ id: 'spare', name: 'spare', usedBy: [] }],
     settings: {
-      dockerVersion: '29', registryMirrors: ['https://mirror.example.org'], dataRoot: '/var/lib/docker', draft: [],
+      dockerVersion: '29',
+      registryMirrors: ['https://mirror.example.org'],
+      dataRoot: '/var/lib/docker',
+      draft: [],
     },
   }
 }
 
 test('模拟探针 · 在线口径、双端容器定位、嵌套弹窗与批量取消', async ({ signed: page, seed }) => {
   const hosts = seed.hosts.slice(0, 18)
-  const peers = await Promise.all(hosts.map(host => agent(page, host)))
+  const peers = await Promise.all(hosts.map((host) => agent(page, host)))
   const active = peers.slice(0, 16)
   const commands: string[] = []
-  const report = () => active.forEach(peer => peer.send({ type: 'sample', metrics }))
+  const report = () => active.forEach((peer) => peer.send({ type: 'sample', metrics }))
   const timer = setInterval(report, 6000)
   try {
     for (const [i, peer] of peers.entries()) {
       const data = inventory(hosts[i].id)
       if (i) data.containers = []
-      peer.socket.on('message', raw => {
+      peer.socket.on('message', (raw) => {
         const { id, type } = JSON.parse(raw.toString())
         if (type === 'logs') {
           const line = JSON.stringify({ level: 'error', message: '测试日志' }) + '\n'
@@ -75,7 +100,7 @@ test('模拟探针 · 在线口径、双端容器定位、嵌套弹窗与批量�
     peers[16].send({ type: 'sample', metrics })
     peers[16].socket.close()
     const all = await api<Server[]>(page.request, '/servers')
-    const monitored = all.filter(host => host.mode === 'agent')
+    const monitored = all.filter((host) => host.mode === 'agent')
     const offline = page.getByTestId('host-card').filter({ hasText: hosts[16].name })
     await expect(offline).toContainText('离线')
     await expect(page.locator('.map-card')).toContainText(`探针在线 16/${monitored.length}`)
@@ -109,10 +134,10 @@ test('模拟探针 · 在线口径、双端容器定位、嵌套弹窗与批量�
     expect((await cards.first().boundingBox())?.y).toBe(68)
     await shot(page, 'mobile-live')
     const list = page.locator('.m-scroller')
-    await list.evaluate(node => node.scrollTo(0, node.scrollHeight))
+    await list.evaluate((node) => node.scrollTo(0, node.scrollHeight))
     await expect(cards.first()).not.toBeInViewport()
     expect(await page.locator('.m-fab-slot').boundingBox()).toEqual({ x: 296, y: 658, width: 56, height: 56 })
-    await list.evaluate(node => node.scrollTo(0, 0))
+    await list.evaluate((node) => node.scrollTo(0, 0))
     await fab.click()
     await expect(dialog(page, '接入主机')).toBeVisible()
     await page.keyboard.press('Escape')
@@ -150,24 +175,26 @@ test('模拟探针 · 在线口径、双端容器定位、嵌套弹窗与批量�
       await search.click()
       const input = size === mobile ? search : palette.getByRole('combobox')
       await input.fill('nginx-proxy-manager')
-      const match = size === mobile
-        ? page.getByRole('button', { name: /nginx-proxy-manager/ })
-        : palette.getByRole('option', { name: /nginx-proxy-manager/ })
+      const match =
+        size === mobile
+          ? page.getByRole('button', { name: /nginx-proxy-manager/ })
+          : palette.getByRole('option', { name: /nginx-proxy-manager/ })
       await expect(match).toContainText(hosts[0].name)
       await shot(page, size === mobile ? 'mobile-search' : 'desktop-search')
       await match.click()
-      const detail = dialog(page, 'nginx-proxy-manager')
+      const detail = size === mobile ? page.getByRole('main') : dialog(page, 'nginx-proxy-manager')
+      await expect(detail).toContainText('nginx-proxy-manager')
       await expect(detail).toContainText(hosts[0].name)
-      await button(page, '实时日志').click()
+      await button(page, size === mobile ? '日志' : '实时日志').click()
       await expect(detail.locator('.log-stream .critical')).toContainText('测试日志')
-      await button(page, '环境与挂载').click()
-      await expect(detail).toContainText('rw · 读写')
-      await expect(detail).toContainText('ro · 只读')
+      await button(page, size === mobile ? '环境' : '环境与挂载').click()
+      await expect(detail).toContainText(size === mobile ? '读写' : 'rw · 读写')
+      await expect(detail).toContainText(size === mobile ? '只读' : 'ro · 只读')
       await page.getByRole('button', { name: /^EXAMPLE_LABEL/ }).click()
       await expect(dialog(page, '环境变量')).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(detail).toBeVisible()
-      await page.keyboard.press('Escape')
+      await button(page, '返回').click()
       if (size === mobile) await button(page, '主机').click()
     }
     const box = page.getByRole('checkbox', { name: '选择 nginx-proxy-manager' })
@@ -196,19 +223,23 @@ test('模拟探针 · 在线口径、双端容器定位、嵌套弹窗与批量�
     expect(commands).toEqual([])
     await shot(page, 'desktop-docker')
     await button(page, '设置').click()
+    await button(page, '配置加速源').first().click()
     const draft = page.getByLabel('镜像加速草稿', { exact: false })
-    const mirrors = page.locator('.docker .secret pre').first()
+    const mirrors = page.locator('dialog .secret pre').first()
     await expect(mirrors).toHaveText('https://mirror.example.org')
     await button(page, '从回读填入').click()
     await expect(draft).toHaveValue('https://mirror.example.org')
     await draft.fill('https://draft.example.org')
     await button(page, '保存草稿').click()
     await expect(page.getByText('镜像加速草稿已保存')).toBeVisible()
+    await page.keyboard.press('Escape')
     await button(page, '容器').click()
     await button(page, '设置').click()
+    await button(page, '配置加速源').first().click()
     await expect(draft).toHaveValue('https://draft.example.org')
     await expect(mirrors).toHaveText('https://mirror.example.org')
     await shot(page, 'desktop-mirrors')
+    await page.keyboard.press('Escape')
     await button(page, '镜像').click()
     await expect(page.locator('.docker article')).toContainText('cache')
     await expect(button(page, '删除镜像')).toHaveCount(0)
@@ -231,7 +262,7 @@ test('模拟探针 · 在线口径、双端容器定位、嵌套弹窗与批量�
     await expect(page.getByText('暂无匹配的镜像仓库')).toBeVisible()
   } finally {
     clearInterval(timer)
-    peers.forEach(peer => peer.socket.close())
+    peers.forEach((peer) => peer.socket.close())
   }
 })
 
@@ -254,16 +285,22 @@ test('接入主机 · SSH 表单唯一、探针待检测且选填项留空', asy
   await form.locator('summary').click()
   await form.getByLabel('服务商').fill('测试服务商')
   await form.getByLabel('到期日期').fill('2028-01-02')
-  await form.getByLabel('主机公钥 SHA256 指纹').fill(
-    `SHA256:${createHash('sha256').update(sshIP).digest('base64').replace(/=+$/, '')}`,
-  )
+  await form
+    .getByLabel('主机公钥 SHA256 指纹')
+    .fill(`SHA256:${createHash('sha256').update(sshIP).digest('base64').replace(/=+$/, '')}`)
   await form.getByLabel('SSH 密码').fill('test-only-password')
   await expect(form.getByLabel('SSH 用户名')).toHaveCount(1)
   await expect(form.getByLabel('SSH 密码')).toBeVisible()
   await button(page, '保存并接入').click()
   await expect(form).toHaveCount(0)
   const sshHost = (await api<Server[]>(page.request, '/servers')).find((host) => host.name === sshName)
-  expect(sshHost).toMatchObject({ mode: 'ssh', status: 'ssh-only', ip: sshIP, provider: '测试服务商', expireDate: '2028-01-02' })
+  expect(sshHost).toMatchObject({
+    mode: 'ssh',
+    status: 'ssh-only',
+    ip: sshIP,
+    provider: '测试服务商',
+    expireDate: '2028-01-02',
+  })
 
   const agentName = `探针回归 ${suffix}`
   const agentIP = `agent-${suffix}.e2e.example.invalid`

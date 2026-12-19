@@ -8,6 +8,9 @@ export function Panel({
   children,
   onClose,
   kind = 'drawer',
+  heading,
+  subtitle,
+  icon,
   busy,
   className = '',
 }: {
@@ -15,6 +18,9 @@ export function Panel({
   children: ReactNode
   onClose: () => void
   busy?: boolean
+  heading?: string
+  subtitle?: string
+  icon?: string
   kind?: 'drawer' | 'dialog' | 'palette' | 'sheet'
   className?: string
 }) {
@@ -29,7 +35,8 @@ export function Panel({
   return createPortal(
     <dialog
       ref={ref}
-      aria-labelledby={titleId}
+      aria-label={heading?title:undefined}
+      aria-labelledby={heading?undefined:titleId}
       className={`panel ${kind} ${className}`}
       onCancel={(event) => {
         event.stopPropagation()
@@ -43,7 +50,8 @@ export function Panel({
     >
       <section className="panel-inner">
         <header className="panel-head">
-          <h2 id={titleId}>{title}</h2>
+          {icon&&<div className="d-create-head-ico"><Icon name={icon}/></div>}
+          <div className="grow"><h2 className="d-create-head-title" id={titleId}>{heading||title}</h2>{subtitle&&<p className="d-create-head-sub">{subtitle}</p>}</div>
           <IconButton icon="close" label="关闭" disabled={busy} onClick={onClose} />
         </header>
         {children}

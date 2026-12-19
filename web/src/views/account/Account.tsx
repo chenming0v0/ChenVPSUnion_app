@@ -3,9 +3,10 @@ import { useAction } from '../../api/hooks'
 import { can } from '../../api/permissions'
 import { Avatar, Confirm, ErrorText, Panel } from '../../components/Common'
 import { Button, Icon, Ripple } from '../../components/md'
-import { logout, navigate, useApp, useProfile, type Page } from '../../stores/app'
+import { logout, navigate, useApp, useProfile, useServers, type Page } from '../../stores/app'
 import { DeviceSessions, TwoFactor } from './Security'
 import './account.css'
+import './desktop.css'
 
 export const routes = {
   servers: { title: '主机总览', icon: 'dns', permission: '' },
@@ -29,14 +30,14 @@ export function useAllowed() {
 }
 export function AccountTrigger({ mobile = false }: { mobile?: boolean }) {
   const { user } = useProfile()
-  const [open, show] = useState<'account' | 'switch' | null>(null)
+  const [open, show] = useState<'account' | 'switch' | 'manage' | null>(null)
   const start = useRef<number | null>(null)
   const swiped = useRef(false)
   return (
     <>
       <button
         type="button"
-        className={mobile ? 'g-avatar-trigger sm' : 'account-trigger'}
+        className={mobile ? 'g-avatar-trigger sm' : 'g-avatar-trigger'}
         id={mobile ? 'mobileAvatarTrigger' : undefined}
         aria-label="账号菜单"
         title="打开账号菜单，向下滑动切换账号"
@@ -59,18 +60,28 @@ export function AccountTrigger({ mobile = false }: { mobile?: boolean }) {
           if (!swiped.current || event.detail === 0) show('account')
         }}
       >
-        {mobile ? (
-          <span className="g-avatar-inner">
-            {user.role === 'Owner' ? <img className="avatar-img" src="/assets/avatar-owner.png" alt="" draggable={false} /> : Array.from(user.name)[0]}
-          </span>
-        ) : <Avatar name={user.name} />}
+        <span className="g-avatar-inner">
+          {user.role === 'Owner' ? (
+            <img className="avatar-img" src="/assets/avatar-owner.png" alt="" draggable={false} />
+          ) : (
+            Array.from(user.name)[0]
+          )}
+        </span>
       </button>
-      {open && (
-        <Panel title={open === 'switch' ? '切换账号' : '账号管理'} kind="sheet" onClose={() => show(null)}>
-          <div className="panel-body stack">
-            {open === 'switch' ? <SwitchAccounts /> : <AccountLinks onClose={() => show(null)} />}
-          </div>
-        </Panel>
+      {!mobile && open === 'account' ? (
+        <DesktopAccount
+          close={() => show(null)}
+          manage={() => show('manage')}
+          switchAccount={() => show('switch')}
+        />
+      ) : (
+        open && (
+          <Panel title={open === 'switch' ? '切换账号' : '账号管理'} kind="sheet" onClose={() => show(null)}>
+            <div className="panel-body stack">
+              {open === 'switch' ? <SwitchAccounts /> : <AccountLinks onClose={() => show(null)} />}
+            </div>
+          </Panel>
+        )
       )}
     </>
   )
@@ -175,5 +186,115 @@ export function AccountLinks({ onClose }: { onClose?: () => void }) {
         </Confirm>
       )}
     </div>
+  )
+}
+
+function DesktopAccount({
+  close,
+  manage,
+  switchAccount,
+}: {
+  close: () => void
+  manage: () => void
+  switchAccount: () => void
+}) {
+  const { user } = useProfile()
+  const accounts = useApp((state) => state.accounts)
+  const servers = useServers()
+  const [expanded, expand] = useState(true)
+  const action = useAction()
+  return (
+    <Panel title="账号菜单" kind="sheet" className="account-popover" onClose={close}>
+      <div className="g-pop-group">
+        <div className="g-pop-hero">
+          <div className="g-pop-profile">
+            <div className="g-hero-avatar-wrap">
+              <div className="g-hero-avatar-inner">
+                {user.role === 'Owner' ? (
+                  <img className="avatar-img" src="/assets/avatar-owner.png" alt="" />
+                ) : (
+                  user.name[0]
+                )}
+              </div>
+            </div>
+            <div className="grow">
+              <div className="ellipsis" style={{ fontSize: 17, fontWeight: 500 }}>
+                {user.name}
+              </div>
+              <div className="mono ellipsis" style={{ fontSize: 12, color: 'var(--muted)' }}>
+                {user.email}
+              </div>
+              <span className="g-pro-pill">{user.role}</span>
+            </div>
+            <md-icon-button type="button" aria-label="切换账号列表" onClick={() => expand(!expanded)}>
+              <Icon name={expanded ? 'expand_less' : 'expand_more'} />
+            </md-icon-button>
+          </div>
+          <button className="g-manage-pill-btn" onClick={manage}>
+            <Ripple />
+            <Icon name="admin_panel_settings" />
+            管理账号与服务器权限
+          </button>
+        </div>
+        {expanded &&
+          accounts
+            .filter((email) => email !== user.email)
+            .map((email) => (
+              <button
+                key={email}
+                className="g-pop-row"
+                disabled={action.busy}
+                onClick={() => void action.run(() => logout(email))}
+              >
+                <Avatar name={email} />
+                <span className="ellipsis">{email}</span>
+                <Ripple />
+              </button>
+            ))}
+        <button className="g-pop-row" onClick={switchAccount}>
+          <Icon name="login" />
+          登录其他账号
+          <Ripple />
+        </button>
+        <button
+          className="g-pop-row"
+          onClick={() => {
+            close()
+            navigate('settings')
+          }}
+        >
+          <Icon name="settings" />
+          系统设置
+          <Ripple />
+        </button>
+        {can(user, 'notes:read') && (
+          <button
+            className="g-pop-row"
+            onClick={() => {
+              close()
+              navigate('notes')
+            }}
+          >
+            <Icon name="description" />
+            备忘录与密码本
+            <Ripple />
+          </button>
+        )}
+        <button className="g-pop-row" disabled={action.busy} onClick={() => void action.run(() => logout())}>
+          <Icon name="logout" />
+          退出登录
+          <Ripple />
+        </button>
+      </div>
+      <ErrorText text={action.error} />
+      <div className="g-pop-quota">
+        <Icon name="cloud_queue" />
+        <div>
+          当前账号可见 {servers.length} 台主机
+          <div className="subtle">{user.includeFutureHosts ? '含今后新增主机' : '仅限已授权主机'}</div>
+        </div>
+      </div>
+      <div className="g-pop-footer">辰林统一服务器管理 · 自托管团队 RBAC</div>
+    </Panel>
   )
 }

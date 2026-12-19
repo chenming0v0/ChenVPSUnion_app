@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMobile } from '../../api/hooks'
 import { can, canAddServer } from '../../api/permissions'
 import type { Server } from '../../api/types'
-import { Chip, Empty, ErrorText, Loading, PageTitle } from '../../components/Common'
+import { Empty, ErrorText, Loading, PageTitle } from '../../components/Common'
 import { MobileServers } from './MobileServers'
 import { Button, Icon, IconButton } from '../../components/md'
 import { loadServers, navigate, useApp, useProfile, useServers } from '../../stores/app'
@@ -10,33 +10,74 @@ import { openTab } from '../../stores/terminal'
 import { MapCard } from './MapCard'
 import { regionName } from './regions'
 import { ServerDetail } from './ServerDetail'
-import { Sampling, serverStatus, Status, Telemetry, Traffic } from './Telemetry'
+import { Sampling, Status, Telemetry } from './Telemetry'
+import { bytes } from '../../components/format'
 import './servers.css'
+import './overview.css'
 
 function HostCard({ host }: { host: Server }) {
   const shell = can(useProfile().user, 'bash:exec') && !!host.username
+  const metrics = host.metrics
+  const speed = (value?: number) => (value == null ? '—' : `${bytes(value).replace('iB', 'B')}/s`)
   return (
-    <article className="card host-card" data-testid="host-card">
-      <div className="inline host-heading">
-        <button
-          type="button"
-          className="inline grow host-open"
-          aria-label={`查看主机 ${host.name}`}
-          onClick={() => navigate('servers', { serverId: host.id })}
-        >
-          <span className="host-icon"><Icon name="dns" /></span>
-          <span className="grow ellipsis">
-            <strong>{host.name}</strong>
-            <small className="mono ellipsis">{host.ip}</small>
+    <article
+      className={`surface-card clickable host-card ${metrics ? '' : 'is-offline'}`}
+      data-testid="host-card"
+    >
+      <md-elevation />
+      <button
+        className="server-head host-open"
+        aria-label={`查看主机 ${host.name}`}
+        onClick={() => navigate('servers', { serverId: host.id })}
+      >
+        <span className="os-tile">
+          <Icon name="dns" />
+          <span className={`os-dot dot ${host.status}`} />
+        </span>
+        <span className="server-head-main">
+          <span className="server-title-row">
+            <span className="server-name-text" title={host.name}>
+              {host.name}
+            </span>
+            <Status server={host} />
           </span>
-          <Status server={host} />
-        </button>
-        {shell && <IconButton label={`连接 ${host.name} Bash`} icon="terminal" onClick={() => openTab(host)} />}
-      </div>
+          <span className="server-sub-text mono">
+            {host.ip}:{host.port} · {regionName(host)}
+          </span>
+        </span>
+      </button>
       <Telemetry server={host} />
-      <div className="spread">
-        <Traffic server={host} />
-        <Sampling server={host} />
+      <div className="card-foot">
+        <span className="inline">
+          {host.containerCount != null && (
+            <span>
+              <Icon name="deployed_code" />
+              {host.runningCount}/{host.containerCount}
+            </span>
+          )}
+          {host.noteCount != null && (
+            <span>
+              <Icon name="description" />
+              {host.noteCount} 备忘
+            </span>
+          )}
+        </span>
+        {metrics ? (
+          <span className="card-net-inline mono">
+            <span>↑ {speed(metrics.netUp)}</span>
+            <span>↓ {speed(metrics.netDown)}</span>
+          </span>
+        ) : (
+          <Sampling server={host} />
+        )}
+        {shell && (
+          <IconButton
+            className="host-quick"
+            label={`连接 ${host.name} Bash`}
+            icon="terminal"
+            onClick={() => openTab(host)}
+          />
+        )}
       </div>
     </article>
   )
@@ -110,10 +151,17 @@ export function Servers({
         <Button onClick={() => navigate('servers')}>返回列表</Button>
       </Empty>
     )
-  if (mobile) return (
-    <MobileServers query={query.trim()} clearQuery={clearQuery}
-      filtering={filtering} closeFilter={closeFilter} status={hostFilter} selectStatus={setHostFilter} />
-  )
+  if (mobile)
+    return (
+      <MobileServers
+        query={query.trim()}
+        clearQuery={clearQuery}
+        filtering={filtering}
+        closeFilter={closeFilter}
+        status={hostFilter}
+        selectStatus={setHostFilter}
+      />
+    )
   const filtered = hosts.filter(
     (host) => (!region || regionName(host) === region) && (!status || host.status === status),
   )
@@ -123,31 +171,25 @@ export function Servers({
     selectRegion('')
     selectStatus('')
   }
-  const statusPicker = (
-    <div className="pills">
-      <Chip active={!status} onClick={() => selectStatus('')}>
-        全部 {hosts.length}
-      </Chip>
-      {(Object.keys(serverStatus) as Server['status'][]).map(key => {
-        const [label] = serverStatus[key]
-        const count = hosts.filter((host) => host.status === key).length
-        return count || status === key ? (
-          <Chip key={key} active={status === key} onClick={() => selectStatus(key)}>
-            <span className={`dot ${key}`} />
-            {label} {count}
-          </Chip>
-        ) : null
-      })}
-    </div>
-  )
   return (
     <section className="page servers-page">
       <PageTitle title="服务器集群">
-        <Button icon="refresh" onClick={refresh}>刷新探针</Button>
-        {admin && <Button variant="primary" icon="add" onClick={addServer}>接入主机</Button>}
+        <Button icon="sync" onClick={refresh}>
+          刷新探针
+        </Button>
+        {admin && (
+          <Button variant="primary" icon="add" onClick={addServer}>
+            接入主机
+          </Button>
+        )}
       </PageTitle>
-      <MapCard hosts={hosts} region={region} onSelect={selectRegion} />
-      {hosts.length > 0 && statusPicker}
+      <MapCard
+        hosts={hosts}
+        region={region}
+        onSelect={selectRegion}
+        status={status}
+        selectStatus={selectStatus}
+      />
       {!filtered.length && (
         <Empty title={hosts.length ? '没有符合条件的主机' : '暂无主机'} icon="dns">
           {hosts.length ? (
@@ -159,15 +201,19 @@ export function Servers({
       )}
       {!!monitored.length && (
         <>
-          <h3>探针主机 · {monitored.length}</h3>
-          <div className="card-grid host-grid">
-            {monitored.map(host => <HostCard key={host.id} host={host} />)}
+          <div className="server-grid">
+            {monitored.map((host) => (
+              <HostCard key={host.id} host={host} />
+            ))}
           </div>
         </>
       )}
       {!!direct.length && (
         <>
-          <h3>纯 SSH · {direct.length}</h3>
+          <div className="ssh-only-section-head">
+            <Icon name="terminal" />纯 SSH 节点（未安装 Agent 探针 · 点击直连 Bash）
+            <span className="status-pill neutral">{direct.length} 台</span>
+          </div>
           {direct.map((host) => (
             <SshRow key={host.id} host={host} />
           ))}

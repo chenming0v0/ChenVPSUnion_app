@@ -57,7 +57,7 @@ cd android
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-最后一条需要连接测试设备或模拟器。测试包在 `android/app/build/outputs/apk/debug/app-debug.apk`。首次打开填入 HTTPS 控制端地址。离线锁默认开启，设备应先设置系统锁屏。主动退出、切号和鉴权失效会清除本机缓存，网络失败保留已同步数据。
+最后一条需要连接测试设备或模拟器。测试包在 `android/app/build/outputs/apk/debug/app-debug.apk`。首次打开默认连接 `https://vps.clya.top`，可在登录页或设置中更换 HTTPS 控制端。离线锁默认开启，设备应先设置系统锁屏。主动退出、切号和鉴权失效会清除本机缓存，网络失败保留已同步数据。
 
 ## 验收入口
 

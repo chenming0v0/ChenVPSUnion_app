@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { query } from '../../api/client'
-import { useRemote } from '../../api/hooks'
+import { useRemote, useMobile } from '../../api/hooks'
 import { can } from '../../api/permissions'
 import type { SearchResults } from '../../api/types'
 import { Chip, Empty, ErrorText, Loading, Panel } from '../../components/Common'
 import { searchText } from '../../components/format'
-import { Button, Icon, IconButton } from '../../components/md'
+import { Button, IconButton } from '../../components/md'
 import { navigate, useProfile, useServers, type Page } from '../../stores/app'
 import { newDefault, openTab } from '../../stores/terminal'
 import { routes, useAllowed } from '../account/Account'
@@ -21,6 +21,7 @@ interface Result {
   open: () => void
 }
 export function Search({ onClose, initial = '' }: { onClose: () => void; initial?: string }) {
+  const mobile = useMobile()
   const allowed = useAllowed()
   const ssh = can(useProfile().user, 'bash:exec')
   const hosts = useServers()
@@ -72,9 +73,7 @@ export function Search({ onClose, initial = '' }: { onClose: () => void; initial
       title: server.name,
       detail: server.ip,
       open: () =>
-        server.mode === 'ssh' && ssh
-          ? openTab(server)
-          : navigate('servers', { serverId: server.id }),
+        server.mode === 'ssh' && ssh ? openTab(server) : navigate('servers', { serverId: server.id }),
     })
   }
   for (const container of remote.data?.containers ?? []) {
@@ -116,8 +115,8 @@ export function Search({ onClose, initial = '' }: { onClose: () => void; initial
   }
   return (
     <Panel kind="palette" title="随处搜索" onClose={onClose} className="search-palette">
-      <div className="search-box inline">
-        <Icon name="search" />
+      <div className="search-box inline cmd-palette-head">
+        <md-icon className="cmd-search-ico">search</md-icon>
         <input
           data-focus=""
           ref={input}
@@ -129,7 +128,7 @@ export function Search({ onClose, initial = '' }: { onClose: () => void; initial
           aria-activedescendant={matches.length ? `match-${active}` : undefined}
           autoComplete="off"
           spellCheck={false}
-          placeholder="搜索主机、IP、容器或备忘"
+          placeholder="搜索辰林统一服务器管理（主机、容器、备忘、快捷操作）..."
           value={text}
           onChange={(event) => {
             setText(event.target.value)
@@ -154,43 +153,56 @@ export function Search({ onClose, initial = '' }: { onClose: () => void; initial
           }}
         />
         {text && <IconButton icon="close" label="清空输入" onClick={clear} />}
+        {!mobile && <kbd className="cmd-kbd-hint">Shift ×3</kbd>}
       </div>
-      <div className="panel-body search-results" ref={list}>
+      <div className="panel-body search-results cmd-palette-body" ref={list}>
         {loading && <Loading label="正在搜索" />}
         <ErrorText text={remote.error} retry={remote.reload} />
         {!matches.length && !loading && !remote.error && (
           <Empty title={value ? `没有匹配「${value}」的结果` : '输入关键词开始搜索'} icon="search_off">
             {value && (
-              <p className="muted">
-                找到 0 台，共 {hosts.length} 台主机。可切换搜索范围或换个关键词。
-              </p>
+              <p className="muted">找到 0 台，共 {hosts.length} 台主机。可切换搜索范围或换个关键词。</p>
             )}
             <Button onClick={onClose}>清空搜索</Button>
           </Empty>
         )}
         <div role="listbox" id="search-results" aria-label="搜索结果">
           {matches.map((item, i) => (
-            <button
-              key={`${item.category}-${i}`}
-              className="list-action"
-              role="option"
-              aria-selected={active === i}
-              id={`match-${i}`}
-              onClick={() => open(item)}
-              onPointerMove={() => focus(i)}
-            >
-              <Icon name={item.icon} />
-              <span className="grow break">
-                {item.title}
-                <small className="subtle">{item.detail}</small>
-              </span>
-              <small className="subtle">{item.category}</small>
-            </button>
+            <div key={`${item.category}-${i}`}>
+              {!mobile && matches[i - 1]?.category !== item.category && (
+                <div className="cmd-group-title">
+                  {
+                    { 操作: '快捷操作', 主机: '主机节点', 容器: 'Docker 容器', 备忘: '备忘录', 全部: '全部' }[
+                      item.category
+                    ]
+                  }
+                </div>
+              )}
+              <button
+                className={mobile ? 'list-action' : `cmd-item ${active === i ? 'active' : ''}`}
+                role="option"
+                aria-selected={active === i}
+                id={`match-${i}`}
+                onClick={() => open(item)}
+                onPointerMove={() => focus(i)}
+              >
+                <md-icon className="cmd-item-ico">{item.icon}</md-icon>
+                <span className={mobile ? 'grow break' : 'cmd-item-main'}>
+                  <span className="cmd-item-title">{item.title}</span>
+                  <small className={mobile ? 'subtle' : 'cmd-item-sub'}>{item.detail}</small>
+                </span>
+                <small
+                  className={mobile ? 'subtle' : `cmd-item-meta ${item.category === '操作' ? 'kbd' : ''}`}
+                >
+                  {item.category}
+                </small>
+              </button>
+            </div>
           ))}
         </div>
       </div>
-      <footer className="stack">
-        <div className="scroll-row">
+      <footer className={mobile ? 'stack' : 'cmd-palette-foot'}>
+        <div className={mobile ? 'scroll-row' : 'cmd-filter-tabs'}>
           {categories.map((category) => (
             <Chip
               key={category}
@@ -205,7 +217,20 @@ export function Search({ onClose, initial = '' }: { onClose: () => void; initial
             </Chip>
           ))}
         </div>
-        <small className="subtle desktop-only">↑↓ 选择　Enter 打开　Tab 切换分类　Esc 关闭</small>
+        {!mobile && (
+          <div className="cmd-foot-hints">
+            <span>
+              <kbd>↑↓</kbd> 选择
+            </span>
+            <span>
+              <kbd>↵</kbd> 打开
+            </span>
+            <span>
+              <kbd>Tab</kbd> 分类
+            </span>
+            <kbd>Esc</kbd>
+          </div>
+        )}
       </footer>
     </Panel>
   )

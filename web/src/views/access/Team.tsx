@@ -3,10 +3,19 @@ import { segment, send } from '../../api/client'
 import { useAction, useMobile, useRemote } from '../../api/hooks'
 import { permissions } from '../../api/permissions'
 import type { AccessList, Group, User } from '../../api/types'
-import { AsyncState, Avatar, Chip, Confirm, Empty, ErrorText, PageTitle, Panel } from '../../components/Common'
+import {
+  AsyncState,
+  Avatar,
+  Chip,
+  Confirm,
+  Empty,
+  ErrorText,
+  PageTitle,
+  Panel,
+} from '../../components/Common'
 import { searchText } from '../../components/format'
 import { Button, Field, Icon, Select, Submit } from '../../components/md'
-import { navigate, notify, useProfile, useRevision } from '../../stores/app'
+import { navigate, notify, useProfile, useRevision, useServers } from '../../stores/app'
 import { groupName, MemberForm, roleInfo } from './MemberForm'
 import { HostList, PermissionList } from './Scope'
 
@@ -197,7 +206,10 @@ function MemberDetail({
   )
 }
 
-export function Team() {
+export function Team({ desktopQuery, clearSearch }: { desktopQuery: string; clearSearch: () => void }) {
+  const servers = useServers()
+  const self = useProfile().user.id
+  const [assign, setAssign] = useState<User>()
   const mobile = useMobile()
   const revision = useRevision()
   const members = useRemote<AccessList<User>>('/members', revision)
@@ -205,7 +217,8 @@ export function Team() {
   const [group, setGroup] = useState('*')
   const [role, setRole] = useState('')
   const [status, setStatus] = useState('')
-  const [query, search] = useState('')
+  const [localQuery, search] = useState('')
+  const query = mobile ? localQuery : desktopQuery
   const [selected, select] = useState('')
   const [form, setForm] = useState<'group' | 'member' | null>(null)
   const all = members.data?.items ?? []
@@ -220,6 +233,7 @@ export function Team() {
   )
   const active = all.find((item) => item.id === selected)
   const reset = () => {
+    clearSearch()
     setGroup('*')
     setRole('')
     setStatus('')
@@ -227,19 +241,26 @@ export function Team() {
   }
   const saved = () => {
     setForm(null)
+    setAssign(undefined)
     select('')
     members.reload()
   }
   return (
-    <section className="page">
+    <section className="page access-page">
       <PageTitle
-        title="团队与权限"
-        subtitle={members.data && `${all.length} 位成员 · 集群主机总数 ${total} 台`}
+        title={mobile ? '团队与权限' : '团队与权限管理 (Team)'}
+        subtitle={
+          mobile
+            ? `${all.length} 位成员 · 集群主机总数 ${total} 台`
+            : '按工作组、角色与状态管理成员；点击成员卡片先核对只读详情，账号切换统一放在右上角头像菜单'
+        }
         back={mobile ? () => navigate('more') : undefined}
       >
-        <Button variant="outline" icon="group_add" onClick={() => setForm('group')}>
-          创建工作组
-        </Button>
+        {mobile && (
+          <Button variant="outline" icon="group_add" onClick={() => setForm('group')}>
+            创建工作组
+          </Button>
+        )}
         <Button
           variant="primary"
           icon="person_add"
@@ -249,35 +270,96 @@ export function Team() {
           创建成员账号
         </Button>
       </PageTitle>
-      <div className="scroll-row" aria-label="工作组筛选">
-        {[{ id: '*', name: '全部工作组' }, ...list].map((item) => (
-          <Chip key={item.id} active={group === item.id} onClick={() => setGroup(item.id)}>
-            {item.name}{' '}
-            <b className="mono">
-              {item.id === '*' ? all.length : all.filter((user) => user.groupId === item.id).length}
-            </b>
-          </Chip>
-        ))}
-      </div>
-      <div className="team-filters">
-        <Field label="搜索成员" type="search" placeholder="昵称或邮箱" value={query} onValue={search} />
-        <Select label="角色" value={role} onValue={setRole}>
-          <option value="">全部角色</option>
-          {Object.keys(roleInfo).map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </Select>
-        <Select label="状态" value={status} onValue={setStatus}>
-          <option value="">全部状态</option>
-          <option value="active">正常</option>
-          <option value="paused">已暂停</option>
-        </Select>
-        {(group !== '*' || status || role || query) && (
-          <Button variant="text" onClick={reset}>
-            重置筛选
-          </Button>
-        )}
-      </div>
+      {!mobile ? (
+        <>
+          <div className="cluster-status-bar" aria-label="工作组筛选">
+            {[{ id: '*', name: '全部工作组' }, ...list].map((item) => (
+              <button
+                className={`cluster-stat-chip ${group === item.id ? 'active' : ''}`}
+                key={item.id}
+                onClick={() => setGroup(item.id)}
+              >
+                <span>{item.name}</span>
+                <strong className="mono">
+                  {item.id === '*' ? all.length : all.filter((user) => user.groupId === item.id).length}
+                </strong>
+              </button>
+            ))}
+            <button
+              className="access-add-group"
+              aria-label="创建工作组"
+              title="创建工作组"
+              onClick={() => setForm('group')}
+            >
+              <Icon name="add" />
+            </button>
+            <span className="cluster-stat-meta">
+              集群主机总数 <strong className="mono">{total}</strong> 台
+            </span>
+          </div>
+          <div className="cluster-status-bar" style={{ marginTop: -4 }}>
+            {['', 'active', 'paused'].map((key) => (
+              <button
+                className={`dk-filter-pill ${key === status ? 'active' : ''}`}
+                key={key}
+                onClick={() => setStatus(key)}
+              >
+                {key
+                  ? `${key === 'active' ? '正常' : '已暂停'} (${all.filter((u) => u.status === key).length})`
+                  : '全部状态'}
+              </button>
+            ))}
+            <span className="access-divider" />
+            {['', ...Object.keys(roleInfo)].map((key) => (
+              <button
+                className={`dk-filter-pill ${key === role ? 'active' : ''}`}
+                key={key}
+                onClick={() => setRole(key)}
+              >
+                {key || '全部角色'}
+              </button>
+            ))}
+            {(group !== '*' || status || role || query) && (
+              <Button variant="text" onClick={reset}>
+                重置筛选
+              </Button>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          {' '}
+          <div className="scroll-row" aria-label="工作组筛选">
+            {[{ id: '*', name: '全部工作组' }, ...list].map((item) => (
+              <Chip key={item.id} active={group === item.id} onClick={() => setGroup(item.id)}>
+                {item.name}{' '}
+                <b className="mono">
+                  {item.id === '*' ? all.length : all.filter((user) => user.groupId === item.id).length}
+                </b>
+              </Chip>
+            ))}
+          </div>
+          <div className="team-filters">
+            <Field label="搜索成员" type="search" placeholder="昵称或邮箱" value={query} onValue={search} />
+            <Select label="角色" value={role} onValue={setRole}>
+              <option value="">全部角色</option>
+              {Object.keys(roleInfo).map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+            </Select>
+            <Select label="状态" value={status} onValue={setStatus}>
+              <option value="">全部状态</option>
+              <option value="active">正常</option>
+              <option value="paused">已暂停</option>
+            </Select>
+            {(group !== '*' || status || role || query) && (
+              <Button variant="text" onClick={reset}>
+                重置筛选
+              </Button>
+            )}
+          </div>
+        </>
+      )}
       <AsyncState value={groups} />
       <AsyncState value={members} />
       {members.data && !filtered.length && (
@@ -285,40 +367,159 @@ export function Team() {
           <Button onClick={reset}>显示全部成员</Button>
         </Empty>
       )}
-      <div className="card-grid">
-        {filtered.map((member) => (
-          <button
-            key={member.id}
-            className="card stack member-card"
-            onClick={() => select(member.id)}
-            aria-label={`查看成员 ${member.name}`}
-          >
-            <MemberHeader member={member} />
-            <ScopeSummary member={member} total={total} />
-            <div className="pills">
-              {member.role === 'Owner' ? (
-                <span className="status-pill primary">全部权限</span>
-              ) : (
-                (member.permissions ?? []).slice(0, 3).map((code) => (
-                  <span key={code} className="status-pill neutral">
-                    {permissions[code] ?? code}
-                  </span>
-                ))
-              )}
-              {member.role !== 'Owner' && member.permissions?.length > 3 && (
-                <small>+{member.permissions.length - 3}</small>
-              )}
-            </div>
-            <div className="spread muted">
-              <span className="break">{groupName(list, member.groupId)}</span>
-              <span className="inline accent">
-                查看详情
-                <Icon name="chevron_right" />
-              </span>
-            </div>
-          </button>
-        ))}
-      </div>
+      {!mobile ? (
+        <div className="card-grid-2">
+          {filtered.map((member) => {
+            const current = member.id === self
+            const allHosts = member.role === 'Owner' || member.includeFutureHosts
+            const names = (member.serverIds ?? []).map(
+              (id) => servers.find((host) => host.id === id)?.name ?? id,
+            )
+            const codes = member.permissions?.length
+              ? member.permissions
+              : member.role === 'Owner'
+                ? Object.keys(permissions)
+                : []
+            const count = member.automations?.length ?? 0
+            return (
+              <article
+                key={member.id}
+                className={`surface-card member-card ${current ? 'is-me' : ''} ${member.status === 'paused' ? 'is-suspended' : ''}`}
+              >
+                <button
+                  className="member-info"
+                  aria-label={`查看成员 ${member.name}`}
+                  onClick={() => select(member.id)}
+                >
+                  <div className="inline user-row">
+                    <span className="g-avatar-trigger">
+                      <span className="g-avatar-inner">
+                        {member.role === 'Owner' ? (
+                          <img className="avatar-img" src="/assets/avatar-owner.png" alt="" />
+                        ) : (
+                          Array.from(member.name)[0]
+                        )}
+                      </span>
+                    </span>
+                    <div className="grow">
+                      <div className="pills">
+                        <span className="access-name">{member.name}</span>
+                        <span
+                          className={`status-pill ${member.role === 'Owner' ? 'primary' : member.role === 'Admin' ? 'ok' : 'neutral'}`}
+                        >
+                          {member.role}
+                        </span>
+                        <span className={`status-pill tiny ${member.status === 'active' ? 'ok' : 'warn'}`}>
+                          {member.status === 'active' ? '正常' : '已暂停'}
+                        </span>
+                        {current && <span className="status-pill primary tiny">当前登录</span>}
+                      </div>
+                      <div className="mono access-caption">
+                        {member.email} · {groupName(list, member.groupId)}
+                      </div>
+                    </div>
+                    <Icon name="more_horiz" />
+                  </div>
+                  <div>
+                    <div className="access-label">
+                      已分配可使用的服务器（{member.hostCount} / {total} 台）
+                      <small>
+                        {allHosts ? '含今后新增主机' : member.hostCount ? '不含今后新增' : '无访问权限'}
+                      </small>
+                    </div>
+                    <div className="pills">
+                      {allHosts ? (
+                        <span className="status-pill primary">全部主机（{total} 台）</span>
+                      ) : !member.hostCount ? (
+                        <span className="status-pill err">无主机访问权限（0 台）</span>
+                      ) : (
+                        names.slice(0, 4).map((name, i) => (
+                          <span key={i} className="status-pill primary">
+                            {name}
+                          </span>
+                        ))
+                      )}
+                      {names.length > 4 && (
+                        <span className="status-pill neutral">+{names.length - 4} 台</span>
+                      )}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="access-label">
+                      功能权限范围（{codes.length} 项 · {roleInfo[member.role]?.label}）
+                    </div>
+                    <div className="pills">
+                      {codes.map((code) => (
+                        <span key={code} className="status-pill neutral mono" title={permissions[code]}>
+                          {code}
+                        </span>
+                      ))}
+                      {!codes.length && <span className="status-pill err">无操作权限</span>}
+                    </div>
+                  </div>
+                </button>
+                <div className="card-foot">
+                  <span>{count ? `关联 ${count} 枚有效 Token` : '无关联自动化 Token'}</span>
+                  <div className="row">
+                    <Button variant="text" onClick={() => select(member.id)}>
+                      只读详情
+                    </Button>
+                    {!current && member.role !== 'Owner' && (
+                      <Button variant="outline" icon="tune" onClick={() => setAssign(member)}>
+                        分配服务器与权限
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            )
+          })}
+        </div>
+      ) : (
+        <div className="card-grid">
+          {filtered.map((member) => (
+            <button
+              key={member.id}
+              className="card stack member-card"
+              onClick={() => select(member.id)}
+              aria-label={`查看成员 ${member.name}`}
+            >
+              <MemberHeader member={member} />
+              <ScopeSummary member={member} total={total} />
+              <div className="pills">
+                {member.role === 'Owner' ? (
+                  <span className="status-pill primary">全部权限</span>
+                ) : (
+                  (member.permissions ?? []).slice(0, 3).map((code) => (
+                    <span key={code} className="status-pill neutral">
+                      {permissions[code] ?? code}
+                    </span>
+                  ))
+                )}
+                {member.role !== 'Owner' && member.permissions?.length > 3 && (
+                  <small>+{member.permissions.length - 3}</small>
+                )}
+              </div>
+              <div className="spread muted">
+                <span className="break">{groupName(list, member.groupId)}</span>
+                <span className="inline accent">
+                  查看详情
+                  <Icon name="chevron_right" />
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+      {assign && (
+        <MemberForm
+          member={assign}
+          groups={list}
+          total={total}
+          onClose={() => setAssign(undefined)}
+          saved={saved}
+        />
+      )}
       {active && (
         <MemberDetail member={active} groups={list} total={total} onClose={() => select('')} saved={saved} />
       )}

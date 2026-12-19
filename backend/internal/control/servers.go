@@ -38,7 +38,9 @@ type credentials struct {
 	PrivateKey string `json:"privateKey"`
 }
 type server struct {
-	NoteCount *int `json:"noteCount,omitempty"`
+	ContainerCount *int `json:"containerCount,omitempty"`
+	RunningCount   *int `json:"runningCount,omitempty"`
+	NoteCount      *int `json:"noteCount,omitempty"`
 	serverForm
 	ID        string            `json:"id"`
 	Status    string            `json:"status"`
@@ -63,6 +65,17 @@ func (a *App) visibleServers(p principal) ([]server, error) {
 			return nil
 		}
 		s.Status = a.hub.status(s.ID, s.SampledAt != nil)
+		if s.Status == "online" && p.can("docker:read") {
+			if items := a.hub.containers(s.ID); items != nil {
+				total, running := len(items), 0
+				for _, item := range items {
+					if item.Status == "running" {
+						running++
+					}
+				}
+				s.ContainerCount, s.RunningCount = &total, &running
+			}
+		}
 		if s.Status == "online" && raw != nil {
 			return json.Unmarshal([]byte(*raw), &s.Metrics)
 		}

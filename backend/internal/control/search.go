@@ -75,3 +75,39 @@ func (a *App) audit(_ http.ResponseWriter, r *http.Request, p principal) (any, e
 		return nil
 	}, id, id, p.Role == "Owner" || p.Future, string(hosts), p.Email)
 }
+
+// 只统计当前账号有权查看的记录，避免为侧栏下载完整列表。
+func (a *App) navigation(_ http.ResponseWriter, _ *http.Request, p principal) (any, error) {
+	if !p.interactive() {
+		return nil, forbidden
+	}
+	counts := M{}
+	count := func(key, query string, args ...any) error {
+		var n int
+		if err := a.db.QueryRow(query, args...).Scan(&n); err != nil {
+			return err
+		}
+		counts[key] = n
+		return nil
+	}
+	if p.can("team:admin") {
+		if err := count("team", "SELECT count(*) FROM users"); err != nil {
+			return nil, err
+		}
+	}
+	if p.can("token:manage") {
+		if err := count("tokens", "SELECT count(*) FROM api_tokens WHERE issuer=? OR ?", p.ID, p.Role == "Owner"); err != nil {
+			return nil, err
+		}
+	}
+	if p.can("audit:read") {
+		ids, err := json.Marshal(p.ServerIDs)
+		if err != nil {
+			return nil, err
+		}
+		if err = count("logs", `SELECT count(*) FROM (SELECT 1 FROM audit_logs WHERE ? OR server_id IN (SELECT value FROM json_each(?)) OR (server_id='' AND actor=?) LIMIT 500)`, p.Role == "Owner" || p.Future, string(ids), p.Email); err != nil {
+			return nil, err
+		}
+	}
+	return counts, nil
+}

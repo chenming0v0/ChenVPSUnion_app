@@ -1,21 +1,6 @@
-.map-card { border-radius: 26px; padding: 16px 18px; gap: 14px; }
-.map-card .pills > md-icon { color: var(--primary); }
-.map-card .spread > .row { margin-left: auto; }
-.map-mode { border-radius: 99px; display: flex; gap: 4px; background: var(--md-sys-color-surface-container-low); border: 1px solid var(--line); padding: 3px; }
-.map-mode .chip { border-radius: 99px; border: none; min-height: 30px; }
-.map-mode .chip[aria-pressed=true] { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
-.map-stage { height: clamp(300px,43dvh,460px); background: radial-gradient(circle at 50% 48%,#24365870,#0b0f17f5 78%); border: 1px solid var(--border); border-radius: 20px; position: relative; overflow: hidden; display: grid; place-items: center; }
 .map-surface { position: absolute; inset: 0; cursor: grab; }
 .map-surface:active { cursor: grabbing; }
 .map-message { position: absolute; bottom: 10px; right: 14px; color: var(--muted); pointer-events: none; }
-.region-strip { padding-bottom: 5px; gap: 10px; }
-.region-card { display: grid; gap: 7px; min-width: 150px; padding: 11px 14px; border-radius: 16px; text-align: left; background: var(--panel); border: 1px solid var(--border); font-size: 13px; }
-.region-card[aria-pressed=true] { background: #a8c7fa12; border-color: var(--primary); }
-.region-card .spread { gap: 18px; }
-.region-card .status-pill { font-size: 11px; height: 20px; }
-.region-card strong { max-width: 220px; }
-.host-card { position: relative; display: grid; gap: 12px; transition: border-color .2s; }
-.host-card:hover { border-color: var(--line); }
 .host-open, .ssh-row > button:first-child { text-align: left; }
 .host-open { position: static; }
 .host-open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }

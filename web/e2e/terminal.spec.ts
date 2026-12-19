@@ -1,23 +1,25 @@
 import { button, dialog, expect, mobile, shot, test } from './fixtures'
 
 test('双端终端 · 默认主机、多标签、中键关闭和手机命令栏', async ({ signed: page, seed }) => {
-  const [first, second] = seed.hosts.filter(host => host.mode === 'ssh')
+  const [first, second] = seed.hosts.filter((host) => host.mode === 'ssh')
   const sent: string[] = []
   // 浏览器只验证交互和发出的帧，OpenSSH 的真实 PTY 另由后端跑者检查。
-  await page.routeWebSocket('**/ws/ssh/*', socket => {
-    socket.onMessage(bytes => {
+  await page.routeWebSocket('**/ws/ssh/*', (socket) => {
+    socket.onMessage((bytes) => {
       if (Buffer.isBuffer(bytes)) sent.push(bytes.toString())
     })
   })
   await button(page, '系统设置').click()
-  await page.getByRole('combobox', { name: '默认宿主机' }).selectOption(first.id)
+  await button(page, `设为默认 ${first.name}`).click()
   await button(page, '保存设置').click()
   await expect(page.getByText('系统设置已保存')).toBeVisible()
   await page.keyboard.press('Control+Shift+t')
   const tabs = page.getByRole('tab')
   await expect(tabs).toHaveText([first.name])
   await button(page, '收起主机栏').click()
-  await expect(page.locator('.pty-sidebar')).toHaveCount(0)
+  await expect(page.locator('.d-term-sidebar')).toHaveCSS('width', '1px')
+  await expect(page.locator('.d-term-sidebar')).toHaveAttribute('inert', '')
+  await button(page, '快捷命令').click()
   await button(page, 'uptime').click()
   await expect.poll(() => sent).toContain('uptime\r')
   await button(page, '新建终端标签').click()
@@ -25,6 +27,7 @@ test('双端终端 · 默认主机、多标签、中键关闭和手机命令栏'
   await picker.getByRole('button', { name: new RegExp(second.name) }).click()
   await expect(tabs).toHaveText([first.name, second.name])
   await shot(page, 'desktop-terminal')
+  await button(page, '展开主机栏').click()
   await tabs.last().click({ button: 'middle' })
   await expect(tabs).toHaveText([first.name])
   await page.setViewportSize(mobile)
@@ -32,7 +35,7 @@ test('双端终端 · 默认主机、多标签、中键关闭和手机命令栏'
   await expect(bar).toHaveCSS('height', '48px')
   await bar.click()
   const input = picker.getByRole('searchbox')
-  await expect(input).toHaveCSS('height', '48px')
+  await expect(picker.locator('.m-term-quickbar')).toHaveCSS('height', '48px')
   await input.fill(`ssh ${second.username}@${second.ip} -p ${second.port}`)
   await input.press('Enter')
   await expect(tabs).toHaveText([first.name, second.name])

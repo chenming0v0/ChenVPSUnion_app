@@ -16,6 +16,7 @@ export const segment = encodeURIComponent
 export const query = (values: Record<string, string>) => new URLSearchParams(values).toString()
 
 let origin = location.origin
+export const currentOrigin = () => origin
 let access = ''
 let generation = 0
 let renewing: Promise<Profile> | undefined

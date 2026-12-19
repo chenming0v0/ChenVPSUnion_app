@@ -98,7 +98,7 @@ func dockerPermission(op protocol.Action) string {
 		switch op.Action {
 		case "restart":
 			return "docker:restart"
-		case "start", "stop", "pause", "unpause", "remove":
+		case "start", "stop", "pause", "unpause", "remove", "create":
 			return "docker:all"
 		}
 	case "images":
@@ -109,7 +109,7 @@ func dockerPermission(op protocol.Action) string {
 			return "docker:all"
 		}
 	case "networks", "volumes":
-		if op.Action == "remove" {
+		if op.Action == "remove" || op.Action == "create" {
 			return "docker:all"
 		}
 	}
@@ -126,6 +126,9 @@ func (a *App) action(_ http.ResponseWriter, r *http.Request, p principal) (any, 
 		return nil, bad("无效的 Docker 操作")
 	}
 	if !p.host(id) || !p.can(perm) {
+		return nil, forbidden
+	}
+	if op.Action == "create" && !p.interactive() {
 		return nil, forbidden
 	}
 	frame := protocol.Frame{Type: "action", Action: &op}

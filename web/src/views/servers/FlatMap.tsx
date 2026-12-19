@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { init, registerMap, use, type ECharts } from 'echarts/core'
-import { EffectScatterChart } from 'echarts/charts'
+import { EffectScatterChart, LinesChart } from 'echarts/charts'
 import { GeoComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
-import type { MapProps } from './regions'
+import { geoName, links, type MapProps } from './regions'
 
-use([GeoComponent, TooltipComponent, EffectScatterChart, CanvasRenderer])
+use([GeoComponent, TooltipComponent, EffectScatterChart, LinesChart, CanvasRenderer])
 let registered = false
 
 export default function FlatMap({ points, region, onSelect, onFailure }: MapProps) {
@@ -19,10 +19,13 @@ export default function FlatMap({ points, region, onSelect, onFailure }: MapProp
     const target = points.find((item) => item.region === region)
     const focusKey = JSON.stringify([region, target?.lat, target?.lng])
     // 采样更新只更换散点，保留用户刚刚拖动或缩放的视野。
-    const position = focused.current === focusKey ? {} : {
-      zoom: target ? 2.2 : 1,
-      center: target ? [target.lng, target.lat] : [0, 15],
-    }
+    const position =
+      focused.current === focusKey
+        ? {}
+        : {
+            zoom: target ? 2.2 : 1.32,
+            center: target ? [target.lng, target.lat] : [35, 22],
+          }
     if (chart.current) focused.current = focusKey
     chart.current?.setOption({
       tooltip: {
@@ -36,25 +39,72 @@ export default function FlatMap({ points, region, onSelect, onFailure }: MapProp
       geo: {
         map: 'world',
         roam: true,
-        scaleLimit: { min: 1, max: 14 },
+        scaleLimit: { min: 1, max: 6 },
         ...position,
-        left: '3%',
-        right: '3%',
-        top: '9%',
-        bottom: '9%',
-        itemStyle: { areaColor: '#273851', borderColor: '#597091', borderWidth: 0.6 },
-        emphasis: { itemStyle: { areaColor: '#375883' }, label: { show: false } },
+        itemStyle: { areaColor: '#1a2232', borderColor: 'rgba(148,163,184,.24)', borderWidth: 0.7 },
+        emphasis: {
+          itemStyle: { areaColor: 'rgba(168,199,250,.26)', borderColor: 'rgba(168,199,250,.7)' },
+          label: { show: false },
+        },
+        regions: [...new Set(points.map((p) => geoName(p.region)))].map((name) => ({
+          name,
+          itemStyle: {
+            areaColor: 'rgba(110,224,154,.24)',
+            borderColor: 'rgba(110,224,154,.72)',
+            borderWidth: 1.1,
+          },
+        })),
       },
       series: [
         {
+          type: 'lines',
+          coordinateSystem: 'geo',
+          zlevel: 1,
+          silent: true,
+          effect: {
+            show: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+            period: 4.5,
+            trailLength: 0.32,
+            color: '#a8c7fa',
+            symbolSize: 3.5,
+          },
+          data: links(points).map((a) => ({
+            coords: [
+              [a.startLng, a.startLat],
+              [a.endLng, a.endLat],
+            ],
+            lineStyle: {
+              color: a.online ? 'rgba(168,199,250,.55)' : 'rgba(245,185,66,.45)',
+              width: 1.4,
+              curveness: 0.24,
+            },
+          })),
+        },
+        {
           type: 'effectScatter',
           coordinateSystem: 'geo',
-          symbolSize: 10,
-          rippleEffect: { scale: 3.2 },
+          zlevel: 2,
+          rippleEffect: { brushType: 'stroke', scale: 3.6, period: 3.5 },
+          label: {
+            show: true,
+            position: 'right',
+            distance: 6,
+            formatter: '{b}',
+            color: '#d8e3f5',
+            fontSize: 11,
+            backgroundColor: 'rgba(14,18,26,.7)',
+            padding: [2, 6],
+            borderRadius: 6,
+          },
           data: points.map((item) => ({
-            name: item.label,
-            value: [item.lng, item.lat],
-            itemStyle: { color: item.color },
+            name: item.region,
+            value: [item.lng, item.lat, item.total],
+            symbolSize: 8 + Math.min(item.total, 5) * 1.8,
+            itemStyle: {
+              color: item.color,
+              shadowBlur: 12,
+              shadowColor: item.online === item.total ? 'rgba(110,224,154,.75)' : 'rgba(245,185,66,.75)',
+            },
           })),
         },
       ],
@@ -67,7 +117,9 @@ export default function FlatMap({ points, region, onSelect, onFailure }: MapProp
       if (!registered) {
         const response = await fetch('/assets/world.json', { signal: controller.signal })
         if (!response.ok) throw new Error('地图资源加载失败')
-        registerMap('world', await response.text())
+        const data = await response.text()
+        if (controller.signal.aborted) return
+        registerMap('world', data)
         registered = true
       }
       if (controller.signal.aborted) return

@@ -7,3 +7,226 @@
 .search-palette .scroll-row { gap: 5px; }
 .search-palette footer { gap: 8px; }
 @media(max-width: 520px) { .search-palette .chip { padding: 6px 9px; } }
+
+@media(min-width:1024px){
+.cmd-palette-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.cmd-search-ico {
+  color: var(--md-sys-color-outline);
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.cmd-palette-head input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-size: 15px;
+  font-family: inherit;
+  caret-color: var(--md-sys-color-primary);
+}
+.cmd-palette-head input::placeholder {
+  color: rgba(255, 255, 255, 0.36);
+}
+.cmd-clear-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--md-sys-color-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.cmd-clear-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--md-sys-color-on-surface);
+}
+.cmd-clear-btn md-icon {
+  font-size: 15px;
+  width: 15px;
+  height: 15px;
+}
+.cmd-kbd-hint {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 6px;
+  padding: 2px 7px;
+  flex-shrink: 0;
+}
+.cmd-palette-body {
+  max-height: min(430px, 54vh);
+  overflow-y: auto;
+  padding: 6px 8px 8px;
+}
+.cmd-palette-body::-webkit-scrollbar {
+  width: 6px;
+}
+.cmd-palette-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+}
+.cmd-group {
+  margin-bottom: 6px;
+}
+.cmd-group:last-child {
+  margin-bottom: 0;
+}
+.cmd-group-title {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.42);
+  padding: 7px 10px 4px;
+  user-select: none;
+}
+.cmd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-size: 13.5px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .1s;
+}
+.cmd-item.active,
+.cmd-item:hover {
+  background: rgba(255, 255, 255, 0.085);
+}
+.cmd-item-ico {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: rgba(255, 255, 255, 0.56);
+  flex-shrink: 0;
+}
+.cmd-item.active .cmd-item-ico {
+  color: var(--md-sys-color-primary);
+}
+.cmd-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  overflow: hidden;
+}
+.cmd-item-title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: rgba(255, 255, 255, 0.92);
+}
+.cmd-item-sub {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.38);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmd-item-meta {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.4);
+  flex-shrink: 0;
+  margin-left: 8px;
+}
+.cmd-item-meta.kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 5px;
+  padding: 1px 6px;
+}
+.cmd-item mark {
+  background: rgba(168, 199, 250, 0.22);
+  color: var(--md-sys-color-primary);
+  border-radius: 3px;
+  padding: 0 1px;
+}
+.cmd-empty {
+  padding: 36px 16px;
+  text-align: center;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.42);
+}
+.cmd-palette-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.015);
+}
+.cmd-filter-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.cmd-filter-tab {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 12px;
+  font-family: inherit;
+  padding: 4px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background .12s, color .12s;
+}
+.cmd-filter-tab:hover {
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.06);
+}
+.cmd-filter-tab.active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-weight: 500;
+}
+.cmd-foot-hints {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.36);
+  user-select: none;
+}
+.cmd-foot-hints kbd {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 4px;
+  padding: 1px 4px;
+  color: rgba(255, 255, 255, 0.56);
+}
+
+.search-palette .panel-head { display:none; }
+.search-palette .cmd-palette-head input[type=text] { min-height:0; font:inherit; font-size:15px; padding:1px 2px; }
+.search-palette .cmd-item { line-height:normal; }
+.search-palette .cmd-filter-tabs button { min-height:0; padding:4px 10px; font-size:12px; border:none; border-radius:8px; }
+.search-palette .cmd-filter-tabs button[aria-pressed=true] { background:#ffffff1f; color:var(--fg); }
+.search-palette footer { padding:10px 14px; }
+}

@@ -16,7 +16,7 @@ import type { LoginResult, Profile, Server, User } from '../api/types'
 import { android, nativeWrite, offline, serverOrigin } from '../platform/native'
 import { clearCache, syncNotes } from '../platform/snapshot'
 
-export type Stage = 'loading' | 'configure' | 'offline' | 'error' | 'setup' | 'login' | 'ready'
+export type Stage = 'loading' | 'configure' | 'offline' | 'error' | 'setup' | 'created' | 'login' | 'ready'
 export type Page =
   'servers' | 'docker' | 'terminal' | 'team' | 'tokens' | 'notes' | 'logs' | 'settings' | 'agent' | 'more'
 export type Target = { serverId?: string; containerId?: string; noteId?: string }
@@ -89,20 +89,26 @@ export async function authenticate(path: '/auth/login' | '/setup/init', fields: 
   const expected = sessionGeneration()
   const body = android ? { ...fields, client: 'android' } : fields
   const result = await request<LoginResult>(path, { method: 'POST', body, anonymous: true })
-  enter(await acceptSession(result, expected))
+  const profile = await acceptSession(result, expected)
+  if (path === '/setup/init') setState({ ...remember(profile), stage: 'created' })
+  else enter(profile)
 }
 
+export function finishSetup(later: boolean) {
+  const { profile } = getState()
+  if (!profile) return
+  enter(profile)
+  if (!later) navigate('settings')
+}
 export async function boot() {
   setState({ stage: 'loading', error: '' })
   let cached = false
   try {
     if (android) {
       const status = await offline.status()
-      if (!status.serverUrl) {
-        setState({ stage: 'configure' })
-        return
-      }
-      setOrigin(status.serverUrl)
+      const serverUrl = status.serverUrl || 'https://vps.clya.top'
+      if (!status.serverUrl) await nativeWrite(() => offline.configure({ serverUrl }))
+      setOrigin(serverUrl)
       cached = !!status.email
       if (cached) {
         enter(await renewSession())

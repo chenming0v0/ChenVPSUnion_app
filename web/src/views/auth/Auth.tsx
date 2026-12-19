@@ -1,23 +1,14 @@
-import { useState, type ReactNode } from 'react'
-import { RequestError } from '../../api/client'
-import { useAction } from '../../api/hooks'
+import { useState, Fragment, type ReactNode } from 'react'
+import { RequestError, currentOrigin } from '../../api/client'
+import { useAction, useMobile } from '../../api/hooks'
 import { ErrorText, Loading } from '../../components/Common'
-import { Button, Field, Icon, Password, Submit } from '../../components/md'
+import { Button, Field, Icon, Submit } from '../../components/md'
 import { android } from '../../platform/native'
-import { authenticate, boot, configure, notify, useApp } from '../../stores/app'
+import { authenticate, boot, configure, finishSetup, useApp } from '../../stores/app'
 import './auth.css'
+import './login.css'
 
-function AuthLayout({
-  title,
-  subtitle,
-  step,
-  children,
-}: {
-  title: string
-  subtitle: string
-  step?: number
-  children: ReactNode
-}) {
+function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
     <main className="auth-screen">
       <section className="auth-card">
@@ -25,13 +16,6 @@ function AuthLayout({
           <img src="/assets/logo.png" width="62" height="62" alt="辰林统一服务器管理" />
           <h1>{title}</h1>
           <p>{subtitle}</p>
-          {step && (
-            <div className="setup-steps" aria-label={`第 ${step} 步，共 2 步`}>
-              <span className="active" />
-              <span className={step === 2 ? 'active' : ''} />
-              {step} / 2
-            </div>
-          )}
         </div>
         <div className="auth-content">{children}</div>
       </section>
@@ -39,23 +23,97 @@ function AuthLayout({
   )
 }
 
+const defaultTitle = '辰林统一服务器管理'
+const defaultGroup = '辰林核心运维组'
+function Brand() {
+  return (
+    <div className="bt-auth-brand-top">
+      <div className="bt-auth-logo">
+        <img src="/assets/logo.png" alt={defaultTitle} draggable={false} />
+      </div>
+    </div>
+  )
+}
+function AuthField({
+  icon,
+  label,
+  caption,
+  onValue,
+  toggle,
+  ...input
+}: {
+  icon: string
+  label: string
+  caption?: string
+  onValue: (value: string) => void
+  toggle?: () => void
+} & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <div className="login-field">
+      <Icon name={icon} />
+      <input aria-label={label} placeholder=" " {...input} onChange={(e) => onValue(e.target.value)} />
+      <span>{caption || label}</span>
+      {toggle && (
+        <md-icon-button
+          type="button"
+          aria-label={input.type === 'password' ? '显示密码' : '隐藏密码'}
+          onClick={toggle}
+        >
+          <Icon name={input.type === 'password' ? 'visibility' : 'visibility_off'} />
+        </md-icon-button>
+      )}
+    </div>
+  )
+}
+function RememberEmail({ enabled, change }: { enabled: boolean; change: (value: boolean) => void }) {
+  return (
+    <div className="bt-auth-remember-row">
+      <label className="bt-auth-remember-label">
+        <md-checkbox checked={enabled} onChange={() => change(!enabled)} />
+        <span>记住账号</span>
+      </label>
+      <span className="bt-auth-remember-hint">仅在本机保存邮箱</span>
+    </div>
+  )
+}
+function savedEmail() {
+  return `cvu.email:${currentOrigin()}`
+}
+function rememberEmail(email: string, remember: boolean) {
+  try {
+    if (remember) localStorage.setItem(savedEmail(), email.trim())
+    else localStorage.removeItem(savedEmail())
+  } catch {
+    /* 浏览器禁用本地存储时继续使用本次会话。 */
+  }
+}
 function Setup() {
-  const [step, setStep] = useState(1)
+  const mobile = useMobile()
+  const created = useApp((s) => s.stage === 'created')
+  const [next, setNext] = useState(false)
+  const step = created ? 3 : next ? 2 : 1
+  const [remember, setRemember] = useState(false)
   const [setupToken, setToken] = useState('')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
-  const [siteTitle, setTitle] = useState('')
+  const [visible, show] = useState(false)
+  const [siteTitle, setTitle] = useState(defaultTitle)
+  const [workgroup, setGroup] = useState(defaultGroup)
   const [later, setLater] = useState(true)
   const [locked, setLocked] = useState(false)
   const action = useAction()
+  const length = Array.from(password.trim()).length
+  const mix = /[a-z]/.test(password) && /[A-Z]/.test(password) && /\d/.test(password)
+  const symbol = /[^a-zA-Z0-9]/.test(password)
+  const score = !length ? 0 : length < 12 ? 1 : 2 + Number(mix) + Number(symbol)
   async function submit() {
-    if (step === 1) {
+    if (!next) {
       if (!name.trim()) throw new Error('请填写昵称')
-      if (Array.from(password.trim()).length < 12) throw new Error('密码至少需要 12 个字符')
-      if (password !== confirm) throw new Error('两次输入的密码不一致')
-      setStep(2)
+      if (length < 12) throw new Error('密码至少需要 12 个字符')
+      if (confirm !== password) throw new Error('两次输入的密码不一致')
+      setNext(true)
       return
     }
     try {
@@ -65,113 +123,260 @@ function Setup() {
         email: email.trim(),
         password,
         siteTitle: siteTitle.trim(),
+        workgroup: workgroup.trim(),
       })
-      if (!later) useApp.setState({ page: 'settings' })
-      notify('初始化完成')
+      rememberEmail(email, remember)
+      setPassword('')
+      setConfirm('')
+      setToken('')
     } catch (error) {
       if (error instanceof RequestError && error.status === 409) setLocked(true)
-      else setStep(1)
+      else setNext(false)
       throw error
     }
   }
   return (
-    <AuthLayout
-      step={step}
-      title={step === 1 ? '创建所有者账号' : '设置工作空间'}
-      subtitle={
-        step === 1
-          ? '首次使用辰林统一服务器管理。此账号拥有全部主机和团队权限。'
-          : `${name}，可在接入主机后指定默认的终端连接。`
-      }
-    >
-      <form
-        className="stack"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void action.run(submit)
-        }}
-      >
-        {step === 1 ? (
-          <div className="stack" key="owner">
-            <Field
-              label="Setup Token"
-              required
-              autoComplete="off"
-              type="password"
-              autoFocus
-              value={setupToken}
-              onValue={setToken}
-              hint="输入控制端启动日志中的一次性令牌或部署时指定的令牌"
-            />
-            <Field label="昵称" maxLength={64} required autoComplete="nickname" value={name} onValue={setName} />
-            <Field label="邮箱" type="email" required autoComplete="username" value={email} onValue={setEmail} />
-            <Password
-              required
-              autoComplete="new-password"
-              minLength={12}
-              value={password}
-              onValue={setPassword}
-              hint="至少 12 个字符，建议混合字母、数字和符号"
-            />
-            <Password
-              label="确认密码"
-              required
-              autoComplete="new-password"
-              minLength={12}
-              value={confirm}
-              onValue={setConfirm}
-            />
+    <main className="auth-stage">
+      <div className={`cvu-init-shell ${mobile ? 'is-mobile' : 'is-desktop'}`}>
+        <Brand />
+        <div className="cvu-init-card">
+          {action.busy && <md-linear-progress className="bt-card-progress" indeterminate />}
+          {!created && (
+            <div className="cvu-init-head">
+              <h1 className="cvu-init-title" aria-label="创建所有者账号">
+                创建初始化所有者
+              </h1>
+              <div className="cvu-init-sub">
+                检测到系统尚未创建账号，请配置唯一最高权限 Owner 账户，完成后建号接口将永久锁定。
+              </div>
+            </div>
+          )}
+          <div className="cvu-init-stepper" aria-label="初始化步骤">
+            {['创建所有者', '站点与工作组', '完成锁定'].map((label, i) => (
+              <Fragment key={label}>
+                {i > 0 && <span className="cvu-init-step-line" />}
+                <div
+                  className={`cvu-init-step ${step === i + 1 ? 'active' : ''} ${step > i + 1 || created ? 'done' : ''}`}
+                >
+                  <span className="cvu-init-step-num">{step > i + 1 || created ? '✓' : i + 1}</span>
+                  <span>{label}</span>
+                </div>
+              </Fragment>
+            ))}
           </div>
-        ) : (
-          <div className="stack" key="site">
-            <Field
-              label="站点标题（选填）"
-              maxLength={80}
-              autoFocus
-              placeholder="辰林统一服务器管理"
-              value={siteTitle}
-              onValue={setTitle}
-            />
-            <label className="check">
-              <input type="checkbox" checked={later} onChange={(event) => setLater(event.target.checked)} />
-              稍后配置默认宿主机
-            </label>
-            <p className="muted">
-              {later ? '创建后进入主机总览。' : '创建后进入系统设置，可接入主机并选择默认宿主机。'}
-            </p>
-          </div>
-        )}
-        <ErrorText text={action.error} />
-        <div className="actions">
-          {step === 2 && (
-            <Button
-              variant="text"
-              disabled={action.busy}
-              onClick={() => {
-                setStep(1)
-                action.setError('')
+          {created ? (
+            <>
+              <div className="cvu-init-done-hero">
+                <div className="cvu-init-done-ico">
+                  <Icon name="verified_user" />
+                </div>
+                <h1 className="cvu-init-title">初始化已完成</h1>
+                <span className="status-pill ok">
+                  <Icon name="lock" />
+                  SETUP_LOCKED · 接口已锁定
+                </span>
+                <div className="cvu-init-sub">所有者账号已创建并写入首条审计日志。</div>
+              </div>
+              <div className="cvu-init-kv-list">
+                {Object.entries({
+                  '所有者（Owner）': name,
+                  登录邮箱: email,
+                  控制台标题: siteTitle.trim() || defaultTitle,
+                  默认工作组: workgroup.trim() || defaultGroup,
+                }).map(([k, v]) => (
+                  <div className="cvu-init-kv" key={k}>
+                    <span>{k}</span>
+                    <strong>{v}</strong>
+                  </div>
+                ))}
+              </div>
+              <div className="actions">
+                <Button variant="primary" icon="dashboard" onClick={() => finishSetup(later)}>
+                  进入控制台
+                </Button>
+              </div>
+            </>
+          ) : (
+            <form
+              className="cvu-init-section"
+              onSubmit={(e) => {
+                e.preventDefault()
+                void action.run(submit)
               }}
             >
-              上一步
-            </Button>
-          )}
-          {locked ? (
-            <Button onClick={() => void boot()}>前往登录</Button>
-          ) : (
-            <Submit busy={action.busy}>{step === 1 ? '下一步' : '完成初始化'}</Submit>
+              {!next ? (
+                <>
+                  <div className="cvu-init-group">
+                    <div className="cvu-init-switch-row">
+                      <div className="cvu-init-switch-copy">
+                        <span className="cvu-init-switch-title">防抢占 Setup Token 校验</span>
+                        <span className="cvu-init-switch-desc">
+                          请输入启动日志中的一次性令牌，建号完成后立即失效
+                        </span>
+                      </div>
+                    </div>
+                    <AuthField
+                      label="Setup Token"
+                      caption="初始化安全令牌（CVU_SETUP_TOKEN） *"
+                      icon="key"
+                      required
+                      type="password"
+                      autoComplete="off"
+                      value={setupToken}
+                      onValue={setToken}
+                    />
+                    <div className="cvu-init-token-foot">请粘贴控制端启动日志中的一次性令牌</div>
+                  </div>
+                  <div className="cvu-init-grid-2">
+                    <AuthField
+                      icon="badge"
+                      label="昵称"
+                      caption="所有者昵称 *"
+                      maxLength={64}
+                      required
+                      autoComplete="nickname"
+                      value={name}
+                      onValue={setName}
+                    />
+                    <AuthField
+                      icon="mail"
+                      label="邮箱"
+                      caption="管理员账号 / 邮箱 *"
+                      required
+                      type="email"
+                      autoComplete="username"
+                      value={email}
+                      onValue={setEmail}
+                    />
+                  </div>
+                  <AuthField
+                    icon="lock"
+                    label="所有者密码"
+                    caption="所有者密码 *"
+                    required
+                    minLength={12}
+                    type={visible ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={password}
+                    onValue={setPassword}
+                    toggle={() => show(!visible)}
+                  />
+                  <div className={`cvu-init-pwd-meter ${['', 'weak', 'fair', 'good', 'strong'][score]}`}>
+                    <md-linear-progress value={score / 4} />
+                    <div className="cvu-init-pwd-meta">
+                      <span>强度：{['待设置', '较弱', '一般', '良好', '强'][score]}</span>
+                      <span>
+                        {length >= 12 ? '✓' : '○'} ≥12位 · {mix ? '✓' : '○'} 字母+数字 · {symbol ? '✓' : '○'}{' '}
+                        符号
+                      </span>
+                    </div>
+                  </div>
+                  <AuthField
+                    icon="verified_user"
+                    label="确认密码"
+                    caption="确认密码 *"
+                    required
+                    minLength={12}
+                    type={visible ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={confirm}
+                    onValue={setConfirm}
+                  />
+                  <RememberEmail enabled={remember} change={setRemember} />
+                </>
+              ) : (
+                <>
+                  <div className="cvu-init-grid-2">
+                    <AuthField
+                      icon="dns"
+                      label="站点标题"
+                      maxLength={80}
+                      value={siteTitle}
+                      onValue={setTitle}
+                    />
+                    <AuthField
+                      icon="groups"
+                      label="默认工作组名称"
+                      maxLength={64}
+                      value={workgroup}
+                      onValue={setGroup}
+                    />
+                  </div>
+                  <div className="cvu-init-group">
+                    <label className="cvu-init-switch-row">
+                      <span className="cvu-init-switch-copy">
+                        <span className="cvu-init-switch-title">稍后配置默认宿主机</span>
+                        <span className="cvu-init-switch-desc">取消勾选后，进入控制台时将打开系统设置。</span>
+                      </span>
+                      <md-checkbox
+                        aria-label="稍后配置默认宿主机"
+                        checked={later}
+                        onChange={() => setLater(!later)}
+                      />
+                    </label>
+                  </div>
+                  <div className="cvu-init-group">
+                    <div className="cvu-init-summary-title">
+                      <Icon name="task_alt" />
+                      提交后将执行以下事务
+                    </div>
+                    <ul className="cvu-init-summary-list">
+                      <li>
+                        创建唯一 Owner（所有者）：{name}（{email}）
+                      </li>
+                      <li>建立默认工作组 {workgroup.trim() || defaultGroup} 与首条审计日志</li>
+                      <li>签发初始会话并锁定建号接口</li>
+                    </ul>
+                  </div>
+                </>
+              )}
+              <ErrorText text={action.error} />
+              <div className="cvu-init-actions">
+                {next ? (
+                  <Button
+                    variant="text"
+                    disabled={action.busy}
+                    onClick={() => {
+                      setNext(false)
+                      action.setError('')
+                    }}
+                  >
+                    上一步
+                  </Button>
+                ) : android ? (
+                  <ChangeEndpoint />
+                ) : (
+                  <span />
+                )}
+                {locked ? (
+                  <Button onClick={() => void boot()}>前往登录</Button>
+                ) : (
+                  <Submit busy={action.busy}>{next ? '完成初始化' : '下一步'}</Submit>
+                )}
+              </div>
+            </form>
           )}
         </div>
-      </form>
-    </AuthLayout>
+      </div>
+    </main>
   )
 }
-
 function Login() {
-  const accounts = useApp((state) => state.accounts)
-  const [email, setEmail] = useState(useApp.getState().email)
+  const mobile = useMobile()
+  const accounts = useApp((s) => s.accounts)
+  const [saved] = useState(() => {
+    try {
+      return localStorage.getItem(savedEmail()) || ''
+    } catch {
+      return ''
+    }
+  })
+  const [remember, setRemember] = useState(!!saved)
+  const [email, setEmail] = useState(useApp.getState().email || saved)
   const [password, setPassword] = useState('')
+  const [visible, show] = useState(false)
   const [code, setCode] = useState('')
-  const [twoFactor, setTwoFactor] = useState(false)
+  const [twoFactor, verify] = useState(false)
   const action = useAction()
   async function submit() {
     try {
@@ -180,81 +385,107 @@ function Login() {
         password,
         ...(twoFactor ? { code: code.trim() } : {}),
       })
+      rememberEmail(email, remember)
     } catch (error) {
       if (error instanceof RequestError && error.code === 'totp_required' && !twoFactor) {
-        setTwoFactor(true)
+        verify(true)
         return
       }
       throw error
     }
   }
   return (
-    <AuthLayout
-      title={twoFactor ? '两步验证' : '登录'}
-      subtitle={twoFactor ? email : '继续访问「辰林统一服务器管理」'}
-    >
-      <form
-        className="stack"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void action.run(submit)
-        }}
-      >
-        {twoFactor ? (
-          <Field
-            key="code"
-            label="动态验证码或备用码"
-            autoFocus
-            required
-            autoComplete="one-time-code"
-            value={code}
-            onValue={setCode}
-          />
-        ) : (
-          <>
-            <Field
-              label="邮箱"
-              type="email"
-              list="accounts"
-              autoFocus={!email}
-              required
-              autoComplete="username"
-              value={email}
-              onValue={setEmail}
-            />
-            <datalist id="accounts">
-              {accounts.map((value) => (
-                <option key={value} value={value} />
-              ))}
-            </datalist>
-            <Password
-              autoFocus={!!useApp.getState().email}
-              required
-              autoComplete="current-password"
-              value={password}
-              onValue={setPassword}
-            />
-          </>
-        )}
-        <ErrorText text={action.error} />
-        <div className="actions">
-          {twoFactor && (
-            <Button
-              variant="text"
-              onClick={() => {
-                setTwoFactor(false)
-                setCode('')
-                action.setError('')
-              }}
-            >
-              返回
-            </Button>
-          )}
-          {android && <ChangeEndpoint />}
-          <Submit busy={action.busy}>{twoFactor ? '验证并登录' : '登录'}</Submit>
+    <main className="auth-stage">
+      <div className={`bt-auth-wrap ${mobile ? 'is-mobile' : 'is-desktop'}`}>
+        <Brand />
+        <div className="bt-auth-card">
+          <h1 className="bt-auth-title">{twoFactor ? '两步验证' : defaultTitle}</h1>
+          <form
+            className="bt-auth-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void action.run(submit)
+            }}
+          >
+            {twoFactor ? (
+              <AuthField
+                key="code"
+                icon="verified_user"
+                label="动态验证码或备用码"
+                autoComplete="one-time-code"
+                required
+                autoFocus
+                value={code}
+                onValue={setCode}
+              />
+            ) : (
+              <>
+                <AuthField
+                  icon="person"
+                  label="邮箱"
+                  caption="账号"
+                  type="email"
+                  autoComplete="username"
+                  list="accounts"
+                  value={email}
+                  onValue={setEmail}
+                  required
+                />
+                <datalist id="accounts">
+                  {accounts.map((value) => (
+                    <option key={value} value={value} />
+                  ))}
+                </datalist>
+                <AuthField
+                  icon="lock"
+                  label="密码"
+                  type={visible ? 'text' : 'password'}
+                  value={password}
+                  onValue={setPassword}
+                  required
+                  autoComplete="current-password"
+                  toggle={() => show(!visible)}
+                />
+                <RememberEmail
+                  enabled={remember}
+                  change={(state) => {
+                    setRemember(state)
+                    if (!state) rememberEmail(email, false)
+                  }}
+                />
+              </>
+            )}
+            <ErrorText text={action.error} />
+            <Submit busy={action.busy}>{twoFactor ? '验证并登录' : '登录'}</Submit>
+            <div className="bt-auth-links-row">
+              {twoFactor ? (
+                <Button
+                  variant="text"
+                  onClick={() => {
+                    verify(false)
+                    setCode('')
+                    action.setError('')
+                  }}
+                >
+                  返回
+                </Button>
+              ) : (
+                <>
+                  {android && <ChangeEndpoint />}
+                  <Button
+                    className="bt-auth-link-tbtn"
+                    variant="text"
+                    onClick={() => action.setError('请输入管理员分配的邮箱，忘记密码时请联系管理员重置。')}
+                  >
+                    无法登录？联系管理员
+                  </Button>
+                </>
+              )}
+            </div>
+          </form>
         </div>
-      </form>
-    </AuthLayout>
+      </div>
+    </main>
   )
 }
 
@@ -266,7 +497,7 @@ function ChangeEndpoint() {
   )
 }
 function Endpoint() {
-  const [address, setAddress] = useState('')
+  const [address, setAddress] = useState(currentOrigin)
   const action = useAction()
   return (
     <AuthLayout title="连接控制端" subtitle="辰林统一服务器管理">
@@ -298,7 +529,7 @@ function Endpoint() {
 export function Auth() {
   const stage = useApp((state) => state.stage)
   const error = useApp((state) => state.error)
-  if (stage === 'setup') return <Setup />
+  if (stage === 'setup' || stage === 'created') return <Setup />
   if (stage === 'login') return <Login />
   if (stage === 'configure') return <Endpoint />
   if (stage === 'error')

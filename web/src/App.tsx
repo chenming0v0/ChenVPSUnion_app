@@ -9,7 +9,8 @@ import { Icon, Spinner } from './components/md'
 import { boot, navigate, notify, refreshAll, useApp, useProfile } from './stores/app'
 import { useLiveServers } from './stores/live'
 import { resetTerminal, useTerminal } from './stores/terminal'
-import { AccountLinks, useAllowed } from './views/account/Account'
+import { useAllowed } from './views/account/Account'
+import MobileMore from './views/account/MobileMore'
 import { Audit } from './views/account/Audit'
 import { Settings } from './views/account/Settings'
 import { Auth } from './views/auth/Auth'
@@ -21,7 +22,8 @@ import { ServerForm } from './views/servers/ServerForm'
 const Team = lazy(() => import('./views/access/Team').then((module) => ({ default: module.Team })))
 const Tokens = lazy(() => import('./views/access/Tokens').then((module) => ({ default: module.Tokens })))
 const Terminal = lazy(() => import('./views/terminal/Terminal'))
-const Docker = lazy(() => import('./views/docker/Docker'))
+const MobileDocker = lazy(() => import('./views/docker/Docker'))
+const DesktopDocker = lazy(() => import('./views/docker/desktop/DesktopDocker'))
 
 function Shell() {
   const mobile = useMobile()
@@ -30,6 +32,7 @@ function Shell() {
   const allowed = useAllowed()
   const [search, setSearch] = useState<string | null>(null)
   const [hostFilter, setHostFilter] = useState<Server['status'] | ''>('')
+  const [pageQuery, setPageQuery] = useState('')
   const [mobileQuery, setMobileQuery] = useState('')
   const [adding, showAdd] = useState(false)
   const [filtering, filter] = useState(false)
@@ -46,8 +49,10 @@ function Shell() {
   useLiveServers()
   useLayoutEffect(() => {
     content.current?.scrollTo(0, 0)
+    content.current?.closest('.shell')?.scrollTo(0, 0)
     filter(false)
     setMobileQuery('')
+    setPageQuery('')
     setHostFilter('')
   }, [mobile, page, target])
   useLayoutEffect(() => {
@@ -93,17 +98,21 @@ function Shell() {
       case 'notes':
         return <Notes noteId={target.noteId} />
       case 'team':
-        return <Team />
+        return <Team desktopQuery={pageQuery} clearSearch={() => setPageQuery('')} />
       case 'tokens':
-        return <Tokens />
+        return <Tokens desktopQuery={pageQuery} />
       case 'logs':
-        return <Audit />
+        return <Audit desktopQuery={pageQuery} />
       case 'settings':
         return <Settings addServer={add} />
       case 'docker':
-        return <Docker key={`${target.serverId ?? ''}-${target.containerId ?? ''}`} />
+        return mobile ? (
+          <MobileDocker key={JSON.stringify(target)} />
+        ) : (
+          <DesktopDocker query={pageQuery} key={JSON.stringify(target)} />
+        )
       case 'more':
-        return <AccountLinks />
+        return <MobileMore />
       case 'agent':
         return (
           <section className="m-agent-placeholder" aria-label="Agent">
@@ -121,6 +130,8 @@ function Shell() {
       <div className="workspace">
         <TopBar
           mobile={mobile}
+          pageQuery={pageQuery}
+          onPageQuery={setPageQuery}
           search={openSearch}
           hostFilter={hostFilter}
           mobileQuery={mobileQuery}
@@ -174,7 +185,9 @@ function Shell() {
               )}
             </div>
           )}
-          <Suspense fallback={<Loading />}>{mobile && !terminal ? <div id="mobileContentArea">{view()}</div> : view()}</Suspense>
+          <Suspense fallback={<Loading />}>
+            {mobile && !terminal ? <div id="mobileContentArea">{view()}</div> : view()}
+          </Suspense>
           {(terminal || activeTabs) && (
             <Suspense fallback={terminal ? <Loading /> : null}>
               <Terminal visible={terminal} />

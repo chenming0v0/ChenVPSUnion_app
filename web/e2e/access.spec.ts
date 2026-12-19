@@ -30,16 +30,20 @@ test('首次建号后可重新登录，地图记忆和双端主机列表', async
   await shot(page, 'desktop-collapsed')
   const region = page.locator('.region-card').filter({ hasText: seed.hosts[0].region })
   await region.click()
-  const localHosts = seed.hosts.filter(host => host.mode === 'agent' && host.region === seed.hosts[0].region)
+  const localHosts = seed.hosts.filter(
+    (host) => host.mode === 'agent' && host.region === seed.hosts[0].region,
+  )
   await expect(page.getByTestId('host-card')).toHaveCount(localHosts.length)
   await button(page, '展开地图').click()
   await expect(region).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('host-card')).toHaveCount(localHosts.length)
-  await page.locator('.region-card').filter({ hasText: '全部地区' }).click()
+  await page.locator('.region-card').filter({ hasText: '全部国家' }).click()
   await page.setViewportSize(mobile)
   await expect(page.getByRole('navigation', { name: '手机端主导航' })).toBeVisible()
   await expect(page.getByTestId('host-card').nth(3)).toBeInViewport({ ratio: 1 })
-  const pending = page.getByTestId('host-card').filter({ has: button(page, `查看主机 ${seed.hosts[0].name}`) })
+  const pending = page
+    .getByTestId('host-card')
+    .filter({ has: button(page, `查看主机 ${seed.hosts[0].name}`) })
   await expect(pending).not.toContainText('0%')
   await shot(page, 'mobile-hosts')
   await button(page, 'Agent').click()
@@ -71,8 +75,8 @@ test('桌面团队 · 创建空授权成员，筛选并分配主机，保留未�
   await button(page, '确认创建').click()
   await expect(form).toHaveCount(0)
   await page.getByRole('button', { name: /^回归工作组/ }).click()
-  await page.getByRole('combobox', { name: '角色' }).selectOption('Viewer')
-  await page.getByRole('combobox', { name: '状态' }).selectOption('active')
+  await button(page, 'Viewer').click()
+  await page.getByRole('button', { name: /^正常 \(/ }).click()
   await page.getByLabel('搜索成员').fill(name)
   const card = button(page, `查看成员 ${name}`)
   await expect(card).toContainText('无主机访问权限')
@@ -110,7 +114,7 @@ test('手机团队 · 只读核对、全量与零访问切换、暂停恢复和�
   })
   await page.setViewportSize(mobile)
   await button(page, '更多').click()
-  await button(page, '团队与权限').click()
+  await page.getByText('团队成员与主机权限', { exact: true }).click()
   const card = button(page, `查看成员 ${member.name}`)
   await card.click()
   const detail = dialog(page, '成员权限详情（只读）')
@@ -134,7 +138,7 @@ test('手机团队 · 只读核对、全量与零访问切换、暂停恢复和�
   await expect(review).toContainText('无主机访问权限')
   await review.getByRole('button', { name: '取消' }).click()
   const members = await api<AccessList<User>>(page.request, '/members')
-  expect(members.items.find(item => item.id === member.id)?.includeFutureHosts).toBe(true)
+  expect(members.items.find((item) => item.id === member.id)?.includeFutureHosts).toBe(true)
   await button(page, '预览变更').click()
   await button(page, '确认保存').click()
   await expect(card).toContainText('无主机访问权限')
@@ -201,11 +205,14 @@ test('手机 Token · 更多与头像入口共享名单，暂停、恢复、永�
   const token = await createToken(page, seed)
   await page.setViewportSize(mobile)
   await button(page, '更多').click()
-  await button(page, 'Token & API').click()
+  await page.getByText('API Tokens & 权限范围', { exact: true }).click()
   const card = page.getByRole('article', { name: token.name })
   await card.getByRole('button', { name: '展开明细' }).click()
   for (const host of seed.hosts.slice(0, 2)) await expect(card).toContainText(host.name)
-  const expiry = await card.locator('dt').filter({ hasText: '到期时间' }).evaluate(node => node.nextElementSibling?.textContent)
+  const expiry = await card
+    .locator('dt')
+    .filter({ hasText: '到期时间' })
+    .evaluate((node) => node.nextElementSibling?.textContent)
   expect(expiry).toBeTruthy()
   await shot(page, 'mobile-token-detail')
   await card.getByRole('button', { name: '更多 Token 操作' }).click()
@@ -213,7 +220,7 @@ test('手机 Token · 更多与头像入口共享名单，暂停、恢复、永�
   await button(page, '取消').click()
   await expect(card).toContainText('使用中')
   const saved = await api<AccessList<Token>>(page.request, '/tokens')
-  expect(saved.items.find(item => item.id === token.id)?.status).toBe('active')
+  expect(saved.items.find((item) => item.id === token.id)?.status).toBe('active')
   await card.getByRole('button', { name: '暂停' }).click()
   await button(page, '确认暂停').click()
   await expect(card).toContainText('已暂停')
@@ -233,8 +240,11 @@ test('手机 Token · 更多与头像入口共享名单，暂停、恢复、永�
   await expect(card).toContainText('已吊销')
   await expect(card.getByRole('button', { name: '恢复' })).toHaveCount(0)
   const records = await api<AuditEntry[]>(page.request, '/audit')
-  expect(records.filter(item => item.target === token.id).map(item => item.action)).toEqual([
-    'token.revoked', 'token.active', 'token.paused', 'token.issue',
+  expect(records.filter((item) => item.target === token.id).map((item) => item.action)).toEqual([
+    'token.revoked',
+    'token.active',
+    'token.paused',
+    'token.issue',
   ])
 })
 
@@ -254,7 +264,8 @@ test('访客首次只分配第七台主机，手机双入口复核身份与授�
   await form.getByTestId('host-picker').getByRole('checkbox').check()
   await button(page, '预览成员账号').click()
   const review = dialog(page, '确认创建成员账号')
-  for (const value of [seed.group.name, 'Viewer', host.name, 'server:read']) await expect(review).toContainText(value)
+  for (const value of [seed.group.name, 'Viewer', host.name, 'server:read'])
+    await expect(review).toContainText(value)
   await expect(review.locator('li')).toHaveCount(2)
   await expect(review).not.toContainText('docker:restart')
   await shot(page, 'desktop-visitor')
@@ -271,7 +282,8 @@ test('访客首次只分配第七台主机，手机双入口复核身份与授�
   for (const entry of ['更多', '账号菜单']) {
     await button(page, '主机').click()
     await button(page, entry).click()
-    await button(page, '团队与权限').click()
+    if (entry === '更多') await page.getByText('团队成员与主机权限', { exact: true }).click()
+    else await button(page, '团队与权限').click()
     await card.click()
     const detail = dialog(page, '成员权限详情（只读）')
     await expect(detail).toContainText(host.ip)
@@ -281,11 +293,11 @@ test('访客首次只分配第七台主机，手机双入口复核身份与授�
   }
   expect((await api<Profile>(page.request, '/me')).user.id).toEqual(seed.profile.user.id)
   const members = await api<AccessList<User>>(page.request, '/members')
-  const visitor = members.items.find(item => item.name === name)!
+  const visitor = members.items.find((item) => item.name === name)!
   expect(visitor.serverIds).toEqual([host.id])
   expect(visitor.permissions).toEqual(['server:read'])
   const log = await api<AuditEntry[]>(page.request, '/audit')
-  expect(log.some(item => item.target === visitor.id && item.action === 'member.create')).toBe(true)
+  expect(log.some((item) => item.target === visitor.id && item.action === 'member.create')).toBe(true)
 })
 
 test('Token · 显式选择当前全部主机，签发前后逐台核对', async ({ signed: page, seed }) => {
@@ -310,5 +322,5 @@ test('Token · 显式选择当前全部主机，签发前后逐台核对', async
   await expect(token).toContainText(`${seed.hosts.length} / ${seed.hosts.length} 台`)
   await token.getByRole('button', { name: '展开明细' }).click()
   const addresses = await token.locator('.access-list').first().locator('code').allTextContents()
-  expect(addresses.sort()).toEqual(seed.hosts.map(host => host.ip).sort())
+  expect(addresses.sort()).toEqual(seed.hosts.map((host) => host.ip).sort())
 })

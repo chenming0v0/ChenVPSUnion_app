@@ -4,7 +4,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { connect, message } from '../../api/client'
 import { Button } from '../../components/md'
-import { changeTab, type Tab } from '../../stores/terminal'
+import { changeTab,useTerminal, type Tab } from '../../stores/terminal'
 import { notify, useProfile } from '../../stores/app'
 
 export type Modifier = 'Ctrl' | 'Alt' | null
@@ -31,6 +31,9 @@ export function Pane({
   const ref = useRef<HTMLDivElement>(null)
   const runtime = useRef<{ terminal: Terminal; fit: FitAddon } | null>(null)
   const { fontSize } = useProfile().settings
+  useEffect(()=>useTerminal.subscribe((state,previous)=>{
+    if (state.current===tab.id && state.clearRequest!==previous.clearRequest) runtime.current?.terminal.clear()
+  }),[tab.id])
   const [error, setError] = useState('')
   const { id, path, attempt } = tab
   const active = useRef(visible)

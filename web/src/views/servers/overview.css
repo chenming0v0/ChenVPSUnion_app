@@ -1,0 +1,357 @@
+.server-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(356px, 1fr));
+  gap: 16px;
+}
+
+.card-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 16px;
+}
+
+.surface-card {
+  position: relative;
+  background: var(--md-sys-color-surface-container);
+  border-radius: 24px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  --md-elevation-level: 1;
+  transition: background 0.2s, transform 0.2s;
+}
+.surface-card.clickable {
+  cursor: pointer;
+}
+.surface-card.clickable:hover {
+  background: var(--md-sys-color-surface-container-high);
+  transform: translateY(-2px);
+}
+.surface-card.is-offline { opacity: 0.72; }
+
+/* 电脑端顶部宽幅全球服务器分布地图卡片（3D 地球 / 2D 地图双模式切换） */
+.globe-hero {
+  background: var(--md-sys-color-surface-container);
+  border-radius: 28px;
+  padding: 18px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: hidden;
+}
+
+.globe-hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.globe-hero-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.map-mode-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+
+.map-mode-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  overflow: hidden;
+  transition: background .18s, color .18s;
+}
+
+.map-mode-pill md-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+
+.map-mode-pill:hover {
+  color: var(--md-sys-color-on-surface);
+}
+
+.map-mode-pill.active {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+.globe-canvas-wrap {
+  width: 100%;
+  height: 460px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 48%, rgba(36, 54, 88, 0.36), rgba(11, 15, 23, 0.9) 78%);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+}
+.globe-canvas-wrap:active { cursor: grabbing; }
+.globe-canvas-wrap canvas {
+  display: block;
+}
+
+.map-fallback {
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+/* 顶部地图卡片下方的国家/地区单行横向滚动栏 */
+.globe-region-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.globe-region-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.globe-region-card {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 148px;
+  background: var(--md-sys-color-surface-container);
+  border-radius: 16px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  color: var(--md-sys-color-on-surface);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  white-space: nowrap;
+  transition: background 0.18s, border-color 0.18s;
+}
+.globe-region-card-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.globe-region-card:hover {
+  background: var(--md-sys-color-surface-container-high);
+  border-color: var(--md-sys-color-outline-variant);
+}
+.globe-region-card.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: transparent;
+}
+
+
+.server-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.os-tile {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+}
+.os-dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2.5px solid var(--md-sys-color-surface-container);
+}
+
+.card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ssh-only-section {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ssh-only-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  padding: 0 2px;
+}
+.ssh-only-section-head md-icon {
+  font-size: 18px;
+  color: var(--md-sys-color-primary);
+}
+.ssh-only-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ssh-only-bar {
+  width: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--md-sys-color-surface-container);
+  border-radius: 16px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-align: left;
+  color: var(--md-sys-color-on-surface);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.16s, border-color 0.16s;
+}
+.ssh-only-bar:hover {
+  background: var(--md-sys-color-surface-container-high);
+  border-color: rgba(168, 199, 250, 0.35);
+}
+.ssh-only-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.ssh-only-main {
+  flex: 1;
+  min-width: 0;
+}
+.ssh-only-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ssh-only-name {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+.ssh-only-sub {
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-top: 2px;
+}
+
+.globe-hero.is-collapsed {
+  padding-bottom: 14px;
+}
+.globe-hero.is-collapsed .globe-hero-head {
+  margin-bottom: 0;
+}
+/* 卡片底部简洁网络吞吐读数 */
+.card-net-inline {
+  font-size: 11px;
+  color: var(--md-sys-color-outline);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 卡片头部单行排版防止主机名与状态药丸挤压折行 */
+.server-head-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.server-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.server-name-text {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.server-sub-text {
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+
+.servers-page button:is(.map-mode-pill,.globe-region-card,.clickable-pill) { font-family: Arial, sans-serif; line-height: normal; }
+.servers-page .globe-region-card-row { font-size: 13px; font-weight: 500; }
+.servers-page .globe-region-card .mono { font-size: 11px; color: var(--md-sys-color-outline); }
+.servers-page .globe-region-card .status-pill { height: 20px; font-size: 10.5px; }
+.servers-page .server-head { text-align: left; width: 100%; }
+.servers-page .host-open { position: static; }
+.servers-page .server-grid .surface-card { min-width: 0; }
+.servers-page .card-foot { flex-wrap: wrap; }
+.servers-page .card-foot > .inline { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.servers-page .card-foot .inline > span { display: inline-flex; align-items: center; gap: 4px; }
+.servers-page .card-foot md-icon { font-size: 16px; }
+.servers-page .map-summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 16px; font-weight: 500; }
+.servers-page .map-summary > md-icon { color: var(--primary); }
+.servers-page .clickable-pill[aria-pressed=true] { outline: 1px solid currentColor; }
+.servers-page .globe-region-strip { min-width: 0; }
+.servers-page .globe-hero { overflow: hidden; }
+.servers-page .globe-canvas-wrap { overflow: hidden; }
+.servers-page .card-foot .host-quick { position: absolute; right: 20px; bottom: 12px; opacity: 0; background: var(--raised); }
+.servers-page .host-quick:focus-visible, .servers-page .host-card:hover .host-quick { opacity: 1; }

@@ -25,7 +25,9 @@ export async function api<T>(request: APIRequestContext, path: string, body?: un
 export async function shot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready)
   const overflow = await page.evaluate(() => {
-    const nodes = document.querySelectorAll<HTMLElement>('main,.panel-body,.panel-head,.panel footer,.workspace')
+    const nodes = document.querySelectorAll<HTMLElement>(
+      'main,.panel-body,.panel-head,.panel footer,.workspace',
+    )
     return [...nodes]
       .filter((node) => node.clientWidth && node.scrollWidth > node.clientWidth + 1)
       .map((node) => node.className)
@@ -56,6 +58,8 @@ async function initialize(page: Page) {
   await expect(page.getByRole('checkbox', { name: '稍后配置默认宿主机' })).toBeChecked()
   await shot(page, 'setup-workspace')
   await button(page, '完成初始化').click()
+  await expect(page.getByText('初始化已完成')).toBeVisible()
+  await button(page, '进入控制台').click()
   await expect(page.getByRole('heading', { name: '服务器集群' })).toBeVisible()
   expect(await api(page.request, '/setup/status')).toEqual({ initialized: true })
   return api<Profile>(page.request, '/me')
@@ -90,10 +94,15 @@ export const test = base.extend<{ signed: Page }, { seed: Seed }>({
             name,
             ip,
             mode: i <= 18 ? 'agent' : 'ssh',
-            ...(i <= 18 ? {} : {
-              username: 'tester', password: randomUUID(),
-              fingerprint: 'SHA256:' + createHmac('sha256', setupToken).update(ip).digest('base64').replace(/=+$/, ''),
-            }),
+            ...(i <= 18
+              ? {}
+              : {
+                  username: 'tester',
+                  password: randomUUID(),
+                  fingerprint:
+                    'SHA256:' +
+                    createHmac('sha256', setupToken).update(ip).digest('base64').replace(/=+$/, ''),
+                }),
             region: `测试区 ${(i % 5) + 1}`,
             lat: (i % 3) * 22 - 10,
             lng: 65 + (i % 6) * 19,

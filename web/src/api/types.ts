@@ -89,6 +89,8 @@ export interface Server extends Host {
   lng?: number
   status: 'pending' | 'connecting' | 'online' | 'offline' | 'ssh-only'
   noteCount?: number
+  containerCount?: number
+  runningCount?: number
   sampledAt?: string
   metrics?: Metrics
 }
@@ -118,6 +120,13 @@ export interface Container {
   name: string
   image: string
   status: 'running' | 'paused' | 'stopped' | 'exited'
+  project?: string
+  startedAt?: string
+  finishedAt?: string
+  restarting?: boolean
+  restartCount?: number
+  restartPolicy?: string
+  network?: string
   exitCode: number
   ports: string[]
   cpu?: number
@@ -135,6 +144,7 @@ export interface DockerResource {
   system: boolean
   driver?: string
   size?: number
+  createdAt?: string
   mountpoint?: string
   subnet?: string
   gateway?: string

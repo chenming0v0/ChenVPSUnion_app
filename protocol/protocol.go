@@ -43,22 +43,30 @@ type Mount struct {
 }
 
 type Container struct {
-	ID        string    `json:"id"`
-	ServerID  string    `json:"serverId"`
-	Name      string    `json:"name"`
-	Image     string    `json:"image"`
-	Status    string    `json:"status"`
-	ExitCode  int       `json:"exitCode"`
-	Ports     []string  `json:"ports"`
-	CPU       *float64  `json:"cpu,omitempty"`
-	Mem       *uint64   `json:"mem,omitempty"`
-	MemLimit  *uint64   `json:"memLimit,omitempty"`
-	Env       []string  `json:"env"`
-	Mounts    []Mount   `json:"mounts"`
-	CreatedAt time.Time `json:"createdAt"`
+	Project       string    `json:"project,omitempty"`
+	StartedAt     string    `json:"startedAt,omitempty"`
+	FinishedAt    string    `json:"finishedAt,omitempty"`
+	Restarting    bool      `json:"restarting,omitempty"`
+	RestartCount  int       `json:"restartCount,omitempty"`
+	RestartPolicy string    `json:"restartPolicy,omitempty"`
+	Network       string    `json:"network,omitempty"`
+	ID            string    `json:"id"`
+	ServerID      string    `json:"serverId"`
+	Name          string    `json:"name"`
+	Image         string    `json:"image"`
+	Status        string    `json:"status"`
+	ExitCode      int       `json:"exitCode"`
+	Ports         []string  `json:"ports"`
+	CPU           *float64  `json:"cpu,omitempty"`
+	Mem           *uint64   `json:"mem,omitempty"`
+	MemLimit      *uint64   `json:"memLimit,omitempty"`
+	Env           []string  `json:"env"`
+	Mounts        []Mount   `json:"mounts"`
+	CreatedAt     time.Time `json:"createdAt"`
 }
 
 type Resource struct {
+	CreatedAt  string   `json:"createdAt,omitempty"`
 	ID         string   `json:"id"`
 	Name       string   `json:"name"`
 	ServerID   string   `json:"serverId"`
@@ -85,6 +93,10 @@ type Inventory struct {
 }
 
 type Action struct {
+	Image      string `json:"image,omitempty"`
+	Project    string `json:"project,omitempty"`
+	Ports      string `json:"ports,omitempty"`
+	Restart    string `json:"restart,omitempty"`
 	Kind       string `json:"kind"`
 	ID         string `json:"id"`
 	Action     string `json:"action"`

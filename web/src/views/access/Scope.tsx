@@ -6,6 +6,7 @@ import { Button, Icon } from '../../components/md'
 import { searchText, toggle } from '../../components/format'
 import { useProfile, useServers } from '../../stores/app'
 import './access.css'
+import './desktop-access.css'
 
 export function hostName(hosts: Host[], id: string) {
   return hosts.find((host) => host.id === id)?.name ?? id

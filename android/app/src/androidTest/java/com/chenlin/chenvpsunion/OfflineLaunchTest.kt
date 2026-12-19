@@ -84,6 +84,9 @@ class OfflineLaunchTest {
     }
 
     private fun login(app: ActivityScenario<MainActivity>, store: OfflineStore, password: String) {
+        awaitJs(app, "Array.from(document.querySelectorAll('md-text-button')).some(b => b.textContent.includes('控制端地址'))")
+        assertEquals("https://vps.clya.top", store.url)
+        js(app, "Array.from(document.querySelectorAll('md-text-button')).find(b => b.textContent.includes('控制端地址')).click()")
         awaitJs(app, "!!document.querySelector('input[type=url]')")
         submit(app, listOf("http://127.0.0.1:18443"))
         awaitJs(app, "document.body.innerText.includes('仅支持 HTTPS')")

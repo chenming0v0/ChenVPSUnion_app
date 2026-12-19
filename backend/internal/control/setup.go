@@ -14,6 +14,7 @@ import (
 )
 
 type setupForm struct {
+	Workgroup  string `json:"workgroup"`
 	SetupToken string `json:"setupToken"`
 	Name       string `json:"name"`
 	Email      string `json:"email"`
@@ -105,7 +106,14 @@ func (a *App) createOwner(tx *sql.Tx, r *http.Request, f setupForm, hash string,
 		return principal{}, err
 	}
 	group, id := security.ID(), security.ID()
-	if _, err := tx.Exec(`INSERT INTO workgroups(id,name) VALUES(?,?)`, group, "辰林核心运维组"); err != nil {
+	f.Workgroup = strings.TrimSpace(f.Workgroup)
+	if f.Workgroup == "" {
+		f.Workgroup = "辰林核心运维组"
+	}
+	if len(f.Workgroup) > 192 {
+		return principal{}, bad("工作组名称过长")
+	}
+	if _, err := tx.Exec(`INSERT INTO workgroups(id,name) VALUES(?,?)`, group, f.Workgroup); err != nil {
 		return principal{}, err
 	}
 	if _, err := tx.Exec(`INSERT INTO users(id,name,email,password,role,group_id,future) VALUES(?,?,?,?,'Owner',?,1)`, id, f.Name, f.Email, hash, group); err != nil {

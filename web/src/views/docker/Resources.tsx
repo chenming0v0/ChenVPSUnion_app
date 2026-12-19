@@ -8,7 +8,7 @@ import { Button, Field, Icon, Select, Submit } from '../../components/md'
 import { notify, useProfile } from '../../stores/app'
 import { identity, modules, runAction, type ResourceKind } from './data'
 
-function PullImage({ hosts, onClose, saved }: { hosts: Server[]; onClose: () => void; saved: () => void }) {
+export function PullImage({ hosts, onClose, saved }: { hosts: Server[]; onClose: () => void; saved: () => void }) {
   const [serverId, select] = useState(hosts[0]?.id ?? '')
   const [registryId, choose] = useState('')
   const [name, setName] = useState('')

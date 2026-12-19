@@ -16,6 +16,9 @@ func (e *Engine) Run(ctx context.Context, op protocol.Action, auth string) error
 	if op.ID == "" {
 		return unsupported
 	}
+	if op.Action == "create" {
+		return e.create(ctx, op)
+	}
 	if op.Kind == "containers" {
 		return e.changeContainer(ctx, op)
 	}
