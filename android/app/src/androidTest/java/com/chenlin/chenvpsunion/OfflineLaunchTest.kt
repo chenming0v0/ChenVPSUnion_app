@@ -1,10 +1,12 @@
 package com.chenlin.chenvpsunion
 
+import android.accessibilityservice.AccessibilityService
+import android.app.KeyguardManager
 import android.content.ClipboardManager
 import android.os.SystemClock
 import android.provider.Settings
-import android.view.MotionEvent
 import android.view.InputDevice
+import android.view.MotionEvent
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -25,26 +27,49 @@ class OfflineLaunchTest {
     @Test fun coldStart() {
         val args = InstrumentationRegistry.getArguments()
         val phase = args.getString("phase", "standalone")
-        val online = phase == "online"
-        val reopen = phase == "reopen"
-        val store = OfflineStore(context)
-        store.use {
-            if (reopen) {
-                assertEquals(1, Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON))
-                assertEquals(1, store.status().getInt("count"))
-            } else {
-                check(store.url.isEmpty()) { "请使用空白测试模拟器" }
-                assertTrue(store.locked)
-                if (!online) seed(store)
-            }
-            try {
-                ActivityScenario.launch(MainActivity::class.java).use { app ->
-                    if (online) login(app, store, args.getString("password")!!)
-                    else verifyReadOnly(app)
+        OfflineStore(context).use { store ->
+            when (phase) {
+                "online", "seed", "standalone" -> {
+                    check(store.url.isEmpty()) { "请使用空白测试模拟器" }
+                    assertTrue(store.locked)
+                    if (phase != "online") seed(store)
                 }
-            } finally {
-                if (reopen || phase == "standalone") store.clear(true)
+                "reopen", "locked", "revoked" -> {
+                    assertEquals(1, store.status().getInt("count"))
+                    if (phase != "revoked") {
+                        assertEquals(1, Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON))
+                    }
+                }
+                else -> error("未知测试阶段")
             }
+            ActivityScenario.launch(MainActivity::class.java).use { app ->
+                when (phase) {
+                    "online" -> login(app, store, args.getString("password")!!)
+                    "locked" -> {
+                        assertTrue(store.locked)
+                        if (context.getSystemService(KeyguardManager::class.java).isDeviceSecure) {
+                            val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+                            awaitJs(app, "document.body.innerText.includes('正在解锁')")
+                            val limit = SystemClock.elapsedRealtime() + 10000
+                            fun systemDialog() = ui.rootInActiveWindow?.packageName == "com.android.systemui"
+                            while (!systemDialog() && SystemClock.elapsedRealtime() < limit) SystemClock.sleep(100)
+                            assertTrue("系统身份验证窗口未出现", systemDialog())
+                            assertTrue(ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))
+                        }
+                        awaitJs(app, "document.body.innerText.includes('备忘已锁定')")
+                        assertEquals("false", js(app, "!!document.querySelector('.note-title, .note pre')"))
+                    }
+                    "revoked" -> {
+                        awaitJs(app, "!!document.querySelector('input[type=email]')")
+                        assertEquals(0, store.status().getInt("count"))
+                        assertEquals(0, store.status().getInt("cursor"))
+                        assertEquals("", store.session().optString("refreshToken"))
+                    }
+                    else -> verifyReadOnly(app)
+                }
+            }
+            if (phase == "reopen") store.configure(store.url, true)
+            if (phase == "standalone") store.clear(true)
         }
     }
 

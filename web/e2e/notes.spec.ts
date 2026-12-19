@@ -45,3 +45,16 @@ test('备忘 · 同一主机内搜索定位、版本冲突与删除', async ({ s
   await button(page, '确认删除').click()
   await expect(page.getByText(title, { exact: true })).toHaveCount(0)
 })
+
+test('搜索请求失败后保留关键词并支持原地重试', async ({ signed: page, seed }) => {
+  await page.route('**/api/v1/search?*', route => route.fulfill({ status: 503, json: { error: '测试服务暂不可用' } }), { times: 1 })
+  await page.getByRole('searchbox', { name: '全局搜索' }).click()
+  const palette = dialog(page, '随处搜索')
+  const input = palette.getByRole('combobox')
+  await input.fill(seed.hosts[0].ip)
+  await expect(palette.getByText('正在搜索')).toBeVisible()
+  await expect(palette.getByRole('alert')).toContainText('测试服务暂不可用')
+  await expect(input).toHaveValue(seed.hosts[0].ip)
+  await button(page, '重试').click()
+  await expect(palette.getByRole('option')).toContainText(seed.hosts[0].name)
+})

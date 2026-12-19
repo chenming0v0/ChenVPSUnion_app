@@ -34,4 +34,5 @@ mkdir -p "$res/xml" "$res/raw"
 cp "$work/fullchain.pem" "$res/raw/test_ca.pem"
 sed 's/src="system"/src="@raw\/test_ca"/' android/app/src/main/res/xml/network_security_config.xml > "$res/xml/network_security_config.xml"
 (cd android && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --quiet)
+export CVU_TEST_SESSION_DIR="$work"
 CVU_TEST_PASSWORD="$CVU_ADMIN_PASSWORD" bash scripts/android-offline.sh

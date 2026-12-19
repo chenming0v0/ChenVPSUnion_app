@@ -19,6 +19,7 @@ trap cleanup EXIT
 adb install android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 run_phase() {
   local result
+  echo "Android $1"
   result=$(adb shell am instrument -w -e class "$pkg.OfflineLaunchTest" -e phase "$@" "$pkg.test/androidx.test.runner.AndroidJUnitRunner")
   echo "$result"
   grep -Fq 'OK (1 test)' <<< "$result"
@@ -35,3 +36,15 @@ fi
 adb shell cmd connectivity airplane-mode enable
 adb shell am force-stop "$pkg"
 run_phase reopen
+adb shell am force-stop "$pkg"
+run_phase locked
+if [[ -n ${CVU_TEST_SESSION_DIR:-} ]]; then
+  request=(curl -fsS --cacert "$CVU_TEST_SESSION_DIR/fullchain.pem" -b "$CVU_TEST_SESSION_DIR/session")
+  sessions="$CVU_PUBLIC_URL/api/v1/sessions"
+  id=$("${request[@]}" "$sessions" | jq -er '.[] | select(.current == false) | .id')
+  "${request[@]}" -X DELETE "$sessions/$id"
+  adb shell cmd connectivity airplane-mode disable
+  adb reverse tcp:18443 tcp:18443
+  forwarded=1
+  run_phase revoked
+fi

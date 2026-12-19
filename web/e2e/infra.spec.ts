@@ -33,12 +33,20 @@ function inventory(serverId: string) {
   const containers: Container[] = states.map((status, idx) => ({
     id: `test-${idx}`, name: ['nginx-proxy-manager', 'cache', 'backup', 'queue'][idx],
     image: 'alpine:3.22', serverId, status, exitCode: idx === 3 ? 137 : 0,
-    ports: Array.from({ length: 12 }, (_, port) => `${8000 + port}/tcp`), env: ['EXAMPLE_LABEL=' + 'demo'.repeat(30)], mounts: [{ source: '/data', destination: '/cache', rw: false }, { source: '/tmp', destination: '/work', rw: true }],
+    ports: Array.from({ length: 12 }, (_, port) => `${8000 + port}/tcp`),
+    env: ['EXAMPLE_LABEL=' + 'demo'.repeat(30)],
+    mounts: [{ source: '/data', destination: '/cache', rw: false }, { source: '/tmp', destination: '/work', rw: true }],
     createdAt: new Date().toISOString(),
   }))
-  return { containers, images: [], networks: [], volumes: [], settings: {
-    dockerVersion: '29', registryMirrors: ['https://mirror.example.org'], dataRoot: '/var/lib/docker', draft: [],
-  } }
+  return {
+    containers,
+    images: [{ id: 'image-1', name: 'alpine:3.22', usedBy: ['cache'] }],
+    networks: [{ id: 'bridge', name: 'bridge', system: true }],
+    volumes: [{ id: 'spare', name: 'spare', usedBy: [] }],
+    settings: {
+      dockerVersion: '29', registryMirrors: ['https://mirror.example.org'], dataRoot: '/var/lib/docker', draft: [],
+    },
+  }
 }
 
 test('模拟探针 · 在线口径、双端容器定位、嵌套弹窗与批量取消', async ({ signed: page, seed }) => {
@@ -54,6 +62,10 @@ test('模拟探针 · 在线口径、双端容器定位、嵌套弹窗与批量�
       if (i) data.containers = []
       peer.socket.on('message', raw => {
         const { id, type } = JSON.parse(raw.toString())
+        if (type === 'logs') {
+          const line = JSON.stringify({ level: 'error', message: '测试日志' }) + '\n'
+          peer.send({ type: 'data', id, data: Buffer.from(line).toString('base64') })
+        }
         if (type === 'action') commands.push(id)
         if (type === 'inventory' || type === 'action') peer.send({ type: 'result', id, inventory: data })
       })
@@ -115,6 +127,8 @@ test('模拟探针 · 在线口径、双端容器定位、嵌套弹窗与批量�
       await match.click()
       const detail = dialog(page, 'nginx-proxy-manager')
       await expect(detail).toContainText(hosts[0].name)
+      await button(page, '实时日志').click()
+      await expect(detail.locator('.log-stream .critical')).toContainText('测试日志')
       await button(page, '环境与挂载').click()
       await expect(detail).toContainText('rw · 读写')
       await expect(detail).toContainText('ro · 只读')
@@ -164,6 +178,26 @@ test('模拟探针 · 在线口径、双端容器定位、嵌套弹窗与批量�
     await expect(draft).toHaveValue('https://draft.example.org')
     await expect(mirrors).toHaveText('https://mirror.example.org')
     await shot(page, 'desktop-mirrors')
+    await button(page, '镜像').click()
+    await expect(page.locator('.docker article')).toContainText('cache')
+    await expect(button(page, '删除镜像')).toHaveCount(0)
+    await button(page, '网络').click()
+    await expect(page.locator('.docker article')).toContainText('系统资源')
+    await expect(button(page, '删除网络')).toHaveCount(0)
+    await button(page, '存储卷').click()
+    await button(page, '删除存储卷').click()
+    await expect(dialog(page, '删除存储卷')).toContainText('spare')
+    await button(page, '取消').click()
+    expect(commands).toEqual([])
+    await button(page, '仓库').click()
+    await button(page, '添加仓库').click()
+    await page.getByLabel('仓库名称').fill('回归仓库')
+    await page.getByLabel('仓库地址').fill('https://registry.example.invalid')
+    await button(page, '保存仓库').click()
+    await expect(page.locator('.docker article')).toContainText('registry.example.invalid')
+    await button(page, '删除仓库').click()
+    await button(page, '确认删除').click()
+    await expect(page.getByText('暂无匹配的镜像仓库')).toBeVisible()
   } finally {
     clearInterval(timer)
     peers.forEach(peer => peer.socket.close())
