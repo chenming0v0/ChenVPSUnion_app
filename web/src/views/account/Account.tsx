@@ -27,7 +27,7 @@ export function useAllowed() {
     can(user, routes[page].permission) ||
     (page === 'terminal' && can(user, 'docker:all'))
 }
-export function AccountTrigger() {
+export function AccountTrigger({ mobile = false }: { mobile?: boolean }) {
   const { user } = useProfile()
   const [open, show] = useState<'account' | 'switch' | null>(null)
   const start = useRef<number | null>(null)
@@ -36,7 +36,8 @@ export function AccountTrigger() {
     <>
       <button
         type="button"
-        className="account-trigger"
+        className={mobile ? 'g-avatar-trigger sm' : 'account-trigger'}
+        id={mobile ? 'mobileAvatarTrigger' : undefined}
         aria-label="账号菜单"
         title="打开账号菜单，向下滑动切换账号"
         onPointerDown={(event) => {
@@ -58,7 +59,11 @@ export function AccountTrigger() {
           if (!swiped.current || event.detail === 0) show('account')
         }}
       >
-        <Avatar name={user.name} />
+        {mobile ? (
+          <span className="g-avatar-inner">
+            {user.role === 'Owner' ? <img className="avatar-img" src="/assets/avatar-owner.png" alt="" draggable={false} /> : Array.from(user.name)[0]}
+          </span>
+        ) : <Avatar name={user.name} />}
       </button>
       {open && (
         <Panel title={open === 'switch' ? '切换账号' : '账号管理'} kind="sheet" onClose={() => show(null)}>

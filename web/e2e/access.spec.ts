@@ -44,6 +44,8 @@ test('首次建号后可重新登录，地图记忆和双端主机列表', async
   await shot(page, 'mobile-hosts')
   await button(page, 'Agent').click()
   await expect(page.getByText('AI 运维助手正在开发中')).toBeVisible()
+  await expect(page.locator('.m-search-wrap')).toBeHidden()
+  await button(page, '主机').click()
   await button(page, '账号菜单').click()
   await button(page, '退出登录').click()
   await button(page, '确认退出').click()

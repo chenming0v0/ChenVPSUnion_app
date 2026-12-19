@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useMobile } from '../../api/hooks'
 import type { Metrics, Server } from '../../api/types'
 import { bytes, percent, time } from '../../components/format'
 import './telemetry.css'
@@ -28,45 +29,53 @@ export function Traffic({ server }: { server: Server }) {
     </span>
   ) : null
 }
-function tone(value: number) {
-  return value >= 90 ? 'var(--err)' : value >= 75 ? 'var(--warn)' : 'var(--ok)'
+function tone(value?: number) {
+  if (value == null) return 'muted'
+  return value >= 78 ? 'err' : value >= 58 ? 'warn' : 'ok'
 }
+
+const arc = 'M 11 38 A 31 31 0 0 1 73 38'
+
 function Gauge({ name, value, meta }: { name: string; value?: number; meta: string }) {
+  const text = percent(value)
   return (
-    <div className="gauge">
-      <div className="spread">
-        <span>{name}</span>
-        <small>{meta}</small>
+    <div className="bt-gauge-card">
+      <div className="bt-gauge-head">
+        <span className="bt-label">{name}</span>
+        <span className="bt-meta mono">{meta}</span>
       </div>
-      <svg viewBox="0 0 96 52" role="img" aria-label={`${name} ${percent(value)}`}>
-        <path d="M10 44 a38 38 0 0 1 76 0" className="arc" strokeDasharray={value == null ? '2 5' : undefined} />
-        {value != null && value > 0 && (
-          <path
-            className="arc"
-            d="M10 44 a38 38 0 0 1 76 0"
-            pathLength="100"
-            strokeDasharray="100"
-            strokeDashoffset={100 - Math.min(100, value)}
-            style={{ stroke: tone(value) }}
-          />
-        )}
-        <text x="48" y="44" textAnchor="middle">
-          {percent(value)}
-        </text>
-      </svg>
+      <div className={`bt-semi-wrap${value == null ? ' is-unavailable' : ''}`} role="img" aria-label={`${name} ${text}`}>
+        <svg className="bt-semi-svg" viewBox="0 0 84 44" aria-hidden="true">
+          <path className={`bt-semi-track${value == null ? ' is-dashed' : ''}`} d={arc} pathLength="100" />
+          {value != null && value > 0 && (
+            <path className={`bt-semi-arc tone-${tone(value)}`} d={arc} pathLength="100"
+              strokeDasharray="100" strokeDashoffset={100 - Math.min(value, 100)} />
+          )}
+          <text className={`bt-semi-val${value == null ? ' is-muted' : ''}`} x="42" y="37.5" textAnchor="middle">{text}</text>
+        </svg>
+      </div>
     </div>
   )
 }
+
 function Disks({ disks }: { disks: Metrics['disks'] }) {
   const [page, select] = useState(0)
   const drag = useRef<number | null>(null)
   const index = Math.max(0, Math.min(page, disks.length - 1))
-  const disk = disks[index]
   const multi = disks.length > 1
+  if (!disks.length) return (
+    <div className="bt-disk-card is-unavailable">
+      <div className="bt-disk-head"><span className="bt-disk-mount">根目录 (/)</span><span className="bt-meta mono">—</span></div>
+      <div className="bt-disk-bar-row">
+        <div className="disk-empty-track" aria-label="暂无磁盘采样" />
+        <span className="bt-disk-pct tone-muted mono">—</span>
+      </div>
+    </div>
+  )
   const change = (by: number) => select((index + by + disks.length) % disks.length)
   return (
     <div
-      className={`disks ${multi ? 'draggable' : ''}`}
+      className={`bt-disk-card bt-disk-carousel${multi ? ' is-multi' : ''}`}
       role="group"
       aria-label="硬盘用量"
       tabIndex={multi ? 0 : undefined}
@@ -91,25 +100,35 @@ function Disks({ disks }: { disks: Metrics['disks'] }) {
         }
       }}
     >
-      <div key={disk?.mount} className="disk-slide">
-        <div className="inline">
-          <span className="ellipsis grow" title={disk?.mount}>
-            {disk?.mount ?? '硬盘'} {multi && `(${index + 1}/${disks.length})`}
-          </span>
-          <small>{disk ? `${bytes(disk.used)} / ${bytes(disk.total)}` : '暂无采样'}</small>
-        </div>
-        <div className="inline">
-          <div className="track">
-            {disk && <div style={{ width: `${Math.min(100, disk.pct)}%`, background: tone(disk.pct) }} />}
-          </div>
-          <span className="mono">{percent(disk?.pct)}</span>
+      <div className="bt-disk-viewport">
+        <div className="bt-disk-track" style={{ transform: `translate3d(-${index * 100}%,0,0)` }}>
+          {disks.map((disk, i) => (
+            <div key={disk.mount} className="bt-disk-slide" aria-hidden={i !== index}>
+              <div className="bt-disk-head">
+                <div className="bt-disk-title">
+                  <span className="bt-disk-mount" title={disk.mount}>{disk.mount === '/' ? '根目录 (/)' : disk.mount}</span>
+                  {multi && <span className="bt-disk-frac mono">({i + 1}/{disks.length})</span>}
+                </div>
+                <span className="bt-meta mono" title={`${bytes(disk.used)} / ${bytes(disk.total)}`}>
+                  {bytes(disk.used).replace('iB', 'B')}
+                </span>
+              </div>
+              <div className="bt-disk-bar-row">
+                <div className="bt-disk-track-bg">
+                  <span className={`bt-disk-fill tone-${tone(disk.pct)}`} style={{ width: `${disk.pct ? Math.max(3, disk.pct) : 0}%` }} />
+                </div>
+                <span className={`bt-disk-pct tone-${tone(disk.pct)} mono`}>{percent(disk.pct)}</span>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
       {multi && (
-        <div className="disk-dots">
+        <div className="bt-disk-dots">
           {disks.map((item, i) => (
             <button
               key={item.mount}
+              className={`bt-disk-dot${i === index ? ' active' : ''}`}
               type="button"
               aria-pressed={i === index}
               aria-label={`硬盘 ${i + 1} ${item.mount}`}
@@ -123,20 +142,30 @@ function Disks({ disks }: { disks: Metrics['disks'] }) {
 }
 export function Telemetry({ server }: { server: Server }) {
   const metrics = live(server)
-  const load = metrics?.load
+  const mobile = useMobile()
   const ratio = metrics && metrics.cpuCores > 0 ? Math.min(100, (metrics.load * 100) / metrics.cpuCores) : undefined
+  const level = tone(ratio)
+  const text = { muted: '—', err: '繁忙', warn: '较高', ok: '流畅' }[level]
+  const memory = bytes(metrics?.memTotal).replace('iB', 'B').replace(' ', '')
   return (
-    <div className="telemetry">
-      <div className="load-meter" title="一分钟平均负载，按 CPU 核数计算占比">
-        <div>负载</div>
-        <b className="mono">{load == null ? '—' : load.toFixed(2)}</b>
-        <div className="tank">
-          {ratio != null && <div style={{ height: `${ratio}%`, background: tone(ratio) }} />}
+    <div className={`telemetry bt-telemetry${mobile ? ' is-mobile' : ''}`}>
+      <div className="bt-load-card" title={`一分钟平均负载 ${metrics?.load.toFixed(2) ?? '—'}，按 CPU 核数计算占比`}>
+        <div className="bt-load-head">
+          <span className="bt-label">负载</span>
+          <span className={`bt-state-text tone-${level}`}>{text}</span>
+        </div>
+        <span className={`bt-load-val mono${ratio == null ? ' is-muted' : ''}`}>{percent(ratio)}</span>
+        <div className={`bt-load-meter${ratio == null ? ' is-unavailable' : ''}`} role="img" aria-label={`系统负载 ${percent(ratio)}`}>
+          {ratio != null && ratio > 0 && <span className={`bt-load-fill tone-${level}`} style={{ height: `${Math.max(8, ratio)}%` }} />}
         </div>
       </div>
-      <Gauge name="CPU" value={metrics?.cpu} meta={metrics?.cpuCores ? `${metrics.cpuCores} 核` : '—'} />
-      <Gauge name="内存" value={metrics?.mem} meta={bytes(metrics?.memTotal)} />
-      <Disks disks={metrics?.disks ?? []} />
+      <div className="bt-right-col">
+        <div className="bt-top-pair">
+          <Gauge name="CPU" value={metrics?.cpu} meta={metrics?.cpuCores ? `${metrics.cpuCores}核` : '—'} />
+          <Gauge name="内存" value={metrics?.mem} meta={memory} />
+        </div>
+        <Disks disks={metrics?.disks ?? []} />
+      </div>
     </div>
   )
 }

@@ -1,28 +1,390 @@
-.telemetry { display: grid; gap: 7px; grid-template-columns: minmax(48px,.57fr) repeat(2,minmax(0,1fr)); font-size: 12px; }
-.telemetry > div { background: #ffffff08; border-radius: 14px; padding: 10px; min-width: 0; }
-.telemetry small { color: var(--subtle); font-size: 10.5px; white-space: nowrap; }
-.telemetry .spread { gap: 5px; }
-.load-meter { display: flex; flex-direction: column; align-items: center; gap: 6px; grid-row: span 2; }
-.tank { flex: 1; min-height: 58px; width: 76%; max-width: 48px; border-radius: 9px; display: flex; flex-direction: column-reverse; background: var(--line); overflow: hidden; }
-.tank > div { transition: height .35s; border-radius: 5px; }
-.gauge svg { margin: 6px auto 0; width: min(100%,112px); }
-.gauge .arc { stroke-width: 8; stroke: var(--line); stroke-linecap: round; fill: none; transition: stroke-dashoffset .3s ease; }
-.gauge text { fill: var(--fg); font-family: var(--font-mono); font-size: 15px; font-weight: 500; }
-.disks { grid-column: span 2; }
-.disks.draggable { cursor: grab; user-select: none; touch-action: pan-y; }
-.disks.draggable:active { cursor: grabbing; }
-.disks .track { height: 6px; border-radius: 8px; flex: 1; overflow: hidden; background: var(--line); }
-.disks .track > div { height: 100%; border-radius: 8px; transition: width .35s; }
-.disk-slide { animation: rise .18s var(--spring); }
-.disk-dots { display: flex; flex-wrap: wrap; justify-content: center; margin: 0 auto -7px; }
-.disk-dots button { width: 24px; height: 20px; }
-.disk-dots button::before { content: ''; display: block; width: 7px; height: 7px; border-radius: 9px; margin-inline: auto; background: var(--line); }
-.disk-dots button[aria-pressed=true]::before { background: var(--primary); width: 16px; }
+.bt-telemetry {
+  --bt-surface: rgba(255, 255, 255, 0.038);
+  --bt-track: rgba(226, 226, 233, 0.13);
+  --bt-ok: var(--md-sys-color-tertiary);
+  --bt-warn: var(--md-sys-color-warning);
+  --bt-err: var(--md-sys-color-error);
+  --bt-muted: var(--md-sys-color-outline);
+
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.bt-telemetry.is-mobile {
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 7px;
+  margin-top: 12px;
+}
+
+.bt-load-card,
+.bt-gauge-card,
+.bt-disk-card {
+  background: var(--bt-surface);
+  border-radius: 16px;
+  min-width: 0;
+}
+.bt-telemetry.is-mobile .bt-load-card,
+.bt-telemetry.is-mobile .bt-gauge-card,
+.bt-telemetry.is-mobile .bt-disk-card {
+  border-radius: 14px;
+}
+
+.bt-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.bt-meta {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--md-sys-color-outline);
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.bt-telemetry.is-mobile .bt-meta {
+  font-size: 10.5px;
+}
+
+.bt-state-text {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.bt-state-text.tone-ok { color: var(--bt-ok); }
+.bt-state-text.tone-warn { color: var(--bt-warn); }
+.bt-state-text.tone-err { color: var(--bt-err); }
+.bt-state-text.tone-muted { color: var(--bt-muted); }
+
+/* 左侧：负载读数与扁平竖向水位条（数字独立在上方，永不压分界线） */
+.bt-load-card {
+  padding: 10px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.bt-telemetry.is-mobile .bt-load-card {
+  padding: 9px 7px 9px;
+  gap: 5px;
+}
+
+.bt-load-head {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.bt-load-val {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--md-sys-color-on-surface);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  margin-top: 2px;
+}
+.bt-telemetry.is-mobile .bt-load-val {
+  font-size: 17px;
+}
+.bt-load-val.is-muted {
+  color: var(--bt-muted);
+}
+
+.bt-load-meter {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: 44px;
+  min-height: 46px;
+  border-radius: 10px;
+  background: var(--bt-track);
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+.bt-telemetry.is-mobile .bt-load-meter {
+  max-width: 36px;
+  min-height: 42px;
+  border-radius: 9px;
+}
+.bt-load-meter.is-unavailable {
+  background: transparent;
+  border: 1px dashed rgba(148, 163, 184, 0.28);
+}
+
+.bt-load-fill {
+  display: block;
+  width: 100%;
+  border-radius: 8px 8px 0 0;
+  transition: height 0.32s cubic-bezier(0.2, 0, 0, 1);
+}
+.bt-load-fill.tone-ok { background: var(--bt-ok); }
+.bt-load-fill.tone-warn { background: var(--bt-warn); }
+.bt-load-fill.tone-err { background: var(--bt-err); }
+
+/* 右侧上下两行 */
+.bt-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.bt-telemetry.is-mobile .bt-right-col {
+  gap: 7px;
+}
+
+.bt-top-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.bt-telemetry.is-mobile .bt-top-pair {
+  gap: 7px;
+}
+
+/* CPU & 内存扁平半圆弧仪表卡片 */
+.bt-gauge-card {
+  padding: 9px 11px 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bt-telemetry.is-mobile .bt-gauge-card {
+  padding: 8px 8px 6px;
+  gap: 2px;
+}
+
+.bt-gauge-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bt-semi-wrap {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bt-semi-svg {
+  width: 84px;
+  height: 44px;
+  display: block;
+  overflow: visible;
+}
+.bt-telemetry.is-mobile .bt-semi-svg {
+  width: 72px;
+  height: 39px;
+}
+
+.bt-semi-track {
+  fill: none;
+  stroke: var(--bt-track);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+}
+.bt-semi-track.is-dashed {
+  stroke: rgba(148, 163, 184, 0.28);
+  stroke-dasharray: 6 6;
+  stroke-linecap: butt;
+}
+
+.bt-semi-arc {
+  fill: none;
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.35s cubic-bezier(0.2, 0, 0, 1);
+}
+.bt-semi-arc.tone-ok { stroke: var(--bt-ok); }
+.bt-semi-arc.tone-warn { stroke: var(--bt-warn); }
+.bt-semi-arc.tone-err { stroke: var(--bt-err); }
+
+.bt-semi-val {
+  fill: var(--md-sys-color-on-surface);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.bt-semi-val.is-muted {
+  fill: var(--bt-muted);
+}
+
+/* 右下：硬盘卡片 & 可拖动多盘轮播 */
+.bt-disk-card {
+  padding: 9px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  position: relative;
+}
+.bt-telemetry.is-mobile .bt-disk-card {
+  padding: 8px 10px 7px;
+  gap: 4px;
+}
+
+.bt-disk-carousel.is-multi {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+.bt-disk-carousel.is-multi.is-dragging {
+  cursor: grabbing;
+}
+
+.bt-disk-viewport {
+  overflow: hidden;
+  width: 100%;
+}
+
+.bt-disk-track {
+  display: flex;
+  width: 100%;
+  transition: transform 0.28s cubic-bezier(0.2, 0, 0, 1);
+  will-change: transform;
+}
+.bt-disk-carousel.is-dragging .bt-disk-track {
+  transition: none;
+}
+
+.bt-disk-slide {
+  flex: 0 0 100%;
+  min-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.bt-telemetry.is-mobile .bt-disk-slide {
+  gap: 6px;
+}
+
+.bt-disk-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bt-disk-title {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bt-disk-mount {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bt-disk-frac {
+  font-size: 10.5px;
+  color: var(--md-sys-color-outline);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bt-disk-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bt-disk-track-bg {
+  flex: 1;
+  min-width: 0;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bt-track);
+  overflow: hidden;
+}
+
+.bt-disk-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.32s cubic-bezier(0.2, 0, 0, 1);
+}
+.bt-disk-fill.tone-ok { background: var(--bt-ok); }
+.bt-disk-fill.tone-warn { background: var(--bt-warn); }
+.bt-disk-fill.tone-err { background: var(--bt-err); }
+
+.bt-disk-pct {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  min-width: 28px;
+  text-align: right;
+}
+.bt-disk-pct.tone-warn { color: var(--bt-warn); }
+.bt-disk-pct.tone-err { color: var(--bt-err); }
+.bt-disk-pct.tone-muted { color: var(--bt-muted); }
+
+.bt-disk-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 0;
+}
+
+.bt-disk-dot {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  padding: 4px 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.bt-disk-dot::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(226, 226, 233, 0.24);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+.bt-disk-dot.active::before {
+  width: 14px;
+  background: var(--md-sys-color-primary);
+}
+.disk-empty-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.25) 0 6px,
+    transparent 6px 12px
+  );
+}
+
 .sample-time, .traffic { font-size: 11px; color: var(--subtle); }
 .traffic { font-size: 12px; color: var(--muted); }
-@media(max-width: 400px) {
-  .telemetry > div { padding: 8px; }
-  .telemetry { gap: 6px; }
-  .telemetry .spread { gap: 2px; }
-  .telemetry small { font-size: 10px; }
-}

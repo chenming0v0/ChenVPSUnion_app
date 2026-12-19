@@ -38,6 +38,7 @@ type credentials struct {
 	PrivateKey string `json:"privateKey"`
 }
 type server struct {
+	NoteCount *int `json:"noteCount,omitempty"`
 	serverForm
 	ID        string            `json:"id"`
 	Status    string            `json:"status"`
@@ -50,9 +51,11 @@ func (a *App) visibleServers(p principal) ([]server, error) {
 	if err != nil {
 		return nil, err
 	}
-	return store.List(a.db, `SELECT id,name,ip,mode,port,username,fingerprint,region,provider,expire_date,lat,lng,sampled_at,metrics FROM servers WHERE ? OR id IN (SELECT value FROM json_each(?)) ORDER BY rowid`, func(rows *sql.Rows, s *server) error {
+	return store.List(a.db, `SELECT id,name,ip,mode,port,username,fingerprint,region,provider,expire_date,lat,lng,sampled_at,metrics,
+ CASE WHEN ? THEN (SELECT count(*) FROM notes WHERE server_id=servers.id AND deleted_at IS NULL) END
+ FROM servers WHERE ? OR id IN (SELECT value FROM json_each(?)) ORDER BY rowid`, func(rows *sql.Rows, s *server) error {
 		var raw *string
-		if err := rows.Scan(&s.ID, &s.Name, &s.IP, &s.Mode, &s.Port, &s.Username, &s.Fingerprint, &s.Region, &s.Provider, &s.ExpireDate, &s.Lat, &s.Lng, &s.SampledAt, &raw); err != nil {
+		if err := rows.Scan(&s.ID, &s.Name, &s.IP, &s.Mode, &s.Port, &s.Username, &s.Fingerprint, &s.Region, &s.Provider, &s.ExpireDate, &s.Lat, &s.Lng, &s.SampledAt, &raw, &s.NoteCount); err != nil {
 			return err
 		}
 		if s.Mode == "ssh" {
@@ -64,7 +67,7 @@ func (a *App) visibleServers(p principal) ([]server, error) {
 			return json.Unmarshal([]byte(*raw), &s.Metrics)
 		}
 		return nil
-	}, p.Future, string(hosts))
+	}, p.can("notes:read"), p.Future, string(hosts))
 }
 func (a *App) servers(_ http.ResponseWriter, _ *http.Request, p principal) (any, error) {
 	if !p.can("server:read") {

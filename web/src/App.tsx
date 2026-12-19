@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { message } from './api/client'
+import type { Server } from './api/types'
 import { useMobile } from './api/hooks'
-import { scopeKey } from './api/permissions'
+import { canAddServer, scopeKey } from './api/permissions'
 import { Empty, Loading } from './components/Common'
 import { MobileNav, Sidebar, TopBar } from './components/Navigation'
 import { Icon, Spinner } from './components/md'
@@ -28,13 +29,16 @@ function Shell() {
   const target = useApp((state) => state.target)
   const allowed = useAllowed()
   const [search, setSearch] = useState<string | null>(null)
+  const [hostFilter, setHostFilter] = useState<Server['status'] | ''>('')
+  const [mobileQuery, setMobileQuery] = useState('')
   const [adding, showAdd] = useState(false)
   const [filtering, filter] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [pull, setPull] = useState(0)
   const touchStart = useRef<number | null>(null)
   const content = useRef<HTMLElement>(null)
-  const { siteTitle } = useProfile()
+  const { siteTitle, user } = useProfile()
+  const showFab = mobile && page === 'servers' && !target.serverId && canAddServer(user)
   const terminal = page === 'terminal'
   const activeTabs = useTerminal((state) => state.tabs.length > 0)
   const openSearch = useCallback((text = '') => setSearch(text), [])
@@ -43,7 +47,12 @@ function Shell() {
   useLayoutEffect(() => {
     content.current?.scrollTo(0, 0)
     filter(false)
-  }, [page, target])
+    setMobileQuery('')
+    setHostFilter('')
+  }, [mobile, page, target])
+  useLayoutEffect(() => {
+    if (mobile) content.current?.scrollTo(0, 0)
+  }, [mobile, mobileQuery, hostFilter])
   useEffect(() => {
     document.title = siteTitle || '辰林统一服务器管理'
     return () => {
@@ -72,6 +81,10 @@ function Shell() {
         return (
           <Servers
             filtering={filtering}
+            hostFilter={hostFilter}
+            setHostFilter={setHostFilter}
+            query={mobileQuery}
+            clearQuery={() => setMobileQuery('')}
             closeFilter={() => filter(false)}
             addServer={add}
             refresh={() => void refresh()}
@@ -93,10 +106,9 @@ function Shell() {
         return <AccountLinks />
       case 'agent':
         return (
-          <section className="agent-view">
-            <img src="/assets/agent.svg" alt="" width="52" height="52" />
-            <h2>Agent</h2>
-            <p className="muted">AI 运维助手正在开发中</p>
+          <section className="m-agent-placeholder" aria-label="Agent">
+            <div className="m-empty-title">Agent</div>
+            <div className="m-empty-sub">AI 运维助手正在开发中</div>
           </section>
         )
       case 'terminal':
@@ -110,13 +122,17 @@ function Shell() {
         <TopBar
           mobile={mobile}
           search={openSearch}
+          hostFilter={hostFilter}
+          mobileQuery={mobileQuery}
+          onMobileQuery={setMobileQuery}
+          filtering={filtering}
           filter={() => filter(true)}
           refresh={() => void refresh()}
           refreshing={refreshing}
         />
         <main
           ref={content}
-          className={`content ${terminal ? 'terminal-mode' : ''}`}
+          className={`content ${mobile ? 'm-scroller' : ''} ${showFab ? 'has-fab' : ''} ${terminal ? 'terminal-mode' : ''}`}
           onTouchStart={(event) => {
             const scroll = event.currentTarget.scrollTop
             touchStart.current =
@@ -158,7 +174,7 @@ function Shell() {
               )}
             </div>
           )}
-          <Suspense fallback={<Loading />}>{view()}</Suspense>
+          <Suspense fallback={<Loading />}>{mobile && !terminal ? <div id="mobileContentArea">{view()}</div> : view()}</Suspense>
           {(terminal || activeTabs) && (
             <Suspense fallback={terminal ? <Loading /> : null}>
               <Terminal visible={terminal} />
@@ -166,6 +182,13 @@ function Shell() {
           )}
         </main>
       </div>
+      {showFab && (
+        <div className="m-fab-slot">
+          <md-fab variant="primary" aria-label="接入主机" title="接入主机" onClick={add}>
+            <Icon slot="icon" name="add" />
+          </md-fab>
+        </div>
+      )}
       {mobile && <MobileNav />}
       {adding && <ServerForm onClose={() => showAdd(false)} />}
       {search !== null && <Search initial={search} onClose={() => setSearch(null)} />}

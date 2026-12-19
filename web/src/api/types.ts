@@ -88,6 +88,7 @@ export interface Server extends Host {
   lat?: number
   lng?: number
   status: 'pending' | 'connecting' | 'online' | 'offline' | 'ssh-only'
+  noteCount?: number
   sampledAt?: string
   metrics?: Metrics
 }

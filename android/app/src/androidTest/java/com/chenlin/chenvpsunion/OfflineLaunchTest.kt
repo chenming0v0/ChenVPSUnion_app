@@ -92,6 +92,15 @@ class OfflineLaunchTest {
         submit(app, listOf("offline@example.invalid", password))
         awaitJs(app, "document.body.innerText.includes('离线主机') && !!document.querySelector('md-icon')")
         awaitJs(app, "Array.from(document.querySelectorAll('md-icon')).some(i => i.textContent === 'cloud_done')")
+        awaitJs(app, """(() => {
+            const add = document.querySelector('.m-fab-slot md-fab')?.getBoundingClientRect()
+            const nav = document.querySelector('.m-nav-bar')?.getBoundingClientRect()
+            const search = document.querySelector('.m-search-bar')?.getBoundingClientRect()
+            const first = document.querySelector('.m-card-compact')?.getBoundingClientRect()
+            return !!add && !!nav && !!search && !!first &&
+                Math.abs(add.width - 56) < 1 && Math.abs(add.height - 56) < 1 &&
+                Math.abs(nav.top - add.bottom - 16) < 1 && Math.abs(first.top - search.bottom - 14) < 1
+        })()""")
         val deadline = SystemClock.elapsedRealtime() + 15000
         while (store.status().getInt("count") == 0 && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(100)
         assertEquals(1, store.status().getInt("count"))

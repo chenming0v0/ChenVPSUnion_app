@@ -1,0 +1,708 @@
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.9s linear infinite; }
+.g-avatar-trigger {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  padding: 2.5px;
+  border-radius: 50%;
+  border: none;
+  cursor: grab;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.22s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.22s;
+  user-select: none;
+  touch-action: none;
+  flex-shrink: 0;
+}
+.g-avatar-trigger:hover {
+  transform: scale(1.06);
+  box-shadow: 0 4px 16px rgba(168, 199, 250, 0.28);
+}
+.g-avatar-trigger:active {
+  cursor: grabbing;
+}
+.g-avatar-trigger.sm {
+  width: 34px;
+  height: 34px;
+  padding: 2px;
+}
+
+.g-avatar-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid var(--md-sys-color-background);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 14px;
+  color: #fff;
+  overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.2, 0, 0, 1), opacity 0.2s;
+}
+.g-avatar-trigger.sm .g-avatar-inner {
+  font-size: 12px;
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  border-radius: 50%;
+  pointer-events: none;
+  user-select: none;
+}
+.m-search-wrap {
+  padding: 6px 14px 10px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 25;
+}
+.m-search-wrap.bash-mode {
+  padding: 6px 14px 10px;
+}
+
+.m-search-bar {
+  height: 48px;
+  border-radius: 99px;
+  background: var(--md-sys-color-surface-container-high);
+  padding: 0 8px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+}
+.m-search-wrap.bash-mode .m-search-bar,
+.m-search-wrap.bash-leaving .m-search-bar {
+  background: transparent;
+  padding: 0 2px 0 4px;
+}
+
+.m-search-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 3;
+  opacity: 1;
+  transform: translateX(0);
+}
+.m-search-wrap.bash-mode .m-search-main {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.m-bash-header-title {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(calc(-50% - 8px));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+.m-search-wrap.bash-mode .m-bash-header-title {
+  opacity: 1;
+  transform: translateY(-50%);
+  pointer-events: auto;
+}
+.m-bash-title-text {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--md-sys-color-on-surface);
+}
+.m-bash-title-badge {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.m-search-trailing {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 4;
+}
+.m-search-trailing > * {
+  transform-origin: center;
+}
+
+.m-search-bar input[type="text"],
+.m-search-bar input[type="text"]:focus {
+  min-height: 0;
+  border-radius: 0;
+  padding: 1px 2px;
+  font: 14px Arial, sans-serif;
+  box-shadow: none;
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-size: 14px;
+}
+.m-search-bar input::placeholder {
+  color: var(--md-sys-color-on-surface-variant);
+  font-family: var(--md-ref-typeface-plain);
+}
+
+/* 分离出来的独立命令触发栏（与主界面搜索栏严格等高 48px，点击任意位置弹出主机列表，回车连接） */
+.m-bash-split-slot {
+  display: none;
+  margin-top: 8px;
+  position: relative;
+  z-index: 2;
+}
+.m-search-wrap.bash-mode .m-bash-split-slot {
+  display: block;
+}
+.m-search-wrap.bash-leaving .m-bash-split-slot {
+  display: block;
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 62px;
+  margin-top: 0;
+  pointer-events: none;
+}
+.m-bash-split-inner {
+  overflow: visible;
+}
+.m-bash-cmd-bar {
+  width: 100%;
+  height: 48px;
+  border-radius: 99px;
+  border: none;
+  background: var(--md-sys-color-surface-container-high);
+  padding: 0 16px 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  text-align: left;
+  color: var(--md-sys-color-on-surface);
+  transform-origin: center top;
+  transition: background 0.16s ease;
+}
+.m-bash-cmd-bar:hover,
+.m-bash-cmd-bar:focus-visible {
+  background: var(--md-sys-color-surface-container-highest);
+  outline: none;
+}
+.m-bash-cmd-bar md-icon {
+  width: 24px;
+  height: 24px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 20px;
+  color: var(--md-sys-color-primary);
+  flex-shrink: 0;
+}
+.m-bash-cmd-placeholder {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--md-ref-typeface-plain);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 非线性分阶段切换动效：顶部停留 -> 头像与云同步分离上抬 -> 药丸弹性下落 -> 标题与内容协同到位 */
+@media (prefers-reduced-motion: no-preference) {
+  .m-search-wrap.bash-entering.bash-from-agent {
+    animation: mSearchWrapAppear 0.18s cubic-bezier(0.2, 0, 0, 1) both;
+  }
+  .m-search-wrap.bash-entering .m-bash-cmd-bar {
+    animation: mBashPillDrop 0.88s linear both;
+    will-change: transform, box-shadow, background-color;
+  }
+  .m-search-wrap.bash-entering .m-bash-cmd-bar md-icon {
+    animation: mBashLeadReveal 0.88s linear both;
+  }
+  .m-search-wrap.bash-entering .m-bash-cmd-placeholder {
+    animation: mBashInputReveal 0.88s linear both;
+  }
+  .m-search-wrap.bash-entering .m-search-main {
+    animation: mSearchMainOut 0.88s linear both;
+  }
+  .m-search-wrap.bash-entering #mobileCloudBtn {
+    animation: mCloudDetachToBash 0.88s linear both;
+    will-change: transform;
+  }
+  .m-search-wrap.bash-entering #mobileAvatarTrigger {
+    animation: mAvatarDetachToBash 0.88s linear both;
+    will-change: transform;
+  }
+  .m-search-wrap.bash-entering .m-bash-header-title {
+    animation: mBashTitleReveal 0.88s linear both;
+  }
+  .m-search-wrap.bash-entering + .m-scroller .terminal-view {
+    animation: mBashBodyDrop 0.88s linear both;
+    will-change: transform, opacity;
+  }
+
+  /* 切回主界面：逆向收拢并无缝合回搜索药丸 */
+  .m-search-wrap.bash-leaving .m-bash-cmd-bar {
+    animation: mBashPillReturn 0.54s linear both;
+    will-change: transform, box-shadow;
+  }
+  .m-search-wrap.bash-leaving .m-bash-cmd-bar md-icon,
+  .m-search-wrap.bash-leaving .m-bash-cmd-placeholder {
+    animation: mBashInputHide 0.54s linear both;
+  }
+  .m-search-wrap.bash-leaving .m-search-main {
+    animation: mSearchMainIn 0.54s linear both;
+  }
+  .m-search-wrap.bash-leaving #mobileCloudBtn {
+    animation: mCloudMergeFromBash 0.54s linear both;
+    will-change: transform;
+  }
+  .m-search-wrap.bash-leaving #mobileAvatarTrigger {
+    animation: mAvatarMergeFromBash 0.54s linear both;
+    will-change: transform;
+  }
+  .m-search-wrap.bash-leaving .m-bash-header-title {
+    animation: mBashTitleHide 0.54s linear both;
+  }
+  .m-search-wrap.bash-leaving + .m-scroller #mobileContentArea {
+    animation: mBashBodyLift 0.54s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+}
+
+@keyframes mSearchWrapAppear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mBashPillDrop {
+  0% {
+    transform: translateY(-56px) scale(1, 1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    background-color: var(--md-sys-color-surface-container-high);
+    animation-timing-function: linear;
+  }
+  27% {
+    transform: translateY(-56px) scale(1, 1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    background-color: var(--md-sys-color-surface-container-high);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35);
+  }
+  40% {
+    transform: translateY(-46px) scale(0.988, 1.03);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.44);
+    background-color: var(--md-sys-color-surface-container-highest);
+    animation-timing-function: cubic-bezier(0.16, 0.88, 0.24, 1);
+  }
+  70% {
+    transform: translateY(7px) scale(1.012, 0.978);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28);
+    background-color: var(--md-sys-color-surface-container-highest);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.42, 1);
+  }
+  86% {
+    transform: translateY(-2.5px) scale(0.996, 1.008);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.14);
+    background-color: var(--md-sys-color-surface-container-high);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    background-color: var(--md-sys-color-surface-container-high);
+  }
+}
+
+@keyframes mSearchMainOut {
+  0% {
+    opacity: 1;
+    transform: translateX(10px) scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  16% {
+    opacity: 0.92;
+    transform: translateX(10px) scale(0.995);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.6, 1);
+  }
+  30% {
+    opacity: 0;
+    transform: translateX(2px) scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(2px) scale(0.96);
+  }
+}
+
+@keyframes mBashLeadReveal {
+  0%, 34% {
+    opacity: 0;
+    transform: translateX(-6px) scale(0.9);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  58% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes mBashInputReveal {
+  0%, 46% {
+    opacity: 0;
+    transform: translateX(-8px);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  72% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes mCloudDetachToBash {
+  0%, 23% {
+    transform: translate(-6px, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  38% {
+    transform: translate(-1px, -7px) scale(1.1);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.3, 1);
+  }
+  62% {
+    transform: translate(0, 2.5px) scale(0.95);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  80% {
+    transform: translate(0, -1.5px) scale(1.03);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes mAvatarDetachToBash {
+  0%, 26% {
+    transform: translate(-6px, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.18, 0.92, 0.28, 1);
+  }
+  42% {
+    transform: translate(1.5px, -9px) scale(1.12);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.28, 1);
+  }
+  66% {
+    transform: translate(0, 3px) scale(0.94);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  84% {
+    transform: translate(0, -1.5px) scale(1.03);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes mBashTitleReveal {
+  0%, 34% {
+    opacity: 0;
+    transform: translateY(calc(-50% - 10px));
+    animation-timing-function: cubic-bezier(0.2, 0.95, 0.25, 1);
+  }
+  66% {
+    opacity: 1;
+    transform: translateY(calc(-50% + 1.5px));
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes mBashBodyDrop {
+  0%, 26% {
+    opacity: 0;
+    transform: translateY(-52px);
+    animation-timing-function: cubic-bezier(0.18, 0.88, 0.24, 1);
+  }
+  68% {
+    opacity: 1;
+    transform: translateY(5px);
+    animation-timing-function: cubic-bezier(0.28, 0, 0.4, 1);
+  }
+  86% {
+    opacity: 1;
+    transform: translateY(-1.5px);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mBashPillReturn {
+  0% {
+    transform: translateY(0) scale(1, 1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    animation-timing-function: cubic-bezier(0.42, 0, 0.2, 1);
+  }
+  68% {
+    transform: translateY(-58px) scale(1.005, 0.99);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    transform: translateY(-56px) scale(1, 1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+  }
+}
+
+@keyframes mBashInputHide {
+  0% {
+    opacity: 1;
+    transform: translateX(0);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  42% {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+
+@keyframes mSearchMainIn {
+  0%, 58% {
+    opacity: 0;
+    transform: translateX(4px) scale(0.97);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(10px) scale(1);
+  }
+}
+
+@keyframes mCloudMergeFromBash {
+  0% {
+    transform: translate(0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.2, 1);
+  }
+  58% {
+    transform: translate(-6.5px, 2px) scale(0.96);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    transform: translate(-6px, 0) scale(1);
+  }
+}
+
+@keyframes mAvatarMergeFromBash {
+  0% {
+    transform: translate(0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.2, 1);
+  }
+  62% {
+    transform: translate(-6.5px, 2.5px) scale(0.95);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    transform: translate(-6px, 0) scale(1);
+  }
+}
+
+@keyframes mBashTitleHide {
+  0% {
+    opacity: 1;
+    transform: translateY(-50%);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  34% {
+    opacity: 0;
+    transform: translateY(calc(-50% - 8px));
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(-50% - 8px));
+  }
+}
+
+@keyframes mBashBodyLift {
+  from {
+    opacity: 0.4;
+    transform: translateY(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.content.m-scroller {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 14px calc(96px + env(safe-area-inset-bottom));
+  position: relative;
+  touch-action: pan-y;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.m-fab-slot {
+  position: absolute;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(94px + env(safe-area-inset-bottom));
+  line-height: 0;
+  z-index: 28;
+}
+.content.m-scroller.has-fab {
+  padding-bottom: calc(164px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(164px + env(safe-area-inset-bottom));
+}
+.m-fab-slot md-fab {
+  --md-fab-primary-container-color: #2196f3;
+  --md-fab-primary-icon-color: #fff;
+  --md-fab-container-shape: 16px;
+  --md-fab-icon-size: 26px;
+}
+
+/* 底部导航栏 */
+.m-nav-bar {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: calc(78px + env(safe-area-inset-bottom));
+  padding: 8px calc(6px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
+  background: var(--md-sys-color-surface-container);
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  z-index: 30;
+}
+
+.m-nav-btn {
+  font-family: Arial, sans-serif;
+  line-height: normal;
+  padding: 1px 6px;
+  position: relative;
+  border: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.m-nav-pill {
+  position: relative;
+  width: 56px;
+  height: 32px;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.m-nav-btn.active { color: var(--md-sys-color-on-surface); }
+.m-nav-btn.active .m-nav-pill {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+}
+
+/* 气泡内外轮廓同向，选中时填实，左右眼沿用同一套路径。 */
+.m-nav-btn.active .m-agent-bubble { fill-rule: nonzero; }
+.m-nav-btn.active .m-agent-eyes { fill: var(--md-sys-color-secondary-container); }
+
+.m-agent-placeholder {
+  position: absolute;
+  inset: 0 0 78px;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.m-menu-trigger,
+.m-menu-close {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  cursor: pointer;
+}
+.m-menu-trigger:not([hidden]), .m-menu-close {
+  display: grid;
+  place-items: center;
+}
+.m-menu-trigger { margin: 0 -8px 0 -10px; }
+.m-menu-trigger.has-filter { color: var(--md-sys-color-primary); }
+.m-menu-trigger.has-filter::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border: 2px solid var(--md-sys-color-surface-container-high);
+  box-sizing: content-box;
+  border-radius: 50%;
+}
+.m-empty-title {
+  font-size: 14px;
+  font-weight: 500;
+}
+.m-empty-sub {
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.5;
+}
+
+.g-avatar-trigger { background: linear-gradient(135deg, #4285f4, #34a853, #fbbc05, #ea4335); }
+.g-avatar-inner { background: linear-gradient(135deg, #5c7cfa, #a78bfa); }
+.m-search-trailing md-icon-button { display: inline-flex; }
+.m-search-trailing .live { color: var(--ok); }
+.m-search-trailing .lost { color: var(--err); }
+.m-search-trailing .connecting { color: var(--primary); }
+.m-scroller * { scrollbar-width: none; }
+.content.m-scroller.terminal-mode { padding: 0 12px calc(84px + env(safe-area-inset-bottom)); overflow: hidden; }

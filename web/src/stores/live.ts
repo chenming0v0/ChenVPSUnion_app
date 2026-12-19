@@ -49,6 +49,7 @@ export function useLiveServers() {
             if (type === 'servers') void reload()
             if (type === 'permissions') void refreshAll(true).catch((error) => notify(message(error)))
             if (type === 'notes') {
+              void reload()
               const user = useApp.getState().profile?.user
               if (user) void updateCache(user)
               useApp.setState((state) => ({ revision: state.revision + 1 }))

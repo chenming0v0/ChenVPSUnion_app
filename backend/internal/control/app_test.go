@@ -185,6 +185,14 @@ func TestMemberScopeNotesAndAudit(t *testing.T) {
 	if len(updated["permissions"].([]any)) != 2 || updated["hostCount"].(float64) != 1 {
 		t.Fatal("T09 权限被覆盖", updated)
 	}
+	checkCount := func(want int) {
+		t.Helper()
+		var servers []server
+		if err := json.Unmarshal(other.request("GET", "/servers", nil).Body.Bytes(), &servers); err != nil || len(servers) != 1 || servers[0].NoteCount == nil || *servers[0].NoteCount != want {
+			t.Fatalf("主机备忘数量应为 %d", want)
+		}
+	}
+	checkCount(1)
 	other.call(t, "POST", "/notes", n, 403)
 	other.call(t, "GET", "/members", nil, 403)
 	other.call(t, "GET", "/notes?serverId="+two, nil, 403)
@@ -202,6 +210,7 @@ func TestMemberScopeNotesAndAudit(t *testing.T) {
 	api.call(t, "PUT", key, n, 409)
 	api.call(t, "DELETE", key+"?version=1", nil, 409)
 	api.call(t, "DELETE", key+"?version=2", nil, 200)
+	checkCount(0)
 	delta := other.call(t, "GET", fmt.Sprintf("/notes/snapshot?since=%.0f", snap["cursor"]), nil, 200)
 	items := delta["items"].([]any)
 	if len(items) != 1 {
@@ -240,6 +249,9 @@ func TestTokenScopeAndRevocation(t *testing.T) {
 	var list []server
 	if err := json.Unmarshal(w.Body.Bytes(), &list); err != nil || len(list) != 1 || list[0].ID != one {
 		t.Fatal(w.Body)
+	}
+	if list[0].NoteCount != nil {
+		t.Fatal("无备忘权限时不应返回备忘数量")
 	}
 	token.call(t, "GET", "/me", nil, 403)
 	token.call(t, "GET", "/notes", nil, 403)

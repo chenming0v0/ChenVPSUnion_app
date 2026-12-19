@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { can } from '../../api/permissions'
 import { useMobile } from '../../api/hooks'
 import { Empty } from '../../components/Common'
-import { Button, Icon, IconButton } from '../../components/md'
+import { Button, IconButton } from '../../components/md'
 import { useProfile, useServers } from '../../stores/app'
 import { closeTab, hasSsh, useTerminal, type Tab } from '../../stores/terminal'
 import { Pane, inputs, type Modifier } from './Pane'
@@ -164,19 +164,6 @@ export default function TerminalView({ visible }: { visible: boolean }) {
         </aside>
       )}
       <div className="pty-content">
-        {mobile && (
-          <button
-            type="button"
-            className="mobile-command"
-            aria-label="选择服务器或输入 SSH 命令"
-            onClick={showPicker}
-          >
-            <Icon name="terminal" />
-            <span className="ellipsis">
-              {ssh ? '输入 ssh user@host -p 22 或选主机' : '选择宿主机和运行中的容器'}
-            </span>
-          </button>
-        )}
         {tabs.length ? (
           <Tabs />
         ) : (

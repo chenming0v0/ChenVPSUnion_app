@@ -19,7 +19,7 @@
 .host-open, .ssh-row > button:first-child { text-align: left; }
 .host-open { position: static; }
 .host-open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
-.host-card .disks.draggable, .host-card .icon-button { position: relative; z-index: 1; }
+.host-card .bt-disk-carousel.is-multi, .host-card .icon-button { position: relative; z-index: 1; }
 .host-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; color: var(--primary); background: #a8c7fa17; flex-shrink: 0; }
 .host-heading .mono, .ssh-row .mono { display: block; color: var(--subtle); font-size: 12px; }
 .host-heading strong, .ssh-row strong { font-size: 15px; }
@@ -33,28 +33,9 @@
 .dot.connecting, .dot.pending { background: var(--warn); }
 .server-details .card-grid { align-items: stretch; }
 .server-details .telemetry { max-width: 520px; width: 100%; }
-.server-details .telemetry .gauge svg { width: min(100%,144px); }
 .audit-entry > md-icon { color: var(--primary); }
 .audit-entry + .audit-entry { border-top: 1px solid var(--border); padding-top: 14px; }
 @media(max-width: 1023px) {
-  .servers-page { gap: 10px; }
-  .mobile-host-tools { font-size: 12px; color: var(--muted); }
-  .mobile-host-tools > .inline { gap: 2px; }
-  .mobile-host-tools b { color: var(--primary); }
-  .mobile-host-tools md-filled-tonal-button { --md-filled-tonal-button-container-height: 36px; --md-filled-tonal-button-leading-space: 13px; --md-filled-tonal-button-trailing-space: 15px; }
-  .host-card.compact { padding: 10px 14px 12px; gap: 6px; }
-  .host-card .host-heading { gap: 4px; }
-  .host-card .host-heading .icon-button { margin-block: -5px; }
-  .host-card.compact .host-open { gap: 8px; }
-  .host-card.compact .host-open strong { font-size: 14px; }
-  .compact-stats { display: flex; justify-content: space-between; color: var(--muted); gap: 6px; font-size: 12px; }
-  .compact-stats b { color: var(--fg); }
-  .host-card .spread { gap: 4px; }
-  .host-card .status-pill { height: 21px; padding-inline: 8px; }
   .server-details .page-title .inline { max-width: 100%; }
   .server-details .page-title .row { margin-left: 0; }
-}
-@media(max-width: 350px) {
-  .compact-stats { font-size: 11px; }
-  .mobile-host-tools { font-size: 11px; }
 }

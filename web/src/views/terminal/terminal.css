@@ -23,8 +23,6 @@
 .keys .key-strip .icon-button { display: none; }
 @media(max-width: 1023px) {
   .terminal-view { background: transparent; }
-  .mobile-command { height: 48px; flex: none; border-radius: 28px; background: var(--raised); display: flex; gap: 10px; align-items: center; padding: 0 16px; color: var(--muted); text-align: left; margin-bottom: 8px; animation: split-in .43s cubic-bezier(.18,.87,.29,1.05); }
-  .mobile-command md-icon { color: var(--primary); }
   .pty-tabs { padding: 0 0 4px; border: 0; }
   .pty-tab [role=tab] { max-width: 132px; font-size: 13px; }
   .pty-tab { height: 36px; }
@@ -42,17 +40,10 @@
 }
 /* 软键盘压缩视口后，已有会话通过标签栏的加号继续新建连接。 */
 @media(max-width: 1023px) and (max-height: 540px) {
-  .workspace:has(.terminal-mode .pty-tabs) .terminal-top { display: none; }
-  .mobile-command:has(+ .pty-tabs) { display: none; }
+  .workspace:has(.terminal-mode .pty-tabs) .m-search-wrap { display: none; }
   .keys .key-strip { display: flex; }
   .keys button, .keys .key-strip .icon-button { height: 36px; }
-  .shell:has(.terminal-mode .pty-tabs) .mobile-nav { padding-block: 4px calc(4px + env(safe-area-inset-bottom)); }
-}
-@keyframes split-in {
-  0% { transform: translateY(-48px) scale(.99); opacity: 0; }
-  32% { transform: translateY(-44px) scale(.98); opacity: .6; }
-  74% { transform: translateY(2px); opacity: 1; }
-  100% { transform: translateY(0); }
+  .shell:has(.terminal-mode .pty-tabs) .m-nav-bar { height: calc(60px + env(safe-area-inset-bottom)); padding-block: 4px calc(4px + env(safe-area-inset-bottom)); }
 }
 @keyframes unfold {
   0% { clip-path: inset(72px 14px calc(100% - 120px) round 24px); opacity: .55; }
