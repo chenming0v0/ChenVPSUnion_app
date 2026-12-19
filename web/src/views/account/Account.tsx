@@ -76,7 +76,12 @@ export function AccountTrigger({ mobile = false }: { mobile?: boolean }) {
         />
       ) : (
         open && (
-          <Panel title={open === 'switch' ? '切换账号' : '账号管理'} kind="sheet" onClose={() => show(null)}>
+          <Panel
+            className={mobile && open === 'account' ? 'mobile-account' : ''}
+            title={open === 'switch' ? '切换账号' : '账号管理'}
+            kind="sheet"
+            onClose={() => show(null)}
+          >
             <div className="panel-body stack">
               {open === 'switch' ? <SwitchAccounts /> : <AccountLinks onClose={() => show(null)} />}
             </div>
@@ -121,16 +126,24 @@ export function AccountLinks({ onClose }: { onClose?: () => void }) {
   const allowed = useAllowed()
   const [modal, show] = useState<'devices' | 'switch' | 'logout' | 'totp' | null>(null)
   const close = () => show(null)
+  const hosts = useServers()
   const pages: Page[] = ['notes', 'team', 'tokens', 'logs', 'settings']
   return (
     <div className="stack account-links">
       <div className="inline identity">
-        <Avatar name={user.name} />
+        <div className="m-acc-avatar">
+          <div className="m-acc-avatar-in">
+            {user.role === 'Owner' ? (
+              <img className="avatar-img" alt="" src="/assets/avatar-owner.png" />
+            ) : (
+              user.name[0]
+            )}
+          </div>
+        </div>
         <div className="grow">
-          <h3>
-            {user.name} <span className="status-pill primary">{user.role}</span>
-          </h3>
+          <h3>{user.name}</h3>
           <p className="muted">{user.email}</p>
+          <span className={`m-acc-role-badge role-${user.role.toLowerCase()}`}>{user.role}</span>
         </div>
       </div>
       <section className="account-group">
@@ -150,6 +163,15 @@ export function AccountLinks({ onClose }: { onClose?: () => void }) {
           </button>
         ))}
       </section>
+      <div className="m-acc-storage-card">
+        <div className="m-acc-storage-head">
+          <Icon name="cloud_queue" />
+          当前账号可见 {hosts.length} 台主机
+        </div>
+        <div className="m-acc-storage-sub">
+          {user.includeFutureHosts ? '含今后新增主机' : '仅限已授权主机'}
+        </div>
+      </div>
       <section className="account-group">
         <button className="list-action" onClick={() => show('devices')}>
           <Icon name="devices" />

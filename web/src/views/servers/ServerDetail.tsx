@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { segment, send } from '../../api/client'
-import { useRemote } from '../../api/hooks'
+import { useMobile, useRemote } from '../../api/hooks'
 import { can } from '../../api/permissions'
 import type { DockerInfo, Server } from '../../api/types'
-import { AsyncState, Confirm, Copy, Empty, PageTitle } from '../../components/Common'
+import { AsyncState, Confirm, Copy, Empty } from '../../components/Common'
 import { bytes, duration } from '../../components/format'
 import { Button, Icon, IconButton } from '../../components/md'
 import { loadServers, navigate, notify, useProfile, useRevision } from '../../stores/app'
@@ -26,7 +26,11 @@ function HostContainers({ host }: { host: Server }) {
           查看全部
         </Button>
       </div>
-      {host.status !== 'online' ? <p className="muted">探针上线后可查看容器</p> : <AsyncState value={result} />}
+      {host.status !== 'online' ? (
+        <p className="muted">探针上线后可查看容器</p>
+      ) : (
+        <AsyncState value={result} />
+      )}
       {result.data && !result.data.containers?.length && <Empty title="暂无容器" icon="deployed_code" />}
       {result.data?.containers?.map((container) => (
         <button
@@ -54,6 +58,7 @@ export function ServerDetail({ host, noteId }: { host: Server; noteId?: string }
     setCommand(result.installCommand)
     void loadServers()
   }
+  const mobile = useMobile()
   const metrics = live(host)
   const back = () => navigate('servers')
   async function remove() {
@@ -65,81 +70,130 @@ export function ServerDetail({ host, noteId }: { host: Server; noteId?: string }
   }
   return (
     <section className="page server-details">
-      <PageTitle title={host.name} back={back} subtitle={`${host.ip} · ${host.region || '未设置地区'}`}>
-        <Status server={host} />
-        {hasSsh(host) && can(user, 'bash:exec') && (
-          <Button variant="primary" icon="terminal" onClick={() => openTab(host)}>
-            Bash 终端
+      <div className="spread">
+        {mobile ? (
+          <Button variant="text" icon="arrow_back" onClick={back}>
+            返回列表
           </Button>
-        )}
-        {can(user, 'server:all') && <IconButton label="移除主机" icon="delete" onClick={() => show(true)} />}
-      </PageTitle>
-      <div className="card-grid">
-        {host.mode === 'agent' && (
-          <section className="card stack">
-            <div className="spread">
-              <h3>实时监控</h3>
-              <Sampling server={host} />
+        ) : (
+          <div className="inline grow">
+            <IconButton icon="arrow_back" label="返回" onClick={back} />
+            <div className="grow">
+              <div className="pills">
+                <h2 className="ellipsis">{host.name}</h2>
+                <Status server={host} />
+              </div>
+              <p className="mono muted">
+                {host.username && `ssh ${host.username}@`}
+                {host.ip} -p {host.port} · {host.region || '未设置地区'}
+              </p>
             </div>
-            <Telemetry server={host} />
-            <Traffic server={host} />
-            {can(user, 'server:all') && (
+          </div>
+        )}
+        <div className="row">
+          {!mobile && <Copy label="复制主机地址" value={host.ip} />}
+          {hasSsh(host) && can(user, 'bash:exec') && (
+            <Button
+              variant={mobile ? 'tonal' : 'primary'}
+              icon={mobile ? undefined : 'terminal'}
+              onClick={() => openTab(host)}
+            >
+              {mobile ? 'Bash' : '打开 Bash 终端'}
+            </Button>
+          )}
+        </div>
+      </div>
+      <div className="detail-grid">
+        <div className="stack">
+          <section className={mobile ? 'm-card' : 'surface-card'}>
+            {mobile ? (
+              <>
+                <div className="pills">
+                  <h3>{host.name}</h3>
+                  <Status server={host} />
+                </div>
+                <p className="mono muted">
+                  {host.username && `${host.username}@`}
+                  {host.ip} -p {host.port} · {host.region || '未设置地区'}
+                </p>
+              </>
+            ) : (
+              <h3>实时探针状态</h3>
+            )}
+            {host.mode === 'agent' && (
+              <>
+                {!metrics && (
+                  <div className="notice">
+                    <Icon name="cloud_off" />
+                    <Sampling server={host} />
+                  </div>
+                )}
+                <Telemetry server={host} />
+              </>
+            )}
+            {mobile ? (
+              <div className="mobile-spec">
+                系统：{metrics?.os || '未知'} · 内核 {metrics?.kernel || '未知'}
+                <br />
+                配置：{metrics?.cpuModel || '未知'} · 到期 {host.expireDate || '未填写'}
+                <br />
+                网络：
+                <Traffic server={host} />
+              </div>
+            ) : (
+              <div className="spec-grid">
+                {Object.entries({
+                  系统及发行版: metrics?.os,
+                  内核版本: metrics?.kernel,
+                  处理器型号: metrics?.cpuModel,
+                  '运行时长 / 到期': `${metrics ? duration(metrics.uptime) : '—'} / ${host.expireDate || '—'}`,
+                  实时网络吞吐: <Traffic server={host} />,
+                  地理位置: `${host.region || '未设置地区'} ${host.lat != null ? `(${host.lat}°, ${host.lng}°)` : ''}`,
+                }).map(([name, value]) => (
+                  <div key={name}>
+                    <small>{name}</small>
+                    <div>{value || '—'}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+          {!mobile && host.mode === 'agent' && can(user, 'docker:read') && <HostContainers host={host} />}
+        </div>
+        <div className="stack">
+          {can(user, 'notes:read') && (
+            <div className={mobile ? 'm-card' : 'surface-card'}>
+              <Notes serverId={host.id} noteId={noteId} />
+            </div>
+          )}
+          {mobile && host.mode === 'agent' && can(user, 'docker:read') && <HostContainers host={host} />}
+          {can(user, 'audit:read') && (
+            <div className={mobile ? 'm-card' : 'surface-card'}>
+              <Audit serverId={host.id} />
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="row">
+        {mobile && <Copy label="复制主机地址" value={host.ip} />}
+        {metrics && <Sampling server={host} />}
+        {host.provider && <span>{host.provider}</span>}
+        {metrics && (
+          <span className="muted">
+            {metrics.cpuCores} 核 · {bytes(metrics.memTotal)} · {duration(metrics.uptime)}
+          </span>
+        )}
+        {can(user, 'server:all') && (
+          <>
+            {host.mode === 'agent' && (
               <Button variant="outline" icon="key" onClick={() => rotate(true)}>
                 重新生成安装命令
               </Button>
             )}
-          </section>
+            <IconButton label="移除主机" icon="delete" onClick={() => show(true)} />
+          </>
         )}
-        <section className="card stack">
-          <div className="spread">
-            <h3>主机信息</h3>
-            <Copy label="复制主机地址" value={host.ip} />
-          </div>
-          <dl className="info">
-            <dt>地址</dt>
-            <dd className="mono">{host.ip}</dd>
-            {hasSsh(host) && (
-              <>
-                <dt>SSH</dt>
-                <dd className="mono">
-                  {host.username} · {host.port}
-                </dd>
-              </>
-            )}
-            {host.provider && (
-              <>
-                <dt>服务商</dt>
-                <dd>{host.provider}</dd>
-              </>
-            )}
-            {host.expireDate && (
-              <>
-                <dt>到期日期</dt>
-                <dd>{host.expireDate}</dd>
-              </>
-            )}
-            {metrics && (
-              <>
-                <dt>操作系统</dt>
-                <dd>{metrics.os}</dd>
-                <dt>内核</dt>
-                <dd>{metrics.kernel}</dd>
-                <dt>处理器</dt>
-                <dd>
-                  {metrics.cpuModel} · {metrics.cpuCores} 核
-                </dd>
-                <dt>物理内存</dt>
-                <dd>{bytes(metrics.memTotal)}</dd>
-                <dt>运行时间</dt>
-                <dd>{duration(metrics.uptime)}</dd>
-              </>
-            )}
-          </dl>
-        </section>
       </div>
-      {can(user, 'notes:read') && <Notes serverId={host.id} noteId={noteId} />}
-      {host.mode === 'agent' && can(user, 'docker:read') && <HostContainers host={host} />}
-      {can(user, 'audit:read') && <Audit serverId={host.id} />}
       {rotating && (
         <Confirm title="轮换探针注册凭据" confirm="确认轮换" onClose={() => rotate(false)} onConfirm={renew}>
           <p>{host.name} 的旧探针将立即断开，旧安装命令随即失效。请使用新命令重新接入探针。</p>

@@ -13,7 +13,7 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'md-list': HTMLAttributes<HTMLElement>
-      'md-list-item': HTMLAttributes<HTMLElement> & { type: 'button'; disabled?: boolean }
+      'md-list-item': HTMLAttributes<HTMLElement> & { type: 'button'; disabled?: boolean; key?: string }
       'md-divider': HTMLAttributes<HTMLElement> & { inset?: boolean }
     }
   }

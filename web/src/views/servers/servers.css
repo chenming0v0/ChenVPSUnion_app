@@ -24,3 +24,12 @@
   .server-details .page-title .inline { max-width: 100%; }
   .server-details .page-title .row { margin-left: 0; }
 }
+
+.server-details .detail-grid {display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;}
+.server-details .telemetry {max-width:none;}
+.server-details .spec-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.server-details .spec-grid > div {padding:10px 12px;border-radius:14px;background:var(--md-sys-color-surface-container-low);font-weight:500;font-size:13px;overflow-wrap:anywhere;}
+.server-details .spec-grid small,.mobile-spec {font-size:11.5px;color:var(--md-sys-color-outline);}
+.mobile-spec {font-size:12px;line-height:1.65;margin-top:10px;}
+@media(max-width:1180px){.server-details .detail-grid {grid-template-columns:minmax(0,1fr);}}
+@media(max-width:1023px){.server-details.page {gap:10px;}.server-details .detail-grid,.server-details .detail-grid>.stack{gap:12px;}.server-details .m-card{margin:0;}.server-details .m-card .muted{margin:4px 0 10px;font-size:12px;}.server-details .m-card .telemetry{margin-top:10px;}}

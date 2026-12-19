@@ -100,7 +100,7 @@ function Shell() {
       case 'team':
         return <Team desktopQuery={pageQuery} clearSearch={() => setPageQuery('')} />
       case 'tokens':
-        return <Tokens desktopQuery={pageQuery} />
+        return <Tokens desktopQuery={pageQuery} clearSearch={()=>setPageQuery('')} />
       case 'logs':
         return <Audit desktopQuery={pageQuery} />
       case 'settings':

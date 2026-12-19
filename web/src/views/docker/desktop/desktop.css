@@ -1,3 +1,4 @@
+@media(min-width:1024px){
 .desktop-docker > * { flex-shrink: 0; min-width: 0; }
 .desktop-docker:has(.dk-inspector) > :not(.dk-inspector) { display: none; }
 .desktop-docker :where(button:not(.icon-button,.list-action,.submit)) { font-family: Arial, sans-serif; line-height: normal; }
@@ -33,3 +34,5 @@
 .desktop-docker select.dk-subbar-hint { width: auto; padding: 0; min-height: 0; border: 0; background: transparent; appearance: none; }
 .desktop-docker .dk-meta-row > span:not(.dk-k) { overflow-wrap: anywhere; }
 .desktop-docker .dk-tags { min-width: 0; overflow-wrap: anywhere; }
+
+}

@@ -3,11 +3,12 @@ import { segment, send } from '../../api/client'
 import { useMobile, useRemote } from '../../api/hooks'
 import { can } from '../../api/permissions'
 import type { AccessList, Token, User } from '../../api/types'
-import { AsyncState, Copy, Chip, Confirm, Empty, PageTitle, Panel, Secret } from '../../components/Common'
+import { AsyncState, Copy, Confirm, Empty, PageTitle, Panel, Secret } from '../../components/Common'
 import { searchText, time } from '../../components/format'
 import { Button, Icon, IconButton, Toggle } from '../../components/md'
 import { navigate, notify, useProfile, useRevision, useServers } from '../../stores/app'
 import { HostList, PermissionList } from './Scope'
+import './mobile-access.css'
 import { TokenForm } from './TokenForm'
 
 const statusMeta = {
@@ -47,7 +48,11 @@ function TokenCard({
   }
   return (
     <article
-      className={mobile ? 'card stack token-card' : `surface-card token-card is-${token.status}`}
+      className={
+        mobile
+          ? `m-acc-sub-card m-token-card ${token.status === 'paused' ? 'is-suspended' : token.status === 'revoked' ? 'is-revoked' : ''}`
+          : `surface-card token-card is-${token.status}`
+      }
       aria-label={token.name}
     >
       {!mobile ? (
@@ -133,38 +138,57 @@ function TokenCard({
         </>
       ) : (
         <>
-          {' '}
-          <div className="inline">
-            <span className="access-icon">
-              <Icon name="key" />
-            </span>
+          <div className="m-token-head">
             <div className="grow">
               <div className="pills">
-                <h3>{token.name}</h3>
+                <strong>{token.name}</strong>
                 <span className={`status-pill ${tone}`}>{label}</span>
+                <span className="status-pill primary">{token.ownerId ? '团队用途' : '个人用途'}</span>
               </div>
-              <p className="muted">负责人 · {token.owner?.trim() || '待认领'}</p>
+              <p>
+                负责人：<strong>{token.owner || '待认领'}</strong>
+              </p>
+              <dl>
+                <dt>最近调用</dt>
+                <dd>{token.lastUsedAt ? time(token.lastUsedAt, true) : '尚未使用'} · </dd>
+                <dt>到期时间</dt>
+                <dd>{time(token.expiresAt).split(' ')[0]}</dd>
+              </dl>
             </div>
             {changeable && (
-              <IconButton icon="more_horiz" label="更多 Token 操作" onClick={() => open(true)} />
+              <md-switch
+                aria-label={operation}
+                selected={token.status === 'active'}
+                onChange={(e) => {
+                  ;(e.currentTarget as HTMLElement & { selected: boolean }).selected =
+                    token.status === 'active'
+                  setConfirm(operation)
+                }}
+              />
             )}
           </div>
-          <dl className="info">
-            <dt>用途</dt>
-            <dd>{token.purpose}</dd>
-            <dt>关联任务</dt>
-            <dd>{token.task || '未填写'}</dd>
-            <dt>授权主机</dt>
-            <dd>
-              {token.hostCount} / {total} 台
-            </dd>
-            <dt>到期时间</dt>
-            <dd>{time(token.expiresAt)}</dd>
-            <dt>最近使用</dt>
-            <dd>
-              {token.lastUsedAt ? time(token.lastUsedAt) : '尚未使用'} · {token.useCount ?? 0} 次
-            </dd>
-          </dl>
+          <div className="m-token-task">
+            {token.task ? `关联任务：${token.task}` : token.purpose || '未填写用途'}
+          </div>
+          <div className="m-acc-perm-row">
+            <button
+              className="m-acc-perm-chip host"
+              aria-label={expanded ? '收起明细' : '展开明细'}
+              onClick={() => expand(!expanded)}
+            >
+              指定 {token.hostCount} 台主机
+              <Icon name={expanded ? 'expand_less' : 'expand_more'} />
+            </button>
+            {(token.scopes ?? []).map((code) => (
+              <span className="m-acc-perm-chip mono" key={code}>
+                {code}
+              </span>
+            ))}
+          </div>
+          <div className="m-token-id">
+            <span className="mono ellipsis">{token.id}</span>
+            <Copy value={token.id} label="复制 Token ID" />
+          </div>
         </>
       )}
       {expanded && (
@@ -190,22 +214,16 @@ function TokenCard({
         </div>
       )}
       {mobile && (
-        <div className="spread">
-          <Button
-            variant="text"
-            icon={expanded ? 'expand_less' : 'expand_more'}
-            onClick={() => expand(!expanded)}
-          >
-            {expanded ? '收起明细' : '展开明细'}
-          </Button>
+        <div className="m-acc-sub-foot">
+          <button className="m-acc-mini-btn" onClick={() => expand(!expanded)}>
+            <Icon name="fact_check" />
+            {expanded ? '收起授权详情' : '核对授权详情'}
+          </button>
           {changeable && (
-            <Button
-              variant="outline"
-              icon={token.status === 'active' ? 'pause' : 'play_arrow'}
-              onClick={() => setConfirm(operation)}
-            >
-              {operation}
-            </Button>
+            <button className="m-acc-mini-btn danger" aria-label="更多 Token 操作" onClick={() => open(true)}>
+              <Icon name="block" />
+              更多操作
+            </button>
           )}
         </div>
       )}
@@ -263,7 +281,7 @@ function TokenCard({
     </article>
   )
 }
-export function Tokens({ desktopQuery }: { desktopQuery: string }) {
+export function Tokens({ desktopQuery, clearSearch }: { desktopQuery: string; clearSearch: () => void }) {
   const mobile = useMobile()
   const { user } = useProfile()
   const revision = useRevision()
@@ -271,8 +289,7 @@ export function Tokens({ desktopQuery }: { desktopQuery: string }) {
   const team = useRemote<AccessList<User>>(can(user, 'team:admin') ? '/members' : null, revision)
   const members = team.data?.items ?? [user]
   const [status, setStatus] = useState('')
-  const [localQuery, search] = useState('')
-  const query = mobile ? localQuery : desktopQuery
+  const query = desktopQuery
   const [creating, create] = useState(false)
   const [secret, setSecret] = useState('')
   const all = tokens.data?.items ?? []
@@ -284,25 +301,35 @@ export function Tokens({ desktopQuery }: { desktopQuery: string }) {
   function saved(value: string) {
     create(false)
     setStatus('')
-    search('')
+    clearSearch()
     setSecret(value)
     tokens.reload()
   }
   return (
     <section className="page access-page">
-      <PageTitle
-        title={mobile ? 'Token & API' : 'API Token 权限管理'}
-        back={mobile ? () => navigate('more') : undefined}
-        subtitle={
-          mobile
-            ? `集群主机总数 ${tokens.data?.totalHosts ?? 0} 台`
-            : '明确归属负责人、关联任务与最小权限范围；暂停可恢复，永久吊销放入更多菜单并保留审计记录'
-        }
-      >
-        <Button icon="add" variant="primary" onClick={() => create(true)}>
-          签发新 Token
-        </Button>
-      </PageTitle>
+      {mobile ? (
+        <div className="m-sub-topbar">
+          <md-icon-button type="button" aria-label="返回" onClick={() => navigate('more')}>
+            <Icon name="arrow_back" />
+          </md-icon-button>
+          <span className="m-sub-title">
+            API Tokens ({all.filter((item) => item.status === 'active').length} 运行中)
+          </span>
+          <button className="m-acc-sub-pill-btn" aria-label="签发新 Token" onClick={() => create(true)}>
+            <Icon name="add" />
+            签发
+          </button>
+        </div>
+      ) : (
+        <PageTitle
+          title="API Token 权限管理"
+          subtitle="明确归属负责人、关联任务与最小权限范围；暂停可恢复，永久吊销放入更多菜单并保留审计记录"
+        >
+          <Button icon="add" variant="primary" onClick={() => create(true)}>
+            签发新 Token
+          </Button>
+        </PageTitle>
+      )}
       {!mobile ? (
         <div className="cluster-status-bar">
           <button className={`cluster-stat-chip ${!status ? 'active' : ''}`} onClick={() => setStatus('')}>
@@ -327,26 +354,23 @@ export function Tokens({ desktopQuery }: { desktopQuery: string }) {
           </span>
         </div>
       ) : (
-        <>
-          {' '}
-          <div className="scroll-row">
-            <Chip active={!status} onClick={() => setStatus('')}>
-              全部令牌 {all.length}
-            </Chip>
-            {Object.entries(statusMeta).map(([key, [label]]) => (
-              <Chip key={key} active={key === status} onClick={() => setStatus(key)}>
-                {label} {all.filter((item) => item.status === key).length}
-              </Chip>
-            ))}
-          </div>
-          <input
-            type="search"
-            aria-label="搜索 Token"
-            value={query}
-            onChange={(event) => search(event.target.value)}
-            placeholder="搜索名称、负责人、用途、关联任务"
-          />
-        </>
+        <div className="m-filter-strip">
+          <button className={`m-stat-pill ${!status ? 'active' : ''}`} onClick={() => setStatus('')}>
+            全部 {all.length}
+          </button>
+          {Object.entries(statusMeta).map(([key, [label, tone]]) => {
+            const n = all.filter((item) => item.status === key).length
+            return key === 'expired' && !n && status !== key ? null : (
+              <button
+                className={`m-stat-pill is-${tone} ${status === key ? 'active' : ''}`}
+                key={key}
+                onClick={() => setStatus(key)}
+              >
+                {key === 'active' ? '运行中' : label} {n}
+              </button>
+            )
+          })}
+        </div>
       )}
       <AsyncState value={tokens} />
       {tokens.data && !filtered.length && (
@@ -355,7 +379,7 @@ export function Tokens({ desktopQuery }: { desktopQuery: string }) {
             <Button
               onClick={() => {
                 setStatus('')
-                search('')
+                clearSearch()
               }}
             >
               重置筛选
@@ -363,7 +387,7 @@ export function Tokens({ desktopQuery }: { desktopQuery: string }) {
           )}
         </Empty>
       )}
-      <div className={mobile ? 'card-grid' : 'card-grid-2'}>
+      <div className={mobile ? 'm-sub-body' : 'card-grid-2'}>
         {filtered.map((item) => (
           <TokenCard
             key={item.id}

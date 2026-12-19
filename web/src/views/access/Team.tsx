@@ -3,21 +3,13 @@ import { segment, send } from '../../api/client'
 import { useAction, useMobile, useRemote } from '../../api/hooks'
 import { permissions } from '../../api/permissions'
 import type { AccessList, Group, User } from '../../api/types'
-import {
-  AsyncState,
-  Avatar,
-  Chip,
-  Confirm,
-  Empty,
-  ErrorText,
-  PageTitle,
-  Panel,
-} from '../../components/Common'
+import { AsyncState, Avatar, Confirm, Empty, ErrorText, PageTitle, Panel } from '../../components/Common'
 import { searchText } from '../../components/format'
-import { Button, Field, Icon, Select, Submit } from '../../components/md'
+import { Button, Field, Icon, Submit } from '../../components/md'
 import { navigate, notify, useProfile, useRevision, useServers } from '../../stores/app'
 import { groupName, MemberForm, roleInfo } from './MemberForm'
 import { HostList, PermissionList } from './Scope'
+import './mobile-access.css'
 
 function NewGroup({ onClose, saved }: { onClose: () => void; saved: () => void }) {
   const action = useAction()
@@ -134,7 +126,7 @@ function MemberDetail({
     notify(`已${confirm}成员 ${member.name}`)
   }
   return (
-    <Panel title="成员权限详情（只读）" onClose={onClose}>
+    <Panel className="member-sheet" title="成员权限详情（只读）" onClose={onClose}>
       <div className="panel-body stack">
         <MemberHeader member={member} />
         <dl className="info">
@@ -217,8 +209,7 @@ export function Team({ desktopQuery, clearSearch }: { desktopQuery: string; clea
   const [group, setGroup] = useState('*')
   const [role, setRole] = useState('')
   const [status, setStatus] = useState('')
-  const [localQuery, search] = useState('')
-  const query = mobile ? localQuery : desktopQuery
+  const query = desktopQuery
   const [selected, select] = useState('')
   const [form, setForm] = useState<'group' | 'member' | null>(null)
   const all = members.data?.items ?? []
@@ -237,7 +228,6 @@ export function Team({ desktopQuery, clearSearch }: { desktopQuery: string; clea
     setGroup('*')
     setRole('')
     setStatus('')
-    search('')
   }
   const saved = () => {
     setForm(null)
@@ -247,29 +237,34 @@ export function Team({ desktopQuery, clearSearch }: { desktopQuery: string; clea
   }
   return (
     <section className="page access-page">
-      <PageTitle
-        title={mobile ? '团队与权限' : '团队与权限管理 (Team)'}
-        subtitle={
-          mobile
-            ? `${all.length} 位成员 · 集群主机总数 ${total} 台`
-            : '按工作组、角色与状态管理成员；点击成员卡片先核对只读详情，账号切换统一放在右上角头像菜单'
-        }
-        back={mobile ? () => navigate('more') : undefined}
-      >
-        {mobile && (
-          <Button variant="outline" icon="group_add" onClick={() => setForm('group')}>
-            创建工作组
-          </Button>
-        )}
-        <Button
-          variant="primary"
-          icon="person_add"
-          disabled={!members.data || !list.length}
-          onClick={() => setForm('member')}
+      {mobile ? (
+        <div className="m-sub-topbar">
+          <md-icon-button type="button" aria-label="返回" onClick={() => navigate('more')}>
+            <Icon name="arrow_back" />
+          </md-icon-button>
+          <span className="m-sub-title">
+            团队成员与权限 ({filtered.length}/{all.length})
+          </span>
+          <button className="m-acc-sub-pill-btn" aria-label="创建成员账号" onClick={() => setForm('member')}>
+            <Icon name="person_add" />
+            创建
+          </button>
+        </div>
+      ) : (
+        <PageTitle
+          title="团队与权限管理 (Team)"
+          subtitle="按工作组、角色与状态管理成员；点击成员卡片先核对只读详情，账号切换统一放在右上角头像菜单"
         >
-          创建成员账号
-        </Button>
-      </PageTitle>
+          <Button
+            variant="primary"
+            icon="person_add"
+            disabled={!members.data || !list.length}
+            onClick={() => setForm('member')}
+          >
+            创建成员账号
+          </Button>
+        </PageTitle>
+      )}
       {!mobile ? (
         <>
           <div className="cluster-status-bar" aria-label="工作组筛选">
@@ -327,38 +322,44 @@ export function Team({ desktopQuery, clearSearch }: { desktopQuery: string; clea
           </div>
         </>
       ) : (
-        <>
-          {' '}
-          <div className="scroll-row" aria-label="工作组筛选">
+        <div className="m-filter-panel">
+          <div className="m-filter-strip" aria-label="工作组筛选">
             {[{ id: '*', name: '全部工作组' }, ...list].map((item) => (
-              <Chip key={item.id} active={group === item.id} onClick={() => setGroup(item.id)}>
-                {item.name}{' '}
-                <b className="mono">
-                  {item.id === '*' ? all.length : all.filter((user) => user.groupId === item.id).length}
-                </b>
-              </Chip>
+              <button
+                key={item.id}
+                className={`m-stat-pill ${group === item.id ? 'active' : ''}`}
+                onClick={() => setGroup(item.id)}
+              >
+                {item.name} (
+                {item.id === '*' ? all.length : all.filter((user) => user.groupId === item.id).length})
+              </button>
+            ))}
+            <button className="m-stat-pill" onClick={() => setForm('group')}>
+              创建工作组
+            </button>
+          </div>
+          <div className="m-filter-strip">
+            {['', 'active', 'paused'].map((key) => (
+              <button
+                key={key}
+                className={`m-stat-pill ${status === key ? 'active' : ''}`}
+                onClick={() => setStatus(key)}
+              >
+                {!key ? '全部状态' : key === 'active' ? '正常' : '已暂停'}
+              </button>
+            ))}
+            <span className="m-filter-divider" />
+            {Object.keys(roleInfo).map((key) => (
+              <button
+                className={`m-stat-pill ${role === key ? 'active' : ''}`}
+                key={key}
+                onClick={() => setRole(key === role ? '' : key)}
+              >
+                {key}
+              </button>
             ))}
           </div>
-          <div className="team-filters">
-            <Field label="搜索成员" type="search" placeholder="昵称或邮箱" value={query} onValue={search} />
-            <Select label="角色" value={role} onValue={setRole}>
-              <option value="">全部角色</option>
-              {Object.keys(roleInfo).map((name) => (
-                <option key={name}>{name}</option>
-              ))}
-            </Select>
-            <Select label="状态" value={status} onValue={setStatus}>
-              <option value="">全部状态</option>
-              <option value="active">正常</option>
-              <option value="paused">已暂停</option>
-            </Select>
-            {(group !== '*' || status || role || query) && (
-              <Button variant="text" onClick={reset}>
-                重置筛选
-              </Button>
-            )}
-          </div>
-        </>
+        </div>
       )}
       <AsyncState value={groups} />
       <AsyncState value={members} />
@@ -476,39 +477,90 @@ export function Team({ desktopQuery, clearSearch }: { desktopQuery: string; clea
           })}
         </div>
       ) : (
-        <div className="card-grid">
-          {filtered.map((member) => (
-            <button
-              key={member.id}
-              className="card stack member-card"
-              onClick={() => select(member.id)}
-              aria-label={`查看成员 ${member.name}`}
-            >
-              <MemberHeader member={member} />
-              <ScopeSummary member={member} total={total} />
-              <div className="pills">
-                {member.role === 'Owner' ? (
-                  <span className="status-pill primary">全部权限</span>
-                ) : (
-                  (member.permissions ?? []).slice(0, 3).map((code) => (
-                    <span key={code} className="status-pill neutral">
-                      {permissions[code] ?? code}
+        <div className="m-sub-body">
+          {filtered.map((member) => {
+            const current = member.id === self,
+              full = member.includeFutureHosts || member.role === 'Owner'
+            const names = (member.serverIds ?? []).map(
+              (id) => servers.find((host) => host.id === id)?.name ?? id,
+            )
+            const summary = full
+              ? `全部 ${total} 台主机（含今后新增）`
+              : !member.hostCount
+                ? '无主机访问权限（0 台）'
+                : `${member.hostCount} 台 · ${names.slice(0, 2).join('、')}${names.length > 2 ? ' 等' : ''}`
+            return (
+              <article
+                key={member.id}
+                className={`m-acc-sub-card m-team-card ${current ? 'active' : ''} ${member.status === 'paused' ? 'is-suspended' : ''}`}
+              >
+                <button
+                  className="mobile-member"
+                  aria-label={`查看成员 ${member.name}`}
+                  onClick={() => select(member.id)}
+                >
+                  <div className="m-team-card-head">
+                    <span className="g-avatar-trigger">
+                      <span className="g-avatar-inner">
+                        {member.role === 'Owner' ? (
+                          <img className="avatar-img" src="/assets/avatar-owner.png" alt="" />
+                        ) : (
+                          member.name[0]
+                        )}
+                      </span>
                     </span>
-                  ))
-                )}
-                {member.role !== 'Owner' && member.permissions?.length > 3 && (
-                  <small>+{member.permissions.length - 3}</small>
-                )}
-              </div>
-              <div className="spread muted">
-                <span className="break">{groupName(list, member.groupId)}</span>
-                <span className="inline accent">
-                  查看详情
-                  <Icon name="chevron_right" />
-                </span>
-              </div>
-            </button>
-          ))}
+                    <div className="grow">
+                      <div className="m-team-card-title-row">
+                        <span className="m-team-card-name">{member.name}</span>
+                        <span className={`m-acc-role-badge role-${member.role.toLowerCase()}`}>
+                          {member.role}
+                        </span>
+                        <span className={`status-pill ${member.status === 'paused' ? 'err' : 'ok'}`}>
+                          {member.status === 'paused' ? '已暂停' : current ? '当前' : '正常'}
+                        </span>
+                      </div>
+                      <div className="m-team-card-sub">
+                        {groupName(list, member.groupId)} · {member.email}
+                      </div>
+                    </div>
+                    <md-icon className="m-team-card-chevron">chevron_right</md-icon>
+                  </div>
+                  <div className={`m-team-scope-bar ${member.hostCount ? '' : 'is-empty'}`}>
+                    <Icon name={member.hostCount ? 'dns' : 'block'} />
+                    <span>{summary}</span>
+                  </div>
+                </button>
+                <div className="m-team-card-foot">
+                  <div className="m-team-meta-group">
+                    <span className="m-team-meta-item">
+                      <Icon name="verified_user" />
+                      {member.role === 'Owner'
+                        ? Object.keys(permissions).length
+                        : (member.permissions?.length ?? 0)}{' '}
+                      项权限
+                    </span>
+                    {!!member.automations?.length && (
+                      <span className="m-team-meta-item">
+                        <Icon name="key" />
+                        {member.automations.length} 枚 Token
+                      </span>
+                    )}
+                  </div>
+                  {current || member.role === 'Owner' ? (
+                    <button className="m-acc-mini-btn tonal" onClick={() => select(member.id)}>
+                      <Icon name="visibility" />
+                      查看详情
+                    </button>
+                  ) : (
+                    <button className="m-acc-mini-btn tonal" onClick={() => setAssign(member)}>
+                      <Icon name="tune" />
+                      分配权限
+                    </button>
+                  )}
+                </div>
+              </article>
+            )
+          })}
         </div>
       )}
       {assign && (

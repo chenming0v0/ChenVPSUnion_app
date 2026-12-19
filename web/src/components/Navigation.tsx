@@ -279,7 +279,7 @@ export function TopBar({
     window.addEventListener('keydown', keydown, true)
     return () => window.removeEventListener('keydown', keydown, true)
   }, [search, term])
-  const pageSearch = !mobile && ['docker', 'team', 'tokens', 'logs'].includes(page)
+  const pageSearch = (!mobile && page === 'docker') || ['team', 'tokens', 'logs'].includes(page)
   const searchField = (
     <input
       type={mobile ? 'text' : 'search'}

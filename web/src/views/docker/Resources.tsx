@@ -8,7 +8,15 @@ import { Button, Field, Icon, Select, Submit } from '../../components/md'
 import { notify, useProfile } from '../../stores/app'
 import { identity, modules, runAction, type ResourceKind } from './data'
 
-export function PullImage({ hosts, onClose, saved }: { hosts: Server[]; onClose: () => void; saved: () => void }) {
+export function PullImage({
+  hosts,
+  onClose,
+  saved,
+}: {
+  hosts: Server[]
+  onClose: () => void
+  saved: () => void
+}) {
   const [serverId, select] = useState(hosts[0]?.id ?? '')
   const [registryId, choose] = useState('')
   const [name, setName] = useState('')
@@ -21,7 +29,14 @@ export function PullImage({ hosts, onClose, saved }: { hosts: Server[]; onClose:
     saved()
   }
   return (
-    <Panel title="拉取镜像" kind="dialog" onClose={onClose} busy={action.busy}>
+    <Panel
+      title="拉取镜像"
+      heading="拉取 Docker 镜像"
+      icon="download"
+      subtitle="选择目标主机、镜像名称和仓库凭据"
+      onClose={onClose}
+      busy={action.busy}
+    >
       <form
         className="panel-form"
         onSubmit={(event) => {
@@ -30,23 +45,31 @@ export function PullImage({ hosts, onClose, saved }: { hosts: Server[]; onClose:
         }}
       >
         <div className="panel-body stack">
-          <Select label="目标主机" required value={serverId} onValue={select}>
-            {hosts.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </Select>
-          <Field label="镜像名与标签" required data-focus="" value={name} onValue={setName} />
-          {owner && (
-            <Select label="镜像仓库" value={registryId} onValue={choose}>
-              <option value="">默认仓库</option>
-              {registries.data?.map((item) => (
+          <section className="cf-section">
+            <div className="cf-section-head">
+              <Icon name="layers" />
+              镜像配置
+            </div>
+            <Select label="目标主机" required value={serverId} onValue={select}>
+              {hosts.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>
               ))}
             </Select>
+            <Field label="镜像名与标签" required data-focus="" value={name} onValue={setName} />
+          </section>
+          {owner && (
+            <section className="cf-section">
+              <Select label="镜像仓库" value={registryId} onValue={choose}>
+                <option value="">默认仓库</option>
+                {registries.data?.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </Select>
+            </section>
           )}
           <AsyncState value={registries} />
           <ErrorText text={action.error} />
@@ -116,7 +139,9 @@ export function Resources({ kind, hosts, items, search, grid, reload }: Props) {
                 <h3>{item.name}</h3>
                 <p className="muted">{names.get(item.serverId)}</p>
               </div>
-              <span className={`status-pill ${item.system ? 'primary' : item.usedBy?.length ? 'ok' : 'neutral'}`}>
+              <span
+                className={`status-pill ${item.system ? 'primary' : item.usedBy?.length ? 'ok' : 'neutral'}`}
+              >
                 {item.system ? '系统资源' : item.usedBy?.length ? '使用中' : '闲置'}
               </span>
             </div>

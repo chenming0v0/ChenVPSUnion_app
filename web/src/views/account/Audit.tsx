@@ -4,7 +4,7 @@ import { useMobile, useRemote } from '../../api/hooks'
 import type { AuditEntry } from '../../api/types'
 import { AsyncState, Empty, PageTitle } from '../../components/Common'
 import { searchText, time } from '../../components/format'
-import { Button, Field, Icon, Select } from '../../components/md'
+import { Button, Field, Icon } from '../../components/md'
 import { navigate, useRevision, useServers } from '../../stores/app'
 
 const actionNames: Record<string, string> = {
@@ -44,7 +44,7 @@ export function Audit({ serverId, desktopQuery = '' }: { serverId?: string; desk
   const result = useRemote<AuditEntry[]>(`/audit?${query({ serverId: host })}`, useRevision())
   const list = (result.data ?? []).filter((item) =>
     searchText(
-      mobile || serverId ? search : desktopQuery,
+      serverId ? search : desktopQuery,
       item.actor,
       item.action,
       actionNames[item.action],
@@ -52,7 +52,66 @@ export function Audit({ serverId, desktopQuery = '' }: { serverId?: string; desk
       item.ip,
     ),
   )
-  if (!serverId && !mobile) {
+  if (!serverId && mobile)
+    return (
+      <section className="mobile-audit">
+        <header className="spread">
+          <Button variant="text" icon="arrow_back" onClick={() => navigate('more')}>
+            返回
+          </Button>
+          <strong>操作日志</strong>
+          <span className="status-pill primary">{list.length}</span>
+        </header>
+        <AsyncState value={result} />
+        <div className="m-list-card">
+          <md-list>
+            {list.map((item) => {
+              const failed =
+                item.action.endsWith('.failed') ||
+                item.action.includes('失败') ||
+                /ETIMEDOUT|ECONNREFUSED/.test(item.target)
+              const status = failed ? '失败' : item.action.endsWith('.request') ? '已请求' : '成功'
+              return (
+                <md-list-item
+                  type="button"
+                  key={item.id}
+                  onClick={() => change(kind === item.id ? '' : item.id)}
+                >
+                  <div slot="headline">
+                    {actionNames[item.action] ?? item.action} ·{' '}
+                    <span className={failed ? 'critical' : 'success'}>{status}</span>
+                  </div>
+                  <div slot="supporting-text">
+                    {item.target} ({hosts.find((h) => h.id === item.serverId)?.name || '全集群'} ·{' '}
+                    {time(item.createdAt, true).slice(-8, -3)})
+                    {kind === item.id && (
+                      <p>
+                        {item.actor} · {item.ip} · {time(item.createdAt)}
+                      </p>
+                    )}
+                  </div>
+                </md-list-item>
+              )
+            })}
+          </md-list>
+        </div>
+        {!list.length && !result.loading && <Empty title="暂无匹配的操作记录" icon="history" />}
+        <div className="row">
+          <select aria-label="主机范围" value={host} onChange={(e) => choose(e.target.value)}>
+            <option value="">全部操作</option>
+            {hosts.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          <Button variant="text" icon="refresh" onClick={result.reload}>
+            刷新
+          </Button>
+        </div>
+      </section>
+    )
+  if (!serverId) {
     const failed = (item: AuditEntry) => item.action.endsWith('.failed') || item.action.includes('失败')
     const token = (item: AuditEntry) => item.actor.includes('Token ')
     const apk = (item: AuditEntry) => item.actor.includes('(APK)')
@@ -157,17 +216,9 @@ export function Audit({ serverId, desktopQuery = '' }: { serverId?: string; desk
     )
   }
   return (
-    <section className={serverId ? 'stack' : 'page'}>
-      {serverId ? (
-        <h3>主机操作日志</h3>
-      ) : (
-        <PageTitle title="操作日志" back={mobile ? () => navigate('more') : undefined}>
-          <Button icon="refresh" onClick={result.reload}>
-            刷新
-          </Button>
-        </PageTitle>
-      )}
-      <div className={serverId ? 'stack' : 'fields'}>
+    <section className="stack">
+      <h3>主机操作日志</h3>
+      <div className="stack">
         <Field
           type="search"
           label="搜索日志"
@@ -175,16 +226,6 @@ export function Audit({ serverId, desktopQuery = '' }: { serverId?: string; desk
           value={search}
           onValue={setSearch}
         />
-        {!serverId && (
-          <Select label="主机范围" value={host} onValue={choose}>
-            <option value="">全部操作</option>
-            {hosts.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </Select>
-        )}
       </div>
       <AsyncState value={result} />
       {!result.error && !result.loading && !list.length && (

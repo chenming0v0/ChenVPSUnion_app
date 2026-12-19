@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { can } from '../../api/permissions'
 import { useMobile } from '../../api/hooks'
-import { Empty } from '../../components/Common'
 import { IconButton, Icon } from '../../components/md'
 import { navigate, useProfile, useServers } from '../../stores/app'
 import { closeTab, newDefault, useTerminal, type Tab } from '../../stores/terminal'
@@ -288,9 +287,7 @@ export default function TerminalView({ visible }: { visible: boolean }) {
         )}
         {mobile && tabs.length > 0 && <Tabs />}
         {!tabs.length &&
-          (mobile ? (
-            <Empty icon="terminal" title="暂无活跃终端窗口" />
-          ) : (
+          (mobile ? null : (
             <div className="d-term-canvas is-empty">
               <div className="d-term-empty-box">
                 <div className="d-term-empty-ico">
