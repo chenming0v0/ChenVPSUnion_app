@@ -158,6 +158,16 @@ export function ServerDetail({ host, noteId }: { host: Server; noteId?: string }
               </div>
             )}
           </section>
+          {(host.tag || host.osLabel || host.cpuCores || host.cpuModel || host.memTotal || host.diskTotal) && (
+            <section className={mobile ? 'm-card' : 'surface-card'}>
+              <h3>接入档案（手动填写）</h3>
+              {host.tag && <p>分组：{host.tag}</p>}
+              {host.osLabel && <p>系统：{host.osLabel}</p>}
+              {(host.cpuModel || host.cpuCores) && <p>CPU：{host.cpuModel} {host.cpuCores && `${host.cpuCores} 核`}</p>}
+              {host.memTotal && <p>内存：{host.memTotal}</p>}
+              {host.diskTotal && <p>磁盘：{host.diskTotal}</p>}
+            </section>
+          )}
           {!mobile && host.mode === 'agent' && can(user, 'docker:read') && <HostContainers host={host} />}
         </div>
         <div className="stack">

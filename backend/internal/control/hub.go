@@ -18,9 +18,10 @@ var unavailable = failure{503, "探针未连接或采样已过期", "agent_offli
 
 type notice struct{ kind, host string }
 type hub struct {
-	mu        sync.RWMutex
-	peers     map[string]*agentPeer
-	listeners map[chan notice]struct{}
+	mu            sync.RWMutex
+	peers         map[string]*agentPeer
+	listeners     map[chan notice]struct{}
+	sharingPaused chan struct{}
 }
 type agentPeer struct {
 	conn *websocket.Conn
@@ -32,7 +33,15 @@ type agentPeer struct {
 }
 
 func newHub() *hub {
-	return &hub{peers: make(map[string]*agentPeer), listeners: make(map[chan notice]struct{})}
+	return &hub{peers: make(map[string]*agentPeer), listeners: make(map[chan notice]struct{}), sharingPaused: make(chan struct{})}
+}
+
+// 让已打开的非 Owner 终端立即退出，即使在下一次周期复核前又恢复共享。
+func (h *hub) pauseSharing() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	close(h.sharingPaused)
+	h.sharingPaused = make(chan struct{})
 }
 func (h *hub) status(id string, seen bool) string {
 	h.mu.RLock()

@@ -1,0 +1,36 @@
+.mobile-token-list .m3-m-summary-row {
+  min-width: 0;
+  padding-bottom: 0;
+}
+.mobile-token-list :is(.m3-row-btn, .m3-m-tools-toggle, .m3-tool-select, .m3-tool-btn) { line-height: normal; }
+.m-token-card .m3-kv-v .status-pill {
+  height: 19px;
+  padding: 0 9px;
+  font-size: 10.5px;
+}
+.m-token-card .m3-key-pill {
+  min-width: 0;
+  min-height: 24px;
+  height: auto;
+  font-size: 10.5px;
+}
+.token-id-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.token-id-text ~ .m3-key-pill-btn,
+.token-id-text ~ .copy .icon-button {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+}
+.token-id-text ~ .copy .icon-button md-icon {
+  width: 14px;
+  height: 14px;
+  font-size: 14px;
+}
+.m-token-card > .stack {
+  padding-block: 10px;
+  gap: 10px;
+}

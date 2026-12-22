@@ -290,6 +290,7 @@ function Setup() {
                     <AuthField
                       icon="dns"
                       label="站点标题"
+                      caption="控制台站点标题（选填）"
                       maxLength={80}
                       value={siteTitle}
                       onValue={setTitle}
@@ -297,6 +298,7 @@ function Setup() {
                     <AuthField
                       icon="groups"
                       label="默认工作组名称"
+                      caption="默认工作组名称（选填）"
                       maxLength={64}
                       value={workgroup}
                       onValue={setGroup}
@@ -305,12 +307,12 @@ function Setup() {
                   <div className="cvu-init-group">
                     <label className="cvu-init-switch-row">
                       <span className="cvu-init-switch-copy">
-                        <span className="cvu-init-switch-title">稍后配置默认宿主机</span>
-                        <span className="cvu-init-switch-desc">取消勾选后，进入控制台时将打开系统设置。</span>
+                        <span className="cvu-init-switch-title">稍后配置默认部署宿主机</span>
+                        <span className="cvu-init-switch-desc">初始化时不添加主机。关闭后，进入控制台时将打开系统设置。</span>
                       </span>
-                      <md-checkbox
+                      <md-switch
                         aria-label="稍后配置默认宿主机"
-                        checked={later}
+                        selected={later}
                         onChange={() => setLater(!later)}
                       />
                     </label>
@@ -322,10 +324,11 @@ function Setup() {
                     </div>
                     <ul className="cvu-init-summary-list">
                       <li>
-                        创建唯一 Owner（所有者）：{name}（{email}）
+                        创建唯一 <strong>Owner（所有者）</strong>：{name}（<span className="mono">{email}</span>）
                       </li>
-                      <li>建立默认工作组 {workgroup.trim() || defaultGroup} 与首条审计日志</li>
-                      <li>签发初始会话并锁定建号接口</li>
+                      <li>建立默认工作组 <strong>{workgroup.trim() || defaultGroup}</strong> 与首条审计日志</li>
+                      <li>签发初始会话（<strong>{remember ? '本机记住邮箱' : '本机不保存邮箱'}</strong>），完成后可进入控制台</li>
+                      <li>永久锁定 <span className="mono">/api/v1/setup/init</span>，后续成员由所有者在团队与权限中创建</li>
                     </ul>
                   </div>
                 </>

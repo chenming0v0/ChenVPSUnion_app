@@ -946,7 +946,13 @@
 .m-docker .dk-card-check { flex: none; }
 .m-docker .dk-card { min-width: 0; }
 .m-docker .dk-img-repo { text-align: left; }
-.m-docker .dk-settings-span h4 { font-size: 15px; margin-bottom: 12px; }
+.m-docker .dk-host-actions { display: flex; gap: 8px; }
+.m-docker .dk-host-actions > * {
+  flex: 1;
+  --md-outlined-button-container-height: 44px;
+  --md-filled-tonal-button-container-height: 44px;
+}
+.m-docker .dk-settings-span h4 { font-size: 15px; font-weight: 500; margin: 0 0 12px; }
 .m-docker .dk-settings-grid strong, .m-docker .m-dk-shared strong { font-weight: bold; }
 .m-docker .dk-batch-actions small { grid-column: span 2; }
 .m-docker .dk-meta-panel, .m-docker .dk-metrics-foot { cursor: pointer; }

@@ -15,17 +15,21 @@ import (
 var invalidCode = failure{400, "验证码无效或已使用", "invalid_code"}
 
 func (a *App) confirmPassword(p principal, password string) error {
+	_, err := a.verifiedPasswordHash(p, password)
+	return err
+}
+func (a *App) verifiedPasswordHash(p principal, password string) (string, error) {
 	if !p.interactive() {
-		return forbidden
+		return "", forbidden
 	}
 	var hash string
 	if err := a.db.QueryRow(`SELECT password FROM users WHERE id=?`, p.ID).Scan(&hash); err != nil {
-		return err
+		return "", err
 	}
 	if !a.passwordOK(password, hash) {
-		return failure{400, "当前密码错误", "credentials"}
+		return "", failure{400, "当前密码错误", "credentials"}
 	}
-	return nil
+	return hash, nil
 }
 func (a *App) beginTOTP(_ http.ResponseWriter, r *http.Request, p principal) (any, error) {
 	var f struct{ Password string }

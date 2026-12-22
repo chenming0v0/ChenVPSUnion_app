@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { useAction } from '../../api/hooks'
 import { can } from '../../api/permissions'
 import { Avatar, Confirm, ErrorText, Panel } from '../../components/Common'
@@ -7,6 +7,9 @@ import { logout, navigate, useApp, useProfile, useServers, type Page } from '../
 import { DeviceSessions, TwoFactor } from './Security'
 import './account.css'
 import './desktop.css'
+import { AccountAvatar } from './AccountAvatar'
+
+const MobileAccount = lazy(() => import('./MobileAccount'))
 
 export const routes = {
   servers: { title: '主机总览', icon: 'dns', permission: '' },
@@ -28,7 +31,9 @@ export function useAllowed() {
     can(user, routes[page].permission) ||
     (page === 'terminal' && can(user, 'docker:all'))
 }
-export function AccountTrigger({ mobile = false }: { mobile?: boolean }) {
+type TriggerProps = { mobile: true; addServer: () => void; refresh: () => void } | { mobile?: false }
+export function AccountTrigger(props: TriggerProps) {
+  const { mobile } = props
   const { user } = useProfile()
   const [open, show] = useState<'account' | 'switch' | 'manage' | null>(null)
   const start = useRef<number | null>(null)
@@ -61,14 +66,14 @@ export function AccountTrigger({ mobile = false }: { mobile?: boolean }) {
         }}
       >
         <span className="g-avatar-inner">
-          {user.role === 'Owner' ? (
-            <img className="avatar-img" src="/assets/avatar-owner.png" alt="" draggable={false} />
-          ) : (
-            Array.from(user.name)[0]
-          )}
+          <AccountAvatar user={user} />
         </span>
       </button>
-      {!mobile && open === 'account' ? (
+      {props.mobile && open === 'account' ? (
+        <Suspense fallback={null}>
+          <MobileAccount close={() => show(null)} addServer={props.addServer} refresh={props.refresh} />
+        </Suspense>
+      ) : open === 'account' ? (
         <DesktopAccount
           close={() => show(null)}
           manage={() => show('manage')}
@@ -77,7 +82,6 @@ export function AccountTrigger({ mobile = false }: { mobile?: boolean }) {
       ) : (
         open && (
           <Panel
-            className={mobile && open === 'account' ? 'mobile-account' : ''}
             title={open === 'switch' ? '切换账号' : '账号管理'}
             kind="sheet"
             onClose={() => show(null)}
@@ -121,7 +125,7 @@ function SwitchAccounts() {
     </div>
   )
 }
-export function AccountLinks({ onClose }: { onClose?: () => void }) {
+function AccountLinks({ onClose }: { onClose: () => void }) {
   const { user } = useProfile()
   const allowed = useAllowed()
   const [modal, show] = useState<'devices' | 'switch' | 'logout' | 'totp' | null>(null)
@@ -133,11 +137,7 @@ export function AccountLinks({ onClose }: { onClose?: () => void }) {
       <div className="inline identity">
         <div className="m-acc-avatar">
           <div className="m-acc-avatar-in">
-            {user.role === 'Owner' ? (
-              <img className="avatar-img" alt="" src="/assets/avatar-owner.png" />
-            ) : (
-              user.name[0]
-            )}
+            <AccountAvatar user={user} />
           </div>
         </div>
         <div className="grow">
@@ -146,7 +146,7 @@ export function AccountLinks({ onClose }: { onClose?: () => void }) {
           <span className={`m-acc-role-badge role-${user.role.toLowerCase()}`}>{user.role}</span>
         </div>
       </div>
-      <section className="account-group">
+      <section className="account-group account-pages">
         {pages.filter(allowed).map((page) => (
           <button
             className="list-action"
@@ -169,10 +169,10 @@ export function AccountLinks({ onClose }: { onClose?: () => void }) {
           当前账号可见 {hosts.length} 台主机
         </div>
         <div className="m-acc-storage-sub">
-          {user.includeFutureHosts ? '含今后新增主机' : '仅限已授权主机'}
+          {user.role === 'Owner' || user.includeFutureHosts ? '含今后新增主机' : '仅限已授权主机'}
         </div>
       </div>
-      <section className="account-group">
+      <section className="account-group account-security">
         <button className="list-action" onClick={() => show('devices')}>
           <Icon name="devices" />
           设备会话
@@ -232,11 +232,7 @@ function DesktopAccount({
           <div className="g-pop-profile">
             <div className="g-hero-avatar-wrap">
               <div className="g-hero-avatar-inner">
-                {user.role === 'Owner' ? (
-                  <img className="avatar-img" src="/assets/avatar-owner.png" alt="" />
-                ) : (
-                  user.name[0]
-                )}
+                <AccountAvatar user={user} />
               </div>
             </div>
             <div className="grow">

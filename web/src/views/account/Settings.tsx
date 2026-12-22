@@ -1,14 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { message, send } from '../../api/client'
 import { useAction, useMobile } from '../../api/hooks'
 import { can, canAddServer } from '../../api/permissions'
-import { Confirm, ErrorText, PageTitle } from '../../components/Common'
-import { time } from '../../components/format'
-import { Button, Field, Icon, Select, Submit, Toggle } from '../../components/md'
+import { Confirm, ErrorText } from '../../components/Common'
+import { searchText, time } from '../../components/format'
+import { Button, Field, Icon, Submit, Toggle } from '../../components/md'
 import { android, nativeWrite, offline, serverOrigin, type CacheStatus } from '../../platform/native'
 import { clearCache, syncNotes } from '../../platform/snapshot'
-import { configure, navigate, notify, useApp, useProfile, useRevision, useServers } from '../../stores/app'
-import { openTab } from '../../stores/terminal'
+import { configure, navigate, notify, refreshAll, useApp, useProfile, useRevision, useServers } from '../../stores/app'
+import { hasSsh, openTab } from '../../stores/terminal'
 import { DeviceSessions, TwoFactor } from './Security'
 
 function AndroidSettings() {
@@ -111,18 +111,115 @@ function AndroidSettings() {
   )
 }
 
+type SettingsTabId = 'hosts' | 'terminal' | 'display' | 'security' | 'sync'
+
+const settingsTabs: { id: SettingsTabId; icon: string; label: string }[] = [
+  { id: 'hosts', icon: 'dns', label: '默认宿主机' },
+  { id: 'terminal', icon: 'terminal', label: '终端偏好' },
+  { id: 'display', icon: 'tune', label: '界面与显示' },
+  { id: 'security', icon: 'shield', label: '安全与登录' },
+  { id: 'sync', icon: 'hub', label: '同步与接入' },
+]
+
+function SettingsTabs({ active, onSelect }: { active: SettingsTabId; onSelect: (id: SettingsTabId) => void }) {
+  const track = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ startX: number; startScroll: number; moved: boolean } | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const scrollBy = (dir: -1 | 1) => track.current?.scrollBy({ left: dir * 220, behavior: 'smooth' })
+  return (
+    <div className="m3-settings-tabs-bar">
+      <button type="button" className="m3-settings-tabs-nav" aria-label="向左滚动标签" onClick={() => scrollBy(-1)}>
+        <Icon name="chevron_left" />
+      </button>
+      <div
+        ref={track}
+        className={`m3-settings-tabs-track${dragging ? ' is-dragging' : ''}`}
+        role="tablist"
+        aria-label="系统设置分类"
+        onWheel={(event) => {
+          const el = track.current
+          if (el && Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
+            el.scrollLeft += event.deltaY
+            event.preventDefault()
+          }
+        }}
+        onPointerDown={(event) => {
+          if (event.button !== 0 || !track.current) return
+          drag.current = { startX: event.clientX, startScroll: track.current.scrollLeft, moved: false }
+        }}
+        onPointerMove={(event) => {
+          const state = drag.current
+          const el = track.current
+          if (!state || !el) return
+          const dx = event.clientX - state.startX
+          if (Math.abs(dx) > 5) {
+            state.moved = true
+            setDragging(true)
+            el.scrollLeft = state.startScroll - dx
+          }
+        }}
+        onPointerUp={() => {
+          drag.current = null
+          setDragging(false)
+        }}
+        onPointerCancel={() => {
+          drag.current = null
+          setDragging(false)
+        }}
+      >
+        {settingsTabs.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={active === item.id}
+            className={`m3-settings-tab${active === item.id ? ' active' : ''}`}
+            onClick={() => {
+              if (!drag.current?.moved) onSelect(item.id)
+            }}
+          >
+            <Icon name={item.icon} />
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </div>
+      <button type="button" className="m3-settings-tabs-nav" aria-label="向右滚动标签" onClick={() => scrollBy(1)}>
+        <Icon name="chevron_right" />
+      </button>
+    </div>
+  )
+}
+
 export function Settings({ addServer }: { addServer: () => void }) {
   const mobile = useMobile()
   const { user, settings } = useProfile()
-  const servers = useServers().filter(
-    (host) => can(user, 'bash:exec') && (host.mode === 'ssh' || host.username),
-  )
+  const allServers = useServers()
+  const servers = can(user, 'bash:exec') ? allServers.filter(hasSsh) : []
+  const [tab, setTab] = useState<SettingsTabId>('hosts')
+  const [hostQuery, setHostQuery] = useState('')
   const [defaultServerId, choose] = useState(settings.defaultServerId || '')
   const [autoOpen, setAuto] = useState(settings.autoOpen)
   const [fontSize, resize] = useState(settings.fontSize || 14)
+  const [compactList, setCompactList] = useState(() => {
+    try {
+      return localStorage.getItem('cvu_mgmt_compact') === '1'
+    } catch {
+      return false
+    }
+  })
+  const [compactHostCards, setCompactHostCards] = useState(() => {
+    try {
+      return localStorage.getItem('hostDensity') !== 'full'
+    } catch {
+      return true
+    }
+  })
   const [modal, show] = useState<'device' | 'totp' | null>(null)
   const action = useAction()
+  const syncAction = useAction()
   const validHost = servers.some((item) => item.id === defaultServerId)
+  const changed = defaultServerId !== (settings.defaultServerId || '') ||
+    autoOpen !== settings.autoOpen || fontSize !== (settings.fontSize || 14)
   async function save() {
     const value = {
       defaultServerId: validHost ? defaultServerId : '',
@@ -134,39 +231,81 @@ export function Settings({ addServer }: { addServer: () => void }) {
     notify('系统设置已保存')
   }
   const primary = servers.find((host) => host.id === defaultServerId)
-  if (!mobile)
-    return (
-      <section className="page desktop-settings">
-        <PageTitle title="系统设置" subtitle="配置中心化管理面板的默认部署宿主机与 Bash 终端偏好">
-          {canAddServer(user) && (
-            <Button icon="add" onClick={addServer}>
-              接入新主机
-            </Button>
-          )}
-        </PageTitle>
-        <form
-          className="d-settings-grid"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void action.run(save)
-          }}
-        >
-          <section className="surface-card">
-            <div className="spread">
+  const filteredServers = servers.filter((host) => searchText(hostQuery, host.name, host.ip, host.region, host.username))
+
+  function toggleCompactList() {
+    const next = !compactList
+    setCompactList(next)
+    try {
+      localStorage.setItem('cvu_mgmt_compact', next ? '1' : '0')
+    } catch {
+      /* session only */
+    }
+    notify(next ? '已开启紧凑数据列表' : '已切换为标准列表密度')
+  }
+
+  function toggleCompactHostCards() {
+    const next = !compactHostCards
+    setCompactHostCards(next)
+    try {
+      localStorage.setItem('hostDensity', next ? 'compact' : 'full')
+    } catch {
+      /* session only */
+    }
+    notify(next ? '手机主机页已切换为紧凑卡片' : '手机主机页已切换为详细卡片')
+  }
+
+  return (
+    <section className={`page desktop-settings m3-settings-shell${mobile ? ' mobile-settings' : ''}`} aria-label="系统设置">
+      {mobile && (
+        <div className="m-sub-topbar">
+          <md-icon-button type="button" aria-label="返回" onClick={() => navigate('more')}>
+            <Icon name="arrow_back" />
+          </md-icon-button>
+          <span className="m-sub-title">系统设置</span>
+          <span />
+        </div>
+      )}
+
+      <SettingsTabs active={tab} onSelect={setTab} />
+
+      <form
+        className="d-settings-grid"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void action.run(save)
+        }}
+      >
+        {tab === 'hosts' && (
+          <section className="m3-settings-card">
+            <div className="m3-settings-section-head">
               <div>
-                <h3>
+                <h3 className="m3-settings-section-title">
                   <Icon name="dns" />
-                  默认部署宿主机（默认终端目标）
+                  <span>默认部署宿主机（默认终端目标）</span>
                 </h3>
-                <p>
-                  在 Bash 终端点击 <code>+</code> 或按 <code>Ctrl+Shift+T</code>{' '}
-                  时，直接新开此机器的独立会话标签。
+                <p className="m3-settings-section-desc">
+                  在 Bash 终端点击 <code>+</code> 或按 <code>Ctrl+Shift+T</code> 时，直接新开此机器的独立会话标签。
                 </p>
               </div>
-              {primary && <span className="status-pill ok">当前：{primary.name}</span>}
+              <div className="m3-settings-head-tools">
+                <div className="m3-settings-search">
+                  <Icon name="search" />
+                  <input
+                    type="text"
+                    aria-label="筛选默认宿主机"
+                    value={hostQuery}
+                    onChange={(event) => setHostQuery(event.target.value)}
+                    placeholder="筛选主机名、IP、地区..."
+                    autoComplete="off"
+                  />
+                </div>
+                {primary && <span className="status-pill ok">当前：{primary.name}</span>}
+              </div>
             </div>
+
             <div className="d-settings-host-list">
-              {servers.map((host) => {
+              {filteredServers.map((host) => {
                 const selected = host.id === defaultServerId
                 return (
                   <button
@@ -191,163 +330,244 @@ export function Settings({ addServer }: { addServer: () => void }) {
                   </button>
                 )
               })}
-              {!servers.length && <p>暂无已配置 SSH 的主机</p>}
+              {!filteredServers.length && (
+                <p>{servers.length ? '没有匹配该关键字的主机' : '暂无已配置 SSH 的主机'}</p>
+              )}
+            </div>
+
+            <ErrorText text={action.error} />
+            <div className="m3-settings-foot">
+              <span className="m3-settings-field-help">共 {servers.length} 台可用 SSH 主机{changed && ' · 更改尚未保存'}</span>
+              <div className="m3-settings-foot-actions">
+                {canAddServer(user) && (
+                  <button type="button" className="m3-tool-btn outlined" onClick={addServer}>
+                    <Icon name="add" /><span>接入新主机</span>
+                  </button>
+                )}
+                <button type="button" className="m3-tool-btn tonal" disabled={!primary} onClick={() => primary && openTab(primary)}>
+                  <Icon name="terminal" /><span>打开默认宿主机终端</span>
+                </button>
+                {(mobile || changed || action.busy) && <Submit busy={action.busy}>保存设置</Submit>}
+              </div>
             </div>
           </section>
-          <section className="surface-card">
-            <h3>
-              <Icon name="terminal" />
-              Bash 终端行为
-            </h3>
-            <div className="d-settings-row">
+        )}
+
+        {tab === 'terminal' && (
+          <section className="m3-settings-card">
+            <div className="m3-settings-section-head">
               <div>
-                <strong>进入 Bash 终端时自动打开默认宿主机</strong>
-                <p>当没有任何活跃标签时，切换到 Bash 终端自动连接默认部署宿主机</p>
+                <h3 className="m3-settings-section-title">
+                  <Icon name="terminal" />
+                  <span>Bash 终端行为与外观</span>
+                </h3>
+                <p className="m3-settings-section-desc">控制切换至终端时的自动连接策略、字体大小与快捷键体验。</p>
               </div>
-              <md-switch
-                aria-label="自动打开默认宿主机"
-                selected={validHost && autoOpen}
-                disabled={!validHost}
-                onChange={() => setAuto(!autoOpen)}
-              />
+              {primary && <span className="status-pill primary">目标：{primary.name}</span>}
             </div>
-            <div className="d-settings-row">
+
+            <div className="m3-settings-toggle-grid cols-2">
+              <div className="m3-settings-toggle-card">
+                <div>
+                  <div className="m3-settings-field-label">进入 Bash 终端时自动打开默认宿主机</div>
+                  <div className="m3-settings-field-help">当没有任何活跃标签时，切换到 Bash 终端自动连接默认部署宿主机</div>
+                </div>
+                <md-switch
+                  aria-label="自动打开默认宿主机"
+                  selected={validHost && autoOpen}
+                  disabled={!validHost}
+                  onChange={() => setAuto(!autoOpen)}
+                />
+              </div>
+
+              <div className="m3-settings-toggle-card">
+                <div>
+                  <div className="m3-settings-field-label">快速体验多标签终端</div>
+                  <div className="m3-settings-field-help">使用 <code>Ctrl+Shift+T</code> 或点击右侧按钮在默认宿主机新开独立标签</div>
+                </div>
+                <Button icon="terminal" disabled={!primary} onClick={() => primary && openTab(primary)}>
+                  打开终端
+                </Button>
+              </div>
+            </div>
+
+            <div className="m3-settings-toggle-card is-stack">
+              <div className="m3-settings-section-head">
+                <div>
+                  <div className="m3-settings-field-label">终端字体大小</div>
+                  <div className="m3-settings-field-help">当前 {fontSize}px（等宽字体，支持 8px – 36px 调节）</div>
+                </div>
+                <div className="row">
+                  {[12, 13, 14, 15, 16].map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      className={`term-key-chip ${fontSize === n ? 'active' : ''}`}
+                      onClick={() => resize(n)}
+                    >
+                      {n}px
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="m3-settings-slider-row">
+                <span className="mono">8px</span>
+                <input
+                  type="range"
+                  className="m3-settings-slider"
+                  aria-label="终端字号滑块"
+                  min={8}
+                  max={36}
+                  step={1}
+                  value={fontSize}
+                  onChange={(event) => resize(Number(event.target.value))}
+                />
+                <span className="mono">36px</span>
+              </div>
+              <div className="m3-settings-font-preview" style={{ fontSize }}>
+                {primary ? `${primary.username}@${primary.ip}:~# uptime && free -h` : '$ uptime && free -h'}
+              </div>
+            </div>
+
+            <ErrorText text={action.error} />
+            <div className="m3-settings-foot">
+              <span className="m3-settings-field-help">修改后点击保存即可同步到当前账号</span>
+              <div className="m3-settings-foot-actions">
+                <Submit busy={action.busy}>保存设置</Submit>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {tab === 'display' && (
+          <section className="m3-settings-card">
+            <div className="m3-settings-section-head">
               <div>
-                <strong>终端字体大小</strong>
-                <p>当前 {fontSize}px（等宽字体）</p>
-              </div>
-              <div className="row">
-                {[12, 13, 14, 15].map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    className={`term-key-chip ${fontSize === n ? 'active' : ''}`}
-                    onClick={() => resize(n)}
-                  >
-                    {n}px
-                  </button>
-                ))}
+                <h3 className="m3-settings-section-title">
+                  <Icon name="tune" />
+                  <span>界面布局与列表密度</span>
+                </h3>
+                <p className="m3-settings-section-desc">按设备习惯调整数据表与手机主机卡片的默认展示密度（保存在本机）。</p>
               </div>
             </div>
-            <div className="d-settings-row">
+
+            <div className="m3-settings-toggle-grid cols-2">
+              <div className="m3-settings-toggle-card">
+                <div>
+                  <div className="m3-settings-field-label">紧凑数据列表</div>
+                  <div className="m3-settings-field-help">在成员、令牌与操作日志表格中启用高密度行距</div>
+                </div>
+                <md-switch
+                  aria-label="紧凑数据列表"
+                  selected={compactList}
+                  onChange={toggleCompactList}
+                />
+              </div>
+
+              <div className="m3-settings-toggle-card">
+                <div>
+                  <div className="m3-settings-field-label">手机端主机紧凑卡片</div>
+                  <div className="m3-settings-field-help">手机主机页默认使用紧凑指标卡片，单屏展示更多节点</div>
+                </div>
+                <md-switch
+                  aria-label="手机端主机紧凑卡片"
+                  selected={compactHostCards}
+                  onChange={toggleCompactHostCards}
+                />
+              </div>
+            </div>
+          </section>
+        )}
+
+        {tab === 'security' && (
+          <section className="m3-settings-card">
+            <div className="m3-settings-section-head">
               <div>
-                <strong>快速体验多标签终端</strong>
-                <p>在默认宿主机新开一个独立标签</p>
+                <h3 className="m3-settings-section-title">
+                  <Icon name="shield" />
+                  <span>账号安全与登录会话</span>
+                </h3>
+                <p className="m3-settings-section-desc">
+                  当前账号：{user.name}（{user.role} · {user.email}）
+                </p>
               </div>
-              <Button icon="terminal" disabled={!primary} onClick={() => primary && openTab(primary)}>
-                打开默认宿主机终端
-              </Button>
             </div>
-            <details>
-              <summary>更多设置与账号安全</summary>
-              <div className="stack">
-                <label className="stack">
-                  终端字号 · {fontSize} px
-                  <input
-                    type="range"
-                    min={8}
-                    max={36}
-                    value={fontSize}
-                    onChange={(e) => resize(Number(e.target.value))}
-                  />
-                </label>
+
+            <div className="m3-settings-toggle-grid cols-2">
+              <div className="m3-settings-toggle-card">
+                <div>
+                  <div className="m3-settings-field-label">两步验证（2FA / TOTP）</div>
+                  <div className="m3-settings-field-help">
+                    {user.twoFactorEnabled ? '已启用验证器与备用码' : '登录时额外验证一次动态码'}
+                  </div>
+                </div>
                 <Button onClick={() => show('totp')}>
                   {user.twoFactorEnabled ? '关闭两步验证' : '启用两步验证'}
                 </Button>
+              </div>
+
+              <div className="m3-settings-toggle-card">
+                <div>
+                  <div className="m3-settings-field-label">活跃设备会话</div>
+                  <div className="m3-settings-field-help">查看并撤销其他浏览器或手机端的登录会话</div>
+                </div>
                 <Button variant="outline" onClick={() => show('device')}>
                   管理设备
                 </Button>
               </div>
-            </details>
-            <ErrorText text={action.error} />
-            <div className="actions">
-              <Submit busy={action.busy}>保存设置</Submit>
             </div>
           </section>
-        </form>
-        {modal === 'device' && <DeviceSessions onClose={() => show(null)} />}
-        {modal === 'totp' && <TwoFactor onClose={() => show(null)} />}
-      </section>
-    )
-  return (
-    <section className="page settings-form">
-      <PageTitle title="系统设置" back={mobile ? () => navigate('more') : undefined} />
-      <form
-        className="card stack"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void action.run(save)
-        }}
-      >
-        <div className="spread">
-          <h3>Bash 终端</h3>
-          {canAddServer(user) && (
-            <Button variant="text" icon="add" onClick={addServer}>
-              接入主机
-            </Button>
-          )}
-        </div>
-        <Select label="默认宿主机" value={validHost ? defaultServerId : ''} onValue={choose}>
-          <option value="">每次手动选择</option>
-          {servers.map((host) => (
-            <option key={host.id} value={host.id}>
-              {host.name} · {host.ip}
-            </option>
-          ))}
-        </Select>
-        <Toggle
-          label="进入终端时自动打开默认宿主机"
-          checked={validHost && autoOpen}
-          disabled={!validHost}
-          onChange={setAuto}
-        />
-        {!mobile && (
-          <p className="muted">
-            使用 <kbd>Ctrl + Shift + T</kbd> 新建默认宿主机连接。
-          </p>
         )}
-        <hr />
-        <label className="stack">
-          终端字号 · {fontSize} px
-          <input
-            type="range"
-            min={8}
-            max={36}
-            step={1}
-            value={fontSize}
-            onChange={(event) => resize(Number(event.target.value))}
-          />
-        </label>
-        <div className="font-preview" style={{ fontSize }}>
-          $ uptime
-        </div>
-        <ErrorText text={action.error} />
-        <div className="actions">
-          <Submit busy={action.busy}>保存设置</Submit>
-        </div>
+
+        {tab === 'sync' && (
+          <>
+            <section className="m3-settings-card">
+              <div className="m3-settings-section-head">
+                <div>
+                  <h3 className="m3-settings-section-title">
+                    <Icon name="hub" />
+                    <span>节点接入与云端同步</span>
+                  </h3>
+                  <p className="m3-settings-section-desc">
+                    当前账号可见 {allServers.length} 台主机，可手动刷新云端状态或接入新节点。
+                  </p>
+                </div>
+              </div>
+
+              <div className="m3-settings-toggle-grid cols-2">
+                <div className="m3-settings-toggle-card">
+                  <div>
+                    <div className="m3-settings-field-label">手动同步云端状态</div>
+                    <div className="m3-settings-field-help">立即重新拉取主机列表、权限与监控快照</div>
+                  </div>
+                  <Button
+                    icon="sync"
+                    disabled={syncAction.busy}
+                    onClick={() => void syncAction.run(async () => { await refreshAll(); notify('已同步最新云端状态') })}
+                  >
+                    {syncAction.busy ? '同步中…' : '立即同步'}
+                  </Button>
+                </div>
+
+                {canAddServer(user) && (
+                  <div className="m3-settings-toggle-card">
+                    <div>
+                      <div className="m3-settings-field-label">接入新主机节点</div>
+                      <div className="m3-settings-field-help">配置 SSH 或安装 Agent 探针以纳管新服务器</div>
+                    </div>
+                    <Button variant="primary" icon="add" onClick={addServer}>
+                      接入新主机
+                    </Button>
+                  </div>
+                )}
+              </div>
+              <ErrorText text={syncAction.error} />
+            </section>
+            {android && <AndroidSettings />}
+          </>
+        )}
       </form>
-      <section className="card stack">
-        <h3>账号安全</h3>
-        <div className="spread">
-          <div>
-            <h4>两步验证</h4>
-            <small className="subtle">
-              {user.twoFactorEnabled ? '已启用验证器与备用码' : '登录时额外验证一次动态码'}
-            </small>
-          </div>
-          <Button onClick={() => show('totp')}>
-            {user.twoFactorEnabled ? '关闭两步验证' : '启用两步验证'}
-          </Button>
-        </div>
-        <hr />
-        <div className="spread">
-          <h4>设备会话</h4>
-          <Button variant="outline" onClick={() => show('device')}>
-            管理设备
-          </Button>
-        </div>
-      </section>
-      {android && <AndroidSettings />}
+
       {modal === 'device' && <DeviceSessions onClose={() => show(null)} />}
       {modal === 'totp' && <TwoFactor onClose={() => show(null)} />}
     </section>

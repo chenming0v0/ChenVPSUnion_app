@@ -1,78 +1,7 @@
-import { createHash, randomBytes, randomUUID } from 'node:crypto'
-import { once } from 'node:events'
-import type { Page } from '@playwright/test'
-import WebSocket from 'ws'
+import { createHash, randomUUID } from 'node:crypto'
 import { api, button, desktop, dialog, expect, mobile, shot, test } from './fixtures'
-import type { Container, Metrics, Server } from '../src/api/types'
-
-const metrics: Metrics = {
-  cpu: 0,
-  cpuCores: 4,
-  cpuModel: '测试处理器',
-  mem: 34.5,
-  memTotal: 8 * 1024 ** 3,
-  load: 1.25,
-  os: 'Linux',
-  kernel: '6.12',
-  uptime: 300,
-  netDown: 920000,
-  netUp: 102400,
-  disks: [
-    { mount: '/', total: 100, used: 20, pct: 20 },
-    { mount: '/data', total: 200, used: 80, pct: 40 },
-  ],
-}
-
-async function agent(page: Page, host: Server) {
-  const { installCommand } = await api<{ installCommand: string }>(
-    page.request,
-    `/servers/${host.id}/enrollment`,
-    {},
-  )
-  const key = randomBytes(32).toString('base64url')
-  await api(page.request, '/agent/enroll', {
-    id: host.id,
-    token: installCommand.split("'").at(-2),
-    agentDigest: createHash('sha256').update(key).digest('base64url'),
-  })
-  const socket = new WebSocket(`${process.env.BASE_URL!.replace(/^http/, 'ws')}/ws/agent/${host.id}`, {
-    headers: { Authorization: `Bearer ${key}` },
-  })
-  await once(socket, 'open')
-  const send = (frame: object) => socket.send(JSON.stringify(frame))
-  return { socket, send }
-}
-
-function inventory(serverId: string) {
-  const states: Container['status'][] = ['running', 'paused', 'stopped', 'exited']
-  const containers: Container[] = states.map((status, idx) => ({
-    id: `test-${idx}`,
-    name: ['nginx-proxy-manager', 'cache', 'backup', 'queue'][idx],
-    image: 'alpine:3.22',
-    serverId,
-    status,
-    exitCode: idx === 3 ? 137 : 0,
-    ports: Array.from({ length: 12 }, (_, port) => `${8000 + port}/tcp`),
-    env: ['EXAMPLE_LABEL=' + 'demo'.repeat(30)],
-    mounts: [
-      { source: '/data', destination: '/cache', rw: false },
-      { source: '/tmp', destination: '/work', rw: true },
-    ],
-    createdAt: new Date().toISOString(),
-  }))
-  return {
-    containers,
-    images: [{ id: 'image-1', name: 'alpine:3.22', usedBy: ['cache'] }],
-    networks: [{ id: 'bridge', name: 'bridge', system: true }],
-    volumes: [{ id: 'spare', name: 'spare', usedBy: [] }],
-    settings: {
-      dockerVersion: '29',
-      registryMirrors: ['https://mirror.example.org'],
-      dataRoot: '/var/lib/docker',
-      draft: [],
-    },
-  }
-}
+import { agent, inventory, metrics } from './probe'
+import type { Server } from '../src/api/types'
 
 test('模拟探针 · 在线口径、双端容器定位、嵌套弹窗与批量取消', async ({ signed: page, seed }) => {
   const hosts = seed.hosts.slice(0, 18)
@@ -118,6 +47,12 @@ test('模拟探针 · 在线口径、双端容器定位、嵌套弹窗与批量�
       await expect(empty).toContainText('找到 0 台，共 20 台')
       await shot(page, size === mobile ? 'mobile-empty' : 'desktop-empty')
       await button(page, '清空搜索').click()
+      if (size === desktop) {
+        await expect(palette).toBeVisible()
+        await expect(input).toHaveValue('')
+        await expect(input).toBeFocused()
+        await page.keyboard.press('Escape')
+      }
       await expect(dialog(page, '随处搜索')).toHaveCount(0)
       await expect(page.getByTestId('host-card')).toHaveCount(18)
     }
@@ -272,26 +207,28 @@ test('接入主机 · SSH 表单唯一、探针待检测且选填项留空', asy
   const sshIP = `ssh-${suffix}.e2e.example.invalid`
   await page.getByRole('main').getByRole('button', { name: '接入主机', exact: true }).click()
   let form = dialog(page, '接入主机')
-  await expect(form.getByLabel('主机名称')).toHaveCount(1)
-  await expect(form.getByLabel('IP 或域名')).toHaveCount(1)
+  await expect(form.getByLabel('主机备注名')).toHaveCount(1)
+  await expect(form.getByLabel('IP 地址或域名')).toHaveCount(1)
   await expect(form.getByRole('heading', { name: '接入方式' })).toHaveCount(1)
-  await expect(button(page, '保存并接入')).toBeDisabled()
+  await expect(button(page, '纯 SSH')).toHaveAttribute('aria-pressed', 'true')
+  await expect(button(page, 'SSH 密钥')).toHaveAttribute('aria-pressed', 'true')
+  await button(page, '密码认证').click()
   await button(page, '纯 SSH').click()
-  await form.getByLabel('主机名称').fill(sshName)
-  await form.getByLabel('IP 或域名').fill(sshIP)
-  await expect(form.getByLabel('主机名称')).toHaveCount(1)
-  await expect(form.getByLabel('IP 或域名')).toHaveCount(1)
-  await form.getByLabel('SSH 用户名').fill('tester')
+  await form.getByLabel('主机备注名').fill(sshName)
+  await form.getByLabel('IP 地址或域名').fill(sshIP)
+  await expect(form.getByLabel('主机备注名')).toHaveCount(1)
+  await expect(form.getByLabel('IP 地址或域名')).toHaveCount(1)
+  await form.getByLabel('登录用户名').fill('tester')
   await form.locator('summary').click()
   await form.getByLabel('服务商').fill('测试服务商')
   await form.getByLabel('到期日期').fill('2028-01-02')
   await form
     .getByLabel('主机公钥 SHA256 指纹')
     .fill(`SHA256:${createHash('sha256').update(sshIP).digest('base64').replace(/=+$/, '')}`)
-  await form.getByLabel('SSH 密码').fill('test-only-password')
-  await expect(form.getByLabel('SSH 用户名')).toHaveCount(1)
-  await expect(form.getByLabel('SSH 密码')).toBeVisible()
-  await button(page, '保存并接入').click()
+  await form.getByLabel('SSH 登录密码').fill('test-only-password')
+  await expect(form.getByLabel('登录用户名')).toHaveCount(1)
+  await expect(form.getByLabel('SSH 登录密码')).toBeVisible()
+  await button(page, '保存主机').click()
   await expect(form).toHaveCount(0)
   const sshHost = (await api<Server[]>(page.request, '/servers')).find((host) => host.name === sshName)
   expect(sshHost).toMatchObject({
@@ -306,26 +243,38 @@ test('接入主机 · SSH 表单唯一、探针待检测且选填项留空', asy
   const agentIP = `agent-${suffix}.e2e.example.invalid`
   await page.getByRole('main').getByRole('button', { name: '接入主机', exact: true }).click()
   form = dialog(page, '接入主机')
-  await form.getByLabel('主机名称').fill(agentName)
-  await form.getByLabel('IP 或域名').fill(agentIP)
-  await form.getByText('地区、服务商与到期时间（选填）').click()
+  await form.getByLabel('主机备注名').fill(agentName)
+  await form.getByLabel('IP 地址或域名').fill(agentIP)
+  await form.locator('summary').click()
   for (const label of ['国家或地区', '服务商', '纬度', '经度', '到期日期']) {
     await expect(form.getByLabel(label)).toHaveValue('')
   }
   await shot(page, 'desktop-server-form')
   await button(page, '安装探针').click()
-  await form.getByLabel('IP 或域名').fill('bad/address')
-  await button(page, '生成安装命令').click()
+  const user = form.getByLabel('登录用户名')
+  const withSsh = form.getByRole('switch', { name: '同时配置 SSH 终端' })
+  await expect(user).toBeVisible()
+  await expect(user).toBeDisabled()
+  await withSsh.click()
+  await expect(user).toBeEnabled()
+  await user.fill('test-only')
+  await expect(form.getByLabel('主机公钥 SHA256 指纹')).toBeVisible()
+  await withSsh.click()
+  await expect(user).toBeDisabled()
+  await expect(user).toHaveValue('test-only')
+  await form.getByLabel('IP 地址或域名').fill('bad/address')
+  await button(page, '保存主机').click()
   await expect(form.getByRole('alert')).toContainText('主机名或地址无效')
-  await expect(form.getByLabel('主机名称')).toHaveValue(agentName)
-  await form.getByLabel('IP 或域名').fill(agentIP)
-  await button(page, '生成安装命令').click()
+  await expect(form.getByLabel('主机备注名')).toHaveValue(agentName)
+  await form.getByLabel('IP 地址或域名').fill(agentIP)
+  await button(page, '保存主机').click()
   await expect(dialog(page, '安装探针')).toContainText('等待探针上报有效采样')
   const agentHost = (await api<Server[]>(page.request, '/servers')).find((host) => host.name === agentName)
   expect(agentHost).toMatchObject({
     mode: 'agent',
     status: 'pending',
     ip: agentIP,
+    username: '',
     region: '',
     provider: '',
     expireDate: '',

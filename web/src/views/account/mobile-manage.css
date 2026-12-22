@@ -1,0 +1,25 @@
+.m-account-sheet > :is(.access-page, .mobile-audit) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 0;
+}
+.m-account-sheet .m3-m-mgmt-shell { flex-shrink: 0; }
+.m-account-sheet .m-acc-avatar { border: none; }
+#mAccTopbar .m-acc-mini-avatar { background: linear-gradient(135deg,#4285f4,#34a853,#fbbc05,#ea4335); }
+#mAccTopbar .m-acc-mini-avatar-in,
+.m-account-sheet .m-acc-stack-dot,
+.m-account-sheet .m-acc-member-avatar { background: var(--active); }
+.m-account-sheet .m-acc-stack-dot:nth-child(even) { background: #555f80; }
+#mAccScroll .m-acc-team-strip { font-size: 14.5px; font-weight: 500; }
+#mAccScroll .m-acc-team-strip md-icon { color: #c4c7c5; }
+#mAccScroll :is(.m-acc-item-title, .m-acc-item-sub) { display: block; overflow-wrap: anywhere; }
+.m-manage-name { font-size: 18px; font-weight: 500; overflow-wrap: anywhere; }
+.m-manage-email { font-size: 12px; color: #9aa0a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-acc-seg-item[data-action="open-invite-member"] .m-acc-member-avatar { background: #a8c7fa29; color: #a8c7fa; }
+.m-acc-seg-item[data-action="open-invite-member"] .m-acc-seg-title { color: #a8c7fa; }
+.m-acc-seg-item[data-action="m-acc-open-member"] .status-pill { height: 20px; font-size: 10.5px; }
+.m-acc-seg-item[data-action="m-acc-confirm-disband-team"] :is(.m-acc-seg-title, .m-acc-seg-ico) { color: #f2b8b5; }
+.m-acc-app-badge.logs { background: #3b82f6; }
+.m-acc-app-badge.notes { background: #eab308; color: #3d2e00; }

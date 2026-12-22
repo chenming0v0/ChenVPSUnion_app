@@ -1,0 +1,372 @@
+.team-list.m3-mgmt-panel {
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid rgba(142, 144, 153, 0.2);
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.team-list .m3-mgmt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(142, 144, 153, 0.16);
+}
+
+.team-list .m3-mgmt-head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.team-list .m3-mgmt-head-left md-icon {
+  font-size: 20px;
+  width: 20px;
+  height: 20px;
+  color: var(--md-sys-color-primary);
+  flex-shrink: 0;
+}
+
+.team-list .m3-mgmt-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+}
+
+.team-list .m3-mgmt-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
+.team-list .m3-mgmt-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.team-list .m3-density-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.team-list .m3-density-btn md-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+}
+.team-list .m3-density-btn:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--md-sys-color-on-surface);
+}
+.team-list .m3-density-btn.active {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: transparent;
+}
+
+/* 管理工具栏 */
+.team-list .m3-mgmt-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  flex-wrap: wrap;
+  padding: 12px 20px;
+  border-bottom: 1px solid rgba(142, 144, 153, 0.12);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.team-list .m3-mgmt-toolbar-left,
+.team-list .m3-mgmt-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.team-list .m3-mgmt-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.team-list .m3-mgmt-table {
+  width: 100%;
+  min-width: 1020px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+/* Keep columns stable across pages with different email lengths and permission counts. */
+.team-list th:nth-child(2) { width: 24.5%; }
+.team-list th:nth-child(3) { width: 7.25%; }
+.team-list th:nth-child(4) { width: 9.3%; }
+.team-list th:nth-child(5) { width: 12.7%; }
+.team-list th:nth-child(6) { width: 11.75%; }
+.team-list th:nth-child(7) { width: 13.1%; }
+
+.team-list .m3-mgmt-table thead th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+  background: var(--md-sys-color-surface-container);
+  border-bottom: 1px solid rgba(142, 144, 153, 0.18);
+  white-space: nowrap;
+  user-select: none;
+}
+.team-list .m3-mgmt-table thead th.col-check,
+.team-list .m3-mgmt-table tbody td.col-check {
+  width: 44px;
+  padding-left: 16px;
+  padding-right: 4px;
+}
+.team-list .m3-mgmt-table thead th.col-actions,
+.team-list .m3-mgmt-table tbody td.col-actions {
+  text-align: right;
+  padding-right: 16px;
+  white-space: nowrap;
+}
+
+.team-list .m3-mgmt-table tbody tr {
+  border-bottom: 1px solid rgba(142, 144, 153, 0.1);
+  transition: background 0.12s;
+  cursor: pointer;
+}
+.team-list .m3-mgmt-table tbody tr:last-child {
+  border-bottom: none;
+}
+.team-list .m3-mgmt-table tbody tr:hover {
+  background: rgba(255, 255, 255, 0.035);
+}
+.team-list .m3-mgmt-table tbody tr.is-selected {
+  background: rgba(168, 199, 250, 0.08);
+}
+.team-list .m3-mgmt-table tbody tr.is-selected:hover {
+  background: rgba(168, 199, 250, 0.12);
+}
+.team-list .m3-mgmt-table tbody tr.is-dim {
+  opacity: 0.68;
+}
+.team-list .m3-mgmt-table tbody tr.is-active-detail {
+  background: rgba(168, 199, 250, 0.1);
+  box-shadow: inset 3px 0 0 var(--md-sys-color-primary);
+}
+
+.team-list .m3-mgmt-table tbody td {
+  padding: 12px 14px;
+  vertical-align: middle;
+  color: var(--md-sys-color-on-surface);
+}
+
+.team-list .m3-mgmt-table.is-compact {
+  font-size: 12.2px;
+}
+.team-list .m3-mgmt-table.is-compact thead th {
+  padding: 7px 12px;
+}
+.team-list .m3-mgmt-table.is-compact tbody td {
+  padding: 6px 12px;
+}
+.team-list .m3-mgmt-table.is-compact thead th.col-check,
+.team-list .m3-mgmt-table.is-compact tbody td.col-check {
+  padding-left: 14px;
+  padding-right: 4px;
+}
+
+.team-list .m3-mgmt-table md-checkbox {
+  --md-checkbox-container-size: 16px;
+  vertical-align: middle;
+}
+
+.team-list .m3-cell-user {
+  flex-direction: row;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+}
+.team-list .m3-cell-avatar {
+  width: 32px;
+  height: 32px;
+  padding: 2px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.team-list .m3-mgmt-table.is-compact .m3-cell-avatar {
+  width: 26px;
+  height: 26px;
+}
+.team-list .m3-cell-avatar-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 1.5px solid var(--md-sys-color-surface-container-low);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  overflow: hidden;
+}
+.team-list .m3-cell-primary {
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.team-list .m3-cell-sub {
+  display: block;
+  font-size: 11.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
+}
+.team-list .m3-mgmt-table.is-compact .m3-cell-sub {
+  font-size: 11px;
+}
+
+.team-list .m3-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.team-list .m3-mgmt-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 20px;
+  border-top: 1px solid rgba(142, 144, 153, 0.14);
+  background: rgba(255, 255, 255, 0.01);
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.team-list .m3-mgmt-foot-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.team-list .m3-mgmt-foot-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.team-list .m3-page-size-select {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 24px 0 9px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.team-list .m3-select-wrap { max-width: 180px; }
+.team-list .m3-tool-select[aria-label="工作组筛选"] { width: 130px; text-overflow: ellipsis; }
+.team-list .m3-search-box { width: 183px; }
+.team-list .m3-cell-avatar {
+  background: linear-gradient(135deg, #4285f4, #34a853, #fbbc05, #ea4335);
+  --avatar-fill: linear-gradient(135deg, #5c7cfa, #a78bfa);
+}
+:is(.team-list, .mobile-team) .m3-cell-avatar[data-role='Admin'] {
+  background: linear-gradient(135deg, #38bdf8, #2fd67b);
+  --avatar-fill: linear-gradient(135deg, #0ea5e9, #10b981);
+}
+:is(.team-list, .mobile-team) .m3-cell-avatar[data-role='Member'] {
+  background: linear-gradient(135deg, #f5b942, #f97316);
+  --avatar-fill: linear-gradient(135deg, #f59e0b, #ef4444);
+}
+:is(.team-list, .mobile-team) .m3-cell-avatar[data-role='Viewer'] {
+  background: linear-gradient(135deg, #94a3b8, #64748b);
+  --avatar-fill: linear-gradient(135deg, #475569, #334155);
+}
+:is(.team-list, .mobile-team) [data-role] .m3-cell-avatar-inner { background: var(--avatar-fill, linear-gradient(135deg, #5c7cfa, #a78bfa)); }
+.mobile-team .team-card-details .m3-kv-row:last-of-type { border-bottom: 1px dashed rgba(142, 144, 153, 0.14); }
+.team-list .m3-cell-user { max-width: 100%; width: 100%; }
+.team-list .m3-mgmt-table td.team-group { color: var(--muted); }
+.team-list .team-group span { display: block; max-width: 100%; }
+.team-list .team-counts { overflow-wrap: anywhere; }
+.team-list .team-counts .mono { font-size: 12px; }
+.team-list .team-counts span:nth-child(2) { margin: 0 4px; color: var(--md-sys-color-outline); }
+.team-list .team-counts span:last-child:not(.accent) { color: var(--md-sys-color-outline); }
+:is(.team-list, .mobile-team) .team-menu {
+  position: fixed;
+  position-area: bottom span-left;
+  position-try-fallbacks: flip-block, flip-inline;
+  margin: 4px 0;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px #0005;
+  color: var(--fg);
+}
+:is(.team-list, .mobile-team) .team-menu.batch { position-area: bottom span-right; }
+:is(.team-list, .mobile-team) .team-menu button {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+:is(.team-list, .mobile-team) .team-menu md-icon { font-size: 18px; width: 18px; height: 18px; }
+:is(.team-list, .mobile-team) .team-menu button:hover:not(:disabled) { background: var(--active); }
+
+.mobile-team .m-team-card { position: relative; }
+.mobile-team .m-team-card > .m3-kv-check { position: absolute; left: 12px; top: 19px; z-index: 1; }
+.mobile-team .team-card-details > .m3-kv-row:first-child { padding-left: 24px; }
+.mobile-team .m3-m-pager input.m3-m-pager-input { width: 44px; padding: 0; min-height: 28px; }
+.mobile-team .m3-m-tools-panel .m3-search-box { flex: none; }
+.mobile-team .team-menu.batch { position-area: bottom center; }
+@supports not (position-area: bottom center) {
+  :is(.team-list, .mobile-team) .team-menu { inset: 0; margin: auto; }
+}

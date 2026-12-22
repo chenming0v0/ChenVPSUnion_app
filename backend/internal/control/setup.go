@@ -24,13 +24,28 @@ type setupForm struct {
 }
 
 func validateAccount(name, email, password string) error {
+	if err := validateAccountEmail(email); err != nil {
+		return err
+	}
+	if err := validateAccountName(name); err != nil {
+		return err
+	}
+	return validateAccountPassword(password)
+}
+func validateAccountEmail(email string) error {
 	addr, err := mail.ParseAddress(email)
 	if err != nil || addr.Address != email || len(email) > 254 {
 		return bad("邮箱格式有误")
 	}
+	return nil
+}
+func validateAccountName(name string) error {
 	if strings.TrimSpace(name) == "" || utf8.RuneCountInString(name) > 64 {
 		return bad("昵称长度应为 1 到 64 个字符")
 	}
+	return nil
+}
+func validateAccountPassword(password string) error {
 	if utf8.RuneCountInString(strings.TrimSpace(password)) < 12 || len(password) > 512 {
 		return bad("密码至少 12 个字符，最多 512 字节")
 	}

@@ -379,7 +379,7 @@
 .m-menu-body button, .m-ssh-only-bar { font-family: Arial, sans-serif; line-height: normal; }
 .mobile-host { position: relative; cursor: pointer; }
 .mobile-open { position: static; text-align: left; }
-.mobile-open::after { position: absolute; inset: 0; border-radius: inherit; content: ''; }
+.mobile-host:not(.m-card-compact) .mobile-open::after { position: absolute; inset: 0; border-radius: inherit; content: ''; }
 .mobile-host .status-pill { height: 20px; font-size: 10.5px; padding: 0 7px; }
 .mobile-host .os-tile { width: 38px; height: 38px; border-radius: 12px; }
 .mobile-host .server-name-text { font-size: 14.5px; }

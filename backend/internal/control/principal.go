@@ -30,9 +30,10 @@ type user struct {
 }
 type principal struct {
 	user
-	Session string
-	Token   string
-	Digest  string
+	Session       string
+	Token         string
+	Digest        string
+	sharingPaused <-chan struct{}
 }
 
 var permissions = []string{"server:read", "server:all", "docker:read", "docker:restart", "docker:pull", "docker:all", "bash:exec", "notes:read", "notes:all", "token:manage", "team:admin", "audit:read"}
@@ -55,7 +56,22 @@ func (p principal) actor() string {
 	return p.Email
 }
 func (p principal) interactive() bool { return p.Session != "" && p.Token == "" }
+
+// 会话、令牌及长连接复核均使用有效范围，不修改已保存的授权。
 func getUser(q store.Queryer, id string) (user, error) {
+	u, err := getGrantedUser(q, id)
+	if err != nil || u.Role == "Owner" {
+		return u, err
+	}
+	sharing, err := teamSharing(q)
+	if !sharing {
+		u.Future, u.ServerIDs, u.HostCount = false, []string{}, 0
+	}
+	return u, err
+}
+
+// 成员管理和委派校验必须使用原始授权，避免暂停期间覆盖或越权修改。
+func getGrantedUser(q store.Queryer, id string) (user, error) {
 	var u user
 	var settings string
 	err := q.QueryRow(`SELECT id,name,email,role,group_id,status,future,totp IS NOT NULL,settings FROM users WHERE id=?`, id).Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.GroupID, &u.Status, &u.Future, &u.TwoFactor, &settings)

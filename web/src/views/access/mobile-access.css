@@ -330,4 +330,4 @@
 .member-sheet .panel-body {gap:16px;}
 .panel.drawer.member-sheet::backdrop {background:#0000006b;backdrop-filter:none;animation:cmdFadeIn .26s cubic-bezier(.05,.7,.1,1);}
 @keyframes member-enter {from{transform:translateX(100%)}to{transform:translateX(0)}}
-@media(max-width:1023px){.panel.drawer.member-sheet {width:min(88%,352px);}}
+@media(max-width:1023px){.panel.drawer.member-sheet {width:100%;max-width:100%;margin:0;border-left:0;border-radius:0;box-shadow:none;}}

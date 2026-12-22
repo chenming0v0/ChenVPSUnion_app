@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { query } from '../../api/client'
 import { useRemote, useMobile } from '../../api/hooks'
-import { can } from '../../api/permissions'
+import { can, canAddServer } from '../../api/permissions'
 import type { SearchResults } from '../../api/types'
 import { Chip, Empty, ErrorText, Loading, Panel } from '../../components/Common'
 import { searchText } from '../../components/format'
@@ -20,10 +20,11 @@ interface Result {
   detail: string
   open: () => void
 }
-export function Search({ onClose, initial = '' }: { onClose: () => void; initial?: string }) {
+export function Search({ onClose, initial = '', addServer }: { onClose: () => void; initial?: string; addServer: () => void }) {
   const mobile = useMobile()
   const allowed = useAllowed()
-  const ssh = can(useProfile().user, 'bash:exec')
+  const { user } = useProfile()
+  const ssh = can(user, 'bash:exec')
   const hosts = useServers()
   const [text, setText] = useState(initial)
   const [debounced, update] = useState('')
@@ -54,6 +55,9 @@ export function Search({ onClose, initial = '' }: { onClose: () => void; initial
         detail: '打开页面',
         open: () => (page === 'terminal' ? newDefault() : navigate(page)),
       })
+  }
+  if (canAddServer(user) && searchText(value, '接入新主机', '添加 SSH 服务器节点')) {
+    items.push({ category: '操作', icon: 'add', title: '接入新主机', detail: '添加 SSH 服务器节点', open: addServer })
   }
   if (!value && scope !== '操作') {
     for (const server of hosts) {
@@ -163,7 +167,7 @@ export function Search({ onClose, initial = '' }: { onClose: () => void; initial
             {value && (
               <p className="muted">找到 0 台，共 {hosts.length} 台主机。可切换搜索范围或换个关键词。</p>
             )}
-            <Button onClick={onClose}>清空搜索</Button>
+            <Button onClick={clear}>清空搜索</Button>
           </Empty>
         )}
         <div role="listbox" id="search-results" aria-label="搜索结果">

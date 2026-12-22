@@ -500,6 +500,11 @@
 
 .auth-stage { overflow:auto; display:flex; flex-direction:column; height:100dvh; align-items:center; padding: max(env(safe-area-inset-top),20px) 20px max(44px,env(safe-area-inset-bottom)); }
 .auth-stage > * { flex:none; margin-block:auto; }
+@media (min-width:1024px) {
+  .auth-stage:has(.bt-auth-wrap) { padding-block: max(24px, calc(50dvh - 328px)) 28px; }
+  .auth-stage .bt-auth-wrap { margin-block: 0; }
+  .auth-stage:has(.cvu-init-shell) { padding-block: 4px 12px; }
+}
 .auth-stage .submit { min-height:44px; letter-spacing:.1px; }
 .auth-stage .bt-auth-submit-btn { width:100%; }
 .auth-stage .cvu-init-actions .submit { min-height:40px; }

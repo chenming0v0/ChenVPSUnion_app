@@ -17,6 +17,8 @@ interface TerminalState {
   tabs: Tab[]
   current: number | null
   picker: boolean
+  pickerTab: 'all' | 'recent' | 'docker'
+  recentSsh: string[]
   sidebar: boolean
   shortcuts: boolean
   clearRequest: number
@@ -25,6 +27,8 @@ const initial: TerminalState = {
   tabs: [],
   current: null,
   picker: false,
+  pickerTab: 'all',
+  recentSsh: [],
   sidebar: true,
   shortcuts: false,
   clearRequest: 0,
@@ -77,6 +81,10 @@ export function newDefault(force = false) {
 }
 export function changeTab(id: number, update: Partial<Pick<Tab, 'attempt' | 'status'>>) {
   setState((state) => ({ tabs: state.tabs.map((tab) => (tab.id === id ? { ...tab, ...update } : tab)) }))
+}
+// Keep only host IDs for this login. The picker rechecks SSH access against the current inventory.
+export function rememberSsh(hostId: string) {
+  setState(({ recentSsh }) => ({ recentSsh: [hostId, ...recentSsh.filter((id) => id !== hostId)].slice(0, 6) }))
 }
 export function closeTab(id: number) {
   const { tabs, current } = getState()

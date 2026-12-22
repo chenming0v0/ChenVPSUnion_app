@@ -188,10 +188,10 @@ export function MobileSettings({ hosts, records, single, select, reload }: Props
             const metrics = host.metrics
             const rows = [
               ['主机名', host.name],
-              ['系统版本', metrics?.os],
+              ['系统版本', metrics?.os || host.osLabel],
               ['内核版本', metrics?.kernel],
-              ['CPU核心', metrics?.cpuCores],
-              ['内存大小', metrics && bytes(metrics.memTotal)],
+              ['CPU核心', metrics?.cpuCores || host.cpuCores],
+              ['内存大小', metrics?.memTotal ? bytes(metrics.memTotal) : host.memTotal],
               ['Docker版本', settings.dockerVersion],
               ['数据目录', settings.dataRoot],
             ]
@@ -204,6 +204,10 @@ export function MobileSettings({ hosts, records, single, select, reload }: Props
                     </span>
                     <span className="dk-name">{host.name}</span>
                     <span className="status-pill ok">{label}</span>
+                  </div>
+                  <div className="dk-host-actions">
+                    <Button variant="outline" onClick={() => select('')}>全集群</Button>
+                    <Button onClick={reload}>刷新状态</Button>
                   </div>
                 </div>
                 <div className="dk-card">
@@ -220,15 +224,12 @@ export function MobileSettings({ hosts, records, single, select, reload }: Props
                     本机基本信息 · {host.name} ({host.ip})
                   </h4>
                   <div className="dk-info-list">
-                    {rows.map(
-                      ([key, value]) =>
-                        value && (
-                          <div className="dk-info-row" key={key}>
-                            <span>{key}：</span>
-                            <span className="mono">{value}</span>
-                          </div>
-                        ),
-                    )}
+                    {rows.map(([key, value]) => (
+                      <div className="dk-info-row" key={key}>
+                        <span>{key}：</span>
+                        <span className="mono">{value || '—'}</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
               </div>

@@ -57,7 +57,10 @@ function MobileHost({ host, detailed, onToggle }: { host: Server; detailed: bool
   )
   const card = `m-card mobile-host${metrics ? '' : ' is-muted-card'}`
   if (!detailed) return (
-    <article className={`${card} m-card-compact`} data-testid="host-card">
+    <article className={`${card} m-card-compact`} data-testid="host-card"
+      onClick={(event) => {
+        if (!(event.target as Element).closest('button')) inspect()
+      }}>
       <div className="m-compact-top">
         <button className="m-compact-id mobile-open" aria-label={`查看主机 ${host.name}`} onClick={inspect}>
           <span className="m-compact-dot" style={{ background: dot }} />

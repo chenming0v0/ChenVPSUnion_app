@@ -280,14 +280,6 @@ export default function Docker() {
           {!readHosts && <p className="notice">浏览主机上的 Docker 资源需要查看主机权限。</p>}
           <ErrorText text={serverError} />
           {loading && !available.length && <Loading label="正在读取 Docker 状态" />}
-          {!settings && !!offline.length && (
-            <details className="docker-unavailable">
-              <summary>{offline.length} 台探针暂未上线</summary>
-              {offline.map((host) => (
-                <p key={host.id}>{host.name}</p>
-              ))}
-            </details>
-          )}
           {records
             .filter((entry) => entry.error)
             .map((entry) => (
@@ -336,6 +328,14 @@ export default function Docker() {
           reload={reload}
           loading={loading}
         />
+      )}
+      {!registry && !detail && !settings && !!offline.length && (
+        <details className="docker-unavailable">
+          <summary>{offline.length} 台探针暂未上线</summary>
+          {offline.map((host) => (
+            <p key={host.id}>{host.name}</p>
+          ))}
+        </details>
       )}
       {primary && !detail && (
         <div className="m-fab-slot m-dk-fab">

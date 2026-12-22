@@ -1,0 +1,151 @@
+.panel.palette.d-term-picker-card {
+  width: min(620px, calc(100vw - 48px));
+  max-height: min(580px, calc(100dvh - 180px));
+  border: 1px solid rgb(255 255 255 / 12%);
+  box-shadow: 0 28px 72px rgb(0 0 0 / 62%);
+}
+@media (max-height: 450px) {
+  .panel.palette.d-term-picker-card { max-height: 80dvh; }
+}
+.d-term-picker-card[open] { display: flex; flex-direction: column; }
+.d-term-picker-card .panel-inner { height: auto; min-height: 0; }
+.d-term-picker-card .panel-head { display: none; }
+.d-term-picker-card::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 22px;
+  background: linear-gradient(transparent, var(--panel));
+  pointer-events: none;
+}
+.d-term-picker-search {
+  height: 54px;
+  flex: none;
+  padding: 0 18px;
+  border-bottom: 1px solid rgb(255 255 255 / 7%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.d-term-picker-search md-icon { font-size: 20px; color: var(--muted); }
+.d-term-picker-search input[type=text], .d-term-picker-search input[type=text]:focus {
+  flex: 1;
+  min-height: 0;
+  border: none;
+  padding: 1px 2px;
+  box-shadow: none;
+  outline: none;
+  background: transparent;
+  font: 14.5px Arial, sans-serif;
+}
+.d-term-picker-search input::placeholder { color: var(--md-sys-color-outline); }
+.d-term-picker-esc {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  background: rgb(255 255 255 / 4%);
+  color: var(--muted);
+  font: 11.5px var(--font-mono);
+}
+.d-term-picker-esc:hover { background: rgb(255 255 255 / 10%); color: var(--fg); }
+.d-term-picker-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px 8px;
+  flex: none;
+}
+.d-term-picker-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 99px;
+  flex: none;
+  color: var(--muted);
+  font: 500 13px Arial, sans-serif;
+  transition: background .14s ease, color .14s ease;
+}
+.d-term-picker-tab span { font: 500 11.5px var(--font-mono); opacity: .75; }
+/* Keep neighbouring tabs still when filtering reduces the number of hosts or containers. */
+.d-term-picker-tab:not(.recent) span { min-width: 2ch; text-align: left; }
+.d-term-picker-tab:hover { background: rgb(255 255 255 / 6%); color: var(--fg); }
+.d-term-picker-tab[aria-pressed=true] { background: rgb(255 255 255 / 12%); color: var(--fg); }
+.d-term-picker-tabs select {
+  font-size: 12px;
+  min-height: 30px;
+  padding: 0 8px;
+  width: auto;
+  max-width: 155px;
+  border-radius: 99px;
+}
+.d-term-picker-tabs select:first-of-type { margin-left: auto; }
+.d-term-picker-card .error-text { margin: 4px 18px; }
+.d-term-picker-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px 14px 24px;
+  scroll-padding-block: 6px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.d-term-picker-group-label {
+  padding: 10px 10px 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--md-sys-color-outline);
+  flex: none;
+}
+.d-term-picker-item {
+  width: 100%;
+  height: 44px;
+  flex: none;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  color: var(--fg);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font-family: Arial, sans-serif;
+  line-height: normal;
+  transition: background .12s ease, border-color .12s ease;
+}
+.d-term-picker-item:enabled:hover { background: rgb(255 255 255 / 6%); }
+.d-term-picker-item.featured {
+  background: rgb(168 199 250 / 11%);
+  border-color: rgb(168 199 250 / 28%);
+}
+.d-term-picker-ico { display: inline-flex; color: var(--primary); flex: none; }
+.d-term-picker-ico md-icon { font-size: 18px; }
+.d-term-picker-ico.docker { color: #78d9ec; }
+.d-term-picker-ico.warn { color: var(--warn); }
+.d-term-picker-ico.err { color: var(--err); }
+.d-term-picker-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.d-term-default-badge {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgb(168 199 250 / 16%);
+  color: var(--primary);
+  flex: none;
+}
+.d-term-picker-addr {
+  font: 12.5px var(--font-mono);
+  color: var(--md-sys-color-outline);
+  max-width: 58%;
+}
+.d-term-picker-empty { padding: 22px 12px; text-align: center; font-size: 12.5px; color: var(--md-sys-color-outline); }

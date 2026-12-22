@@ -7,7 +7,7 @@ export const mobile = { width: 368, height: 808 }
 export const unique = () => randomUUID().slice(0, 8)
 const setupToken = process.env.CVU_SETUP_TOKEN!
 // 每套测试库的凭据由专用初始化值派生，支持单测重跑且无需落盘会话。
-const owner = {
+export const owner = {
   email: 'owner@e2e.example.invalid',
   password: createHmac('sha256', setupToken).update('cvu-playwright-owner').digest('base64url'),
 }
@@ -55,7 +55,7 @@ async function initialize(page: Page) {
   await page.getByLabel('确认密码', { exact: true }).fill(owner.password)
   await button(page, '下一步').click()
   await page.getByLabel('站点标题').fill('回归测试工作空间')
-  await expect(page.getByRole('checkbox', { name: '稍后配置默认宿主机' })).toBeChecked()
+  await expect(page.getByRole('switch', { name: '稍后配置默认宿主机' })).toBeChecked()
   await shot(page, 'setup-workspace')
   await button(page, '完成初始化').click()
   await expect(page.getByText('初始化已完成')).toBeVisible()

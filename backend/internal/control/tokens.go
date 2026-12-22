@@ -92,7 +92,7 @@ func (a *App) issueToken(_ http.ResponseWriter, r *http.Request, p principal) (a
 			return e
 		}
 		if t.OwnerID != "" {
-			account, e := getUser(tx, t.OwnerID)
+			account, e := getGrantedUser(tx, t.OwnerID)
 			if e != nil {
 				return e
 			}

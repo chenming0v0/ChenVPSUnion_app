@@ -4,7 +4,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { connect, message } from '../../api/client'
 import { Button } from '../../components/md'
-import { changeTab,useTerminal, type Tab } from '../../stores/terminal'
+import { changeTab, rememberSsh, useTerminal, type Tab } from '../../stores/terminal'
 import { notify, useProfile } from '../../stores/app'
 
 export type Modifier = 'Ctrl' | 'Alt' | null
@@ -35,7 +35,7 @@ export function Pane({
     if (state.current===tab.id && state.clearRequest!==previous.clearRequest) runtime.current?.terminal.clear()
   }),[tab.id])
   const [error, setError] = useState('')
-  const { id, path, attempt } = tab
+  const { id, path, attempt, hostId } = tab
   const active = useRef(visible)
   active.current = visible
   useEffect(() => {
@@ -129,10 +129,16 @@ export function Pane({
           sendSize()
           if (active.current && !document.querySelector('dialog[open]')) terminal.focus()
         }
+        // The WebSocket opens before SSH authentication. Only PTY output confirms a live session.
+        let firstOutput = true
         ws.onmessage = (event) => {
           if (signal.aborted) return
           if (typeof event.data === 'string') setError(event.data)
-          else terminal.write(new Uint8Array(event.data))
+          else {
+            if (firstOutput && path.startsWith('ssh/')) rememberSsh(hostId)
+            firstOutput = false
+            terminal.write(new Uint8Array(event.data))
+          }
         }
         ws.onerror = () => {
           if (!signal.aborted) setError('终端连接失败，请检查主机与网络')
@@ -157,7 +163,7 @@ export function Pane({
       runtime.current = null
       terminal.dispose()
     }
-  }, [id, path, attempt])
+  }, [id, path, attempt, hostId])
   useEffect(() => {
     const session = runtime.current
     if (!session || !visible) return

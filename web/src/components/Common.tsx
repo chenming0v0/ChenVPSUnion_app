@@ -9,6 +9,8 @@ export function Panel({
   onClose,
   kind = 'drawer',
   heading,
+  back,
+  headerAction,
   subtitle,
   icon,
   busy,
@@ -19,6 +21,8 @@ export function Panel({
   onClose: () => void
   busy?: boolean
   heading?: string
+  back?: boolean
+  headerAction?: ReactNode
   subtitle?: string
   icon?: string
   kind?: 'drawer' | 'dialog' | 'palette' | 'sheet'
@@ -50,9 +54,11 @@ export function Panel({
     >
       <section className="panel-inner">
         <header className="panel-head">
+          {back && <IconButton icon="arrow_back" label="返回" disabled={busy} onClick={onClose} />}
           {icon&&<div className="d-create-head-ico"><Icon name={icon}/></div>}
           <div className="grow"><h2 className="d-create-head-title" id={titleId}>{heading||title}</h2>{subtitle&&<p className="d-create-head-sub">{subtitle}</p>}</div>
-          <IconButton icon="close" label="关闭" disabled={busy} onClick={onClose} />
+          {headerAction}
+          {!back && <IconButton icon="close" label="关闭" disabled={busy} onClick={onClose} />}
         </header>
         {children}
       </section>

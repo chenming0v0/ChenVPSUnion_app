@@ -92,6 +92,13 @@ func nextCursor(tx *sql.Tx) (int64, error) {
 	err := tx.QueryRow(`UPDATE system_meta SET value=CAST(value AS INTEGER)+1 WHERE key='cursor' RETURNING value`).Scan(&cursor)
 	return cursor, err
 }
+func (a *App) insertNote(tx *sql.Tx, n *note, cursor int64) error {
+	n.ID = security.ID()
+	n.Version = 1
+	_, err := tx.Exec(`INSERT INTO notes(id,server_id,title,content_enc,category,pinned,updated_at,cursor) VALUES(?,?,?,?,?,?,?,?)`, n.ID, n.ServerID, n.Title, a.vault.Seal("notes:"+n.ID, n.Content), n.Category, n.Pinned, n.UpdatedAt, cursor)
+	return err
+}
+
 func (a *App) writeNote(_ http.ResponseWriter, r *http.Request, p principal) (any, error) {
 	if !p.can("notes:all") {
 		return nil, forbidden
@@ -126,8 +133,6 @@ func (a *App) writeNote(_ http.ResponseWriter, r *http.Request, p principal) (an
 		}
 		action := "note.create"
 		if r.Method == http.MethodPost {
-			n.ID = security.ID()
-			n.Version = 1
 			var found bool
 			if e = tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM servers WHERE id=?)`, n.ServerID).Scan(&found); e != nil {
 				return e
@@ -135,7 +140,7 @@ func (a *App) writeNote(_ http.ResponseWriter, r *http.Request, p principal) (an
 			if !found {
 				return missing
 			}
-			_, e = tx.Exec(`INSERT INTO notes(id,server_id,title,content_enc,category,pinned,updated_at,cursor) VALUES(?,?,?,?,?,?,?,?)`, n.ID, n.ServerID, n.Title, a.vault.Seal("notes:"+n.ID, n.Content), n.Category, n.Pinned, n.UpdatedAt, cursor)
+			e = a.insertNote(tx, &n, cursor)
 		} else {
 			var host string
 			var version int

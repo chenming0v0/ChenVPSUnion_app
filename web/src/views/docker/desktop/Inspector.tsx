@@ -3,7 +3,7 @@ import { can } from '../../../api/permissions'
 import type { Container, Server } from '../../../api/types'
 import { Copy, Panel, Secret } from '../../../components/Common'
 import { percent, time } from '../../../components/format'
-import { Icon, Select } from '../../../components/md'
+import { Icon } from '../../../components/md'
 import { notify, useProfile } from '../../../stores/app'
 import { openTab } from '../../../stores/terminal'
 import { Logs } from '../Logs'
@@ -209,7 +209,7 @@ function Environment({ item }: { item: Container }) {
 export function Inspector({ item, host, initial, onClose, actions, prepare }: Props) {
   const [tab, setTab] = useState(initial)
   const [menu, show] = useState(false)
-  const [shell, setShell] = useState('/bin/sh')
+  const shell = '/bin/sh'
   const ref = useRef<HTMLElement>(null)
   const allowed = can(useProfile().user, 'docker:all')
   const state = statusOf(item)
@@ -335,10 +335,7 @@ export function Inspector({ item, host, initial, onClose, actions, prepare }: Pr
                 <md-icon className="dk-term-card-go">chevron_right</md-icon>
               </div>
             </button>
-            <Select label="容器 Shell" value={shell} onValue={setShell}>
-              <option>/bin/sh</option>
-              <option>/bin/bash</option>
-            </Select>
+
           </div>
         ) : (
           <p>当前账号没有终端权限</p>

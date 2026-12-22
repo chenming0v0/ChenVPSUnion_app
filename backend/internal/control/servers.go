@@ -27,6 +27,12 @@ type serverForm struct {
 	Port        int      `json:"port"`
 	Username    string   `json:"username"`
 	Fingerprint string   `json:"fingerprint"`
+	Tag         string   `json:"tag,omitempty"`
+	OSLabel     string   `json:"osLabel,omitempty"`
+	CPUCores    *int     `json:"cpuCores,omitempty"`
+	CPUModel    string   `json:"cpuModel,omitempty"`
+	MemTotal    string   `json:"memTotal,omitempty"`
+	DiskTotal   string   `json:"diskTotal,omitempty"`
 	Region      string   `json:"region"`
 	Provider    string   `json:"provider"`
 	ExpireDate  string   `json:"expireDate"`
@@ -54,10 +60,11 @@ func (a *App) visibleServers(p principal) ([]server, error) {
 		return nil, err
 	}
 	return store.List(a.db, `SELECT id,name,ip,mode,port,username,fingerprint,region,provider,expire_date,lat,lng,sampled_at,metrics,
+ tag,os_label,cpu_cores,cpu_model,mem_total,disk_total,
  CASE WHEN ? THEN (SELECT count(*) FROM notes WHERE server_id=servers.id AND deleted_at IS NULL) END
  FROM servers WHERE ? OR id IN (SELECT value FROM json_each(?)) ORDER BY rowid`, func(rows *sql.Rows, s *server) error {
 		var raw *string
-		if err := rows.Scan(&s.ID, &s.Name, &s.IP, &s.Mode, &s.Port, &s.Username, &s.Fingerprint, &s.Region, &s.Provider, &s.ExpireDate, &s.Lat, &s.Lng, &s.SampledAt, &raw, &s.NoteCount); err != nil {
+		if err := rows.Scan(&s.ID, &s.Name, &s.IP, &s.Mode, &s.Port, &s.Username, &s.Fingerprint, &s.Region, &s.Provider, &s.ExpireDate, &s.Lat, &s.Lng, &s.SampledAt, &raw, &s.Tag, &s.OSLabel, &s.CPUCores, &s.CPUModel, &s.MemTotal, &s.DiskTotal, &s.NoteCount); err != nil {
 			return err
 		}
 		if s.Mode == "ssh" {
@@ -115,6 +122,12 @@ func validateServer(s *serverForm, c credentials) error {
 	if s.Mode != "ssh" && s.Mode != "agent" {
 		return bad("请选择接入模式")
 	}
+	if s.CPUCores != nil && (*s.CPUCores < 1 || *s.CPUCores > 65535) {
+		return bad("CPU 核心数应为 1 至 65535 的整数")
+	}
+	if len(s.Tag) > 128 || len(s.OSLabel) > 256 || len(s.CPUModel) > 512 || len(s.MemTotal) > 128 || len(s.DiskTotal) > 128 {
+		return bad("分组标签或硬件规格过长")
+	}
 	if s.Port == 0 {
 		s.Port = 22
 	}
@@ -148,12 +161,20 @@ func (a *App) addServer(_ http.ResponseWriter, r *http.Request, p principal) (an
 	var f struct {
 		serverForm
 		credentials
+		InitialNote string `json:"initialNote"`
 	}
 	if err := decode(r, &f); err != nil {
 		return nil, err
 	}
 	if err := validateServer(&f.serverForm, f.credentials); err != nil {
 		return nil, err
+	}
+	f.InitialNote = strings.TrimSpace(f.InitialNote)
+	if f.InitialNote != "" && !p.can("notes:all") {
+		return nil, forbidden
+	}
+	if len(f.InitialNote) > 1<<20 {
+		return nil, bad("初始备忘内容过长")
 	}
 	s := server{serverForm: f.serverForm, ID: security.ID(), Status: "ssh-only"}
 	var box []byte
@@ -178,13 +199,29 @@ func (a *App) addServer(_ http.ResponseWriter, r *http.Request, p principal) (an
 	}
 	out["server"] = s
 	err := store.Update(a.db, func(tx *sql.Tx) error {
-		if _, err := tx.Exec(`INSERT INTO servers(id,name,ip,mode,port,username,fingerprint,credentials,region,provider,expire_date,lat,lng,agent_digest) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, s.ID, s.Name, s.IP, s.Mode, s.Port, s.Username, s.Fingerprint, box, s.Region, s.Provider, s.ExpireDate, s.Lat, s.Lng, digest); err != nil {
+		if _, err := tx.Exec(`INSERT INTO servers(id,name,ip,mode,port,username,fingerprint,credentials,region,provider,expire_date,lat,lng,agent_digest,
+ tag,os_label,cpu_cores,cpu_model,mem_total,disk_total) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, s.ID, s.Name, s.IP, s.Mode, s.Port, s.Username, s.Fingerprint, box, s.Region, s.Provider, s.ExpireDate, s.Lat, s.Lng, digest,
+			s.Tag, s.OSLabel, s.CPUCores, s.CPUModel, s.MemTotal, s.DiskTotal); err != nil {
 			return err
 		}
-		return a.record(tx, r, p, "server.add", s.ID, s.ID)
+		if err := a.record(tx, r, p, "server.add", s.ID, s.ID); err != nil || f.InitialNote == "" {
+			return err
+		}
+		cursor, err := nextCursor(tx)
+		if err != nil {
+			return err
+		}
+		n := note{ServerID: s.ID, Title: "接入初始运维备忘", Content: f.InitialNote, Category: "配置", Pinned: true, UpdatedAt: stamp()}
+		if err := a.insertNote(tx, &n, cursor); err != nil {
+			return err
+		}
+		return a.record(tx, r, p, "note.create", n.ID, s.ID)
 	})
 	if err == nil {
 		a.hub.notify("servers", s.ID)
+		if f.InitialNote != "" {
+			a.hub.notify("notes", s.ID)
+		}
 	}
 	return out, err
 }

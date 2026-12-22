@@ -5,7 +5,7 @@ import { ErrorText, Loading } from '../../components/Common'
 import { searchText } from '../../components/format'
 import { Icon } from '../../components/md'
 import { useProfile, useServers } from '../../stores/app'
-import { hasSsh, openTab } from '../../stores/terminal'
+import { hasSsh, openTab, useTerminal } from '../../stores/terminal'
 import { identity, states, useDocker } from '../docker/data'
 import './mobile-connections.css'
 
@@ -28,6 +28,9 @@ function matching(hosts: Server[], text: string) {
 
 export function MobileConnections({ close }: { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const hostList = useRef<HTMLDivElement>(null)
+  const containerList = useRef<HTMLDivElement>(null)
+  const recentIds = useTerminal((state) => state.recentSsh)
   const [leaving, leave] = useState(false)
   const [query, search] = useState('')
   const [error, report] = useState('')
@@ -37,6 +40,7 @@ export function MobileConnections({ close }: { close: () => void }) {
   const ssh = can(user, 'bash:exec')
   const exec = can(user, 'docker:all')
   const hosts = ssh ? matching(servers.filter(hasSsh), query) : []
+  const recent = recentIds.flatMap((id) => hosts.filter((host) => host.id === id))
   const { records, loading, reload } = useDocker(
     servers.filter((host) => host.mode === 'agent'),
     !!exec,
@@ -52,9 +56,17 @@ export function MobileConnections({ close }: { close: () => void }) {
     .sort((a, b) => Number(b.item.status === 'running') - Number(a.item.status === 'running'))
   useLayoutEffect(() => {
     const node = dialog.current!
-    node.showModal()
+    // Let Material render the back button before showModal chooses its first focus target.
+    const back = node.querySelector('md-icon-button')!
+    void back.updateComplete.then(() => {
+      if (dialog.current === node && !node.open) node.showModal()
+    })
     return () => node.close()
   }, [])
+  function jumpTo(section: HTMLDivElement | null) {
+    section?.focus({ preventScroll: true })
+    section?.scrollIntoView({ block: 'start' })
+  }
   function dismiss() {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) close()
     else leave(true)
@@ -134,9 +146,60 @@ export function MobileConnections({ close }: { close: () => void }) {
             </button>
           </form>
           <ErrorText text={error} />
+          {(exec || (ssh && !query.trim())) && (
+            <div className="m-newconn-group">
+              {ssh && !query.trim() && (
+                <button className="m-newconn-item" onClick={() => jumpTo(hostList.current)}>
+                  <span className="m-term-os-badge local"><Icon name="terminal" /></span>
+                  <span>
+                    <span className="m-newconn-item-title">SSH 终端</span>
+                    <span className="m-newconn-item-sub">选择已配置的服务器</span>
+                  </span>
+                </button>
+              )}
+              {exec && !query.trim() && (
+                <button className="m-newconn-item" onClick={() => jumpTo(containerList.current)}>
+                  <span className="m-term-os-badge"><Icon name="deployed_code" /></span>
+                  <span>
+                    <span className="m-newconn-item-title">Docker 容器</span>
+                    <span className="m-newconn-item-sub">进入运行中的容器</span>
+                  </span>
+                </button>
+              )}
+              {exec && (
+                <label className="m-newconn-item m-newconn-shell">
+                  <span className="m-term-os-badge local"><Icon name="tune" /></span>
+                  <span className="grow">
+                    <span className="m-newconn-item-title">容器 Shell</span>
+                    <span className="m-newconn-item-sub">用于新连接</span>
+                  </span>
+                  <select aria-label="容器 Shell" value={shell} onChange={(event) => setShell(event.target.value)}>
+                    <option>/bin/sh</option>
+                    <option>/bin/bash</option>
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
+          {!!recent.length && !query.trim() && (
+            <>
+              <div className="m-newconn-sec">最近连接</div>
+              <div className="m-newconn-group">
+                {recent.map((host) => (
+                  <button key={host.id} className="m-newconn-item" onClick={() => connect(host)}>
+                    <span className="m-term-os-badge ssh"><Icon name="dns" /></span>
+                    <span className="grow">
+                      <span className="m-newconn-item-title">{host.name}</span>
+                      <span className="m-newconn-item-sub">ssh {host.username}@{host.ip} -p {host.port}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
           {ssh && (
             <>
-              <div className="m-newconn-sec">已配置服务器 ({hosts.length})</div>
+              <div className="m-newconn-sec" ref={hostList} tabIndex={-1}>已配置服务器 ({hosts.length})</div>
               <div className="m-newconn-group">
                 {hosts.map((host) => (
                   <button key={host.id} className="m-newconn-item" onClick={() => connect(host)}>
@@ -157,7 +220,7 @@ export function MobileConnections({ close }: { close: () => void }) {
           )}
           {exec && (
             <>
-              <div className="m-newconn-sec">Docker 容器 Bash ({containers.length})</div>
+              <div className="m-newconn-sec" ref={containerList} tabIndex={-1}>Docker 容器 Bash ({containers.length})</div>
               <div className="m-newconn-group">
                 {containers.map(({ item, host }) => {
                   const running = item.status === 'running' && !item.restarting
@@ -195,17 +258,6 @@ export function MobileConnections({ close }: { close: () => void }) {
                       retry={reload}
                     />
                   ),
-              )}
-              {!!containers.length && (
-                <div className="m-newconn-shell">
-                  <label>
-                    容器 Shell
-                    <select value={shell} onChange={(event) => setShell(event.target.value)}>
-                      <option>/bin/sh</option>
-                      <option>/bin/bash</option>
-                    </select>
-                  </label>
-                </div>
               )}
             </>
           )}

@@ -66,7 +66,7 @@ func (a *App) members(_ http.ResponseWriter, _ *http.Request, p principal) (any,
 	}
 	items := []user{}
 	for _, id := range ids {
-		u, e := getUser(a.db, id)
+		u, e := getGrantedUser(a.db, id)
 		if e != nil {
 			return nil, e
 		}
@@ -82,7 +82,45 @@ func (a *App) members(_ http.ResponseWriter, _ *http.Request, p principal) (any,
 			items = append(items, u)
 		}
 	}
-	return M{"items": items, "totalHosts": p.HostCount}, nil
+	sharing, err := teamSharing(a.db)
+	return M{"items": items, "totalHosts": p.HostCount, "sharing": sharing}, err
+}
+
+func teamSharing(q store.Queryer) (bool, error) {
+	value, err := store.Meta(q, "team_sharing")
+	return value == "1", err
+}
+
+func (a *App) setTeamSharing(_ http.ResponseWriter, r *http.Request, p principal) (any, error) {
+	if p.Role != "Owner" || !p.interactive() {
+		return nil, forbidden
+	}
+	var f struct {
+		Sharing *bool `json:"sharing"`
+	}
+	if err := decode(r, &f); err != nil {
+		return nil, err
+	}
+	if f.Sharing == nil {
+		return nil, bad("请指定共享状态")
+	}
+	value, action := "0", "team.sharing.pause"
+	if *f.Sharing {
+		value, action = "1", "team.sharing.resume"
+	}
+	err := store.Update(a.db, func(tx *sql.Tx) error {
+		if e := store.SetMeta(tx, "team_sharing", value); e != nil {
+			return e
+		}
+		return a.record(tx, r, p, action, "team", "")
+	})
+	if err == nil {
+		if !*f.Sharing {
+			a.hub.pauseSharing()
+		}
+		a.hub.notify("access", "")
+	}
+	return M{"sharing": *f.Sharing}, err
 }
 
 type memberChange struct {
@@ -246,7 +284,7 @@ func (a *App) addMember(_ http.ResponseWriter, r *http.Request, p principal) (an
 		if err = a.record(tx, r, p, "member.create", u.ID, ""); err != nil {
 			return err
 		}
-		u, err = getUser(tx, u.ID)
+		u, err = getGrantedUser(tx, u.ID)
 		return err
 	})
 	return u, err
@@ -265,7 +303,7 @@ func (a *App) editMember(_ http.ResponseWriter, r *http.Request, p principal) (a
 	var u user
 	err := store.Update(a.db, func(tx *sql.Tx) error {
 		var e error
-		u, e = getUser(tx, param(r, "id"))
+		u, e = getGrantedUser(tx, param(r, "id"))
 		if e != nil {
 			return e
 		}
@@ -299,7 +337,7 @@ func (a *App) editMember(_ http.ResponseWriter, r *http.Request, p principal) (a
 		if e = a.record(tx, r, p, "member.update."+u.Status, u.ID, ""); e != nil {
 			return e
 		}
-		u, e = getUser(tx, u.ID)
+		u, e = getGrantedUser(tx, u.ID)
 		return e
 	})
 	if err == nil {
@@ -312,7 +350,7 @@ func (a *App) removeMember(_ http.ResponseWriter, r *http.Request, p principal) 
 		return nil, forbidden
 	}
 	err := store.Update(a.db, func(tx *sql.Tx) error {
-		u, err := getUser(tx, param(r, "id"))
+		u, err := getGrantedUser(tx, param(r, "id"))
 		if err != nil {
 			return err
 		}

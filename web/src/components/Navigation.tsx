@@ -222,6 +222,7 @@ function TerminalBar() {
   )
 }
 interface HeaderProps {
+  addServer: () => void
   pageQuery: string
   onPageQuery: (text: string) => void
   mobile: boolean
@@ -235,6 +236,7 @@ interface HeaderProps {
   refreshing: boolean
 }
 export function TopBar({
+  addServer,
   pageQuery,
   onPageQuery,
   mobile,
@@ -322,6 +324,7 @@ export function TopBar({
   if (mobile)
     return (
       <MobileHeader
+        addServer={addServer}
         filter={filter}
         filtering={filtering}
         servers={servers}
@@ -370,6 +373,7 @@ type MobileHeaderProps = Omit<HeaderProps, 'mobile' | 'search' | 'onPageQuery' |
 }
 
 function MobileHeader({
+  addServer,
   filter,
   filtering,
   servers,
@@ -499,7 +503,7 @@ function MobileHeader({
                 {pending ? 'sync' : status === 'lost' ? 'cloud_off' : 'cloud_done'}
               </md-icon>
             </md-icon-button>
-            <AccountTrigger mobile />
+            <AccountTrigger mobile addServer={addServer} refresh={refresh} />
           </div>
         </div>
         <div className="m-bash-split-slot" inert={!terminal}>

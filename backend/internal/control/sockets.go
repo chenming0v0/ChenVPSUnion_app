@@ -44,6 +44,16 @@ func (a *App) ticket(_ http.ResponseWriter, _ *http.Request, p principal) (any, 
 	return M{"ticket": raw}, nil
 }
 func (a *App) socketIdentity(r *http.Request) (principal, error) {
+	a.hub.mu.RLock()
+	paused := a.hub.sharingPaused
+	a.hub.mu.RUnlock()
+	p, err := a.consumeTicket(r)
+	if p.Role != "Owner" {
+		p.sharingPaused = paused
+	}
+	return p, err
+}
+func (a *App) consumeTicket(r *http.Request) (principal, error) {
 	raw := r.URL.Query().Get("ticket")
 	if raw == "" {
 		return a.authenticate(r)
@@ -147,6 +157,9 @@ func (a *App) watchAccess(ctx context.Context, cancel context.CancelFunc, p prin
 	for {
 		select {
 		case <-ctx.Done():
+			return
+		case <-p.sharingPaused:
+			cancel()
 			return
 		case <-ticker.C:
 			fresh, e := a.revalidate(p)

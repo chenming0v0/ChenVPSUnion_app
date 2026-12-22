@@ -17,7 +17,7 @@ const appTTL = 30 * 24 * time.Hour
 const accessTTL = 30 * time.Minute
 
 type sessionResponse struct {
-	User      user            `json:"user"`
+	User      sessionUser     `json:"user"`
 	SiteTitle string          `json:"siteTitle"`
 	Settings  json.RawMessage `json:"settings"`
 	Access    string          `json:"accessToken,omitempty"`
@@ -25,18 +25,22 @@ type sessionResponse struct {
 	cookie    string
 }
 
-func sessionInfo(q store.Queryer, u user) (sessionResponse, error) {
+func (a *App) sessionInfo(q store.Queryer, u user) (sessionResponse, error) {
+	profile, err := a.privateProfile(q, u.ID)
+	if err != nil {
+		return sessionResponse{}, err
+	}
 	title, err := store.Meta(q, "site_title")
-	return sessionResponse{User: u, SiteTitle: title, Settings: u.Settings}, err
+	return sessionResponse{User: sessionUser{u, profile}, SiteTitle: title, Settings: u.Settings}, err
 }
 func (a *App) me(_ http.ResponseWriter, _ *http.Request, p principal) (any, error) {
 	if !p.interactive() {
 		return nil, forbidden
 	}
-	return sessionInfo(a.db, p.user)
+	return a.sessionInfo(a.db, p.user)
 }
 func (a *App) newSession(tx *sql.Tx, r *http.Request, u user, android bool) (sessionResponse, error) {
-	out, err := sessionInfo(tx, u)
+	out, err := a.sessionInfo(tx, u)
 	if err != nil {
 		return out, err
 	}
@@ -125,6 +129,14 @@ func (a *App) login(w http.ResponseWriter, r *http.Request, _ principal) (any, e
 		if e != nil || u.Status != "active" {
 			return unauthorized
 		}
+		// The login identifier or hash may have changed during password verification.
+		var current bool
+		if e = tx.QueryRow(`SELECT email=? AND password=? FROM users WHERE id=?`, f.Email, hash, id).Scan(&current); e != nil {
+			return e
+		}
+		if !current {
+			return failure{401, "邮箱或密码错误", "credentials"}
+		}
 		if u.TwoFactor {
 			if f.Code == "" {
 				return failure{401, "请输入动态验证码或备用码", "totp_required"}
@@ -163,7 +175,7 @@ func (a *App) refresh(_ http.ResponseWriter, r *http.Request, _ principal) (any,
 		if err != nil || u.Status != "active" {
 			return unauthorized
 		}
-		out, err = sessionInfo(tx, u)
+		out, err = a.sessionInfo(tx, u)
 		if err != nil {
 			return err
 		}

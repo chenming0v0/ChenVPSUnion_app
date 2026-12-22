@@ -10,6 +10,11 @@ export interface User {
   includeFutureHosts: boolean
   permissions: string[]
   twoFactorEnabled: boolean
+  avatar?: string
+  phone?: string
+  backupEmail?: string
+  timezone?: string
+  language?: string
   hostCount: number
   automations?: { id: string; name: string; task: string; issued: boolean }[]
 }
@@ -85,6 +90,12 @@ export interface Server extends Host {
   region: string
   provider: string
   expireDate: string
+  tag?: string
+  osLabel?: string
+  cpuCores?: number
+  cpuModel?: string
+  memTotal?: string
+  diskTotal?: string
   lat?: number
   lng?: number
   status: 'pending' | 'connecting' | 'online' | 'offline' | 'ssh-only'

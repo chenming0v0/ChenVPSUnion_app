@@ -102,7 +102,7 @@ function Shell() {
       case 'tokens':
         return <Tokens desktopQuery={pageQuery} clearSearch={()=>setPageQuery('')} />
       case 'logs':
-        return <Audit desktopQuery={pageQuery} />
+        return <Audit desktopQuery={pageQuery} onPageQuery={setPageQuery} />
       case 'settings':
         return <Settings addServer={add} />
       case 'docker':
@@ -129,6 +129,7 @@ function Shell() {
       {!mobile && <Sidebar add={add} />}
       <div className="workspace">
         <TopBar
+          addServer={add}
           mobile={mobile}
           pageQuery={pageQuery}
           onPageQuery={setPageQuery}
@@ -204,7 +205,7 @@ function Shell() {
       )}
       {mobile && <MobileNav />}
       {adding && <ServerForm onClose={() => showAdd(false)} />}
-      {search !== null && <Search initial={search} onClose={() => setSearch(null)} />}
+      {search !== null && <Search addServer={add} initial={search} onClose={() => setSearch(null)} />}
     </div>
   )
 }

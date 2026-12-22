@@ -142,6 +142,7 @@ func (a *App) Handler() http.Handler {
 		auth := func(fn endpoint) http.HandlerFunc { return a.handle(fn, false) }
 		r.Post("/auth/logout", auth(a.logout))
 		r.Get("/me", auth(a.me))
+		r.Patch("/me", auth(a.updateProfile))
 		r.Get("/navigation", auth(a.navigation))
 		r.Get("/sessions", auth(a.sessions))
 		r.Delete("/sessions/{id}", auth(a.dropSession))
@@ -152,6 +153,7 @@ func (a *App) Handler() http.Handler {
 		r.Get("/groups", auth(a.groups))
 		r.Post("/groups", auth(a.addGroup))
 		r.Get("/members", auth(a.members))
+		r.Patch("/team/sharing", auth(a.setTeamSharing))
 		r.Post("/members", auth(a.addMember))
 		r.Patch("/members/{id}", auth(a.editMember))
 		r.Delete("/members/{id}", auth(a.removeMember))
