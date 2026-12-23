@@ -245,7 +245,7 @@ test.describe('手机主机写入', () => {
     await expect(form.locator('[name="username"]')).toBeVisible()
     ok('接入主机', '纯 SSH', '恢复 SSH 连接配置')
     await button(page, '安装探针').click()
-    const save = form.locator('.m-create-save-pill')
+    const save = form.getByRole('button', { name: '保存主机' })
     await expect(save).toBeVisible()
     const username = form.locator('[name="username"]')
     await expect(username).toBeVisible()
@@ -351,7 +351,13 @@ test('安全性 · 验证器配置入口、联系资料及服务边界', async (
     await expect(setup).toBeHidden()
     ok('安全性与登录', label, '未绑定时进入两步验证设置，取消；未启用或生成安全码')
   }
-  for (const [label, title] of [['扫描登录', '扫描登录'], ['通行密钥和安全密钥', '通行密钥和安全密钥'], ['尽可能跳过密码输入步骤', '无密码登录'], ['硬件安全密钥', 'SSH 硬件密钥'], ['指纹 / 面容解锁', '生物识别解锁'], ['备用验证码', '备用验证码']]) {
+  await panel.getByText('扫描登录', { exact: true }).click()
+  const scanDialog = dialog(page, '扫描登录')
+  await expect(scanDialog.locator('.m-scan-viewfinder')).toBeVisible()
+  await scanDialog.locator('[aria-label="关闭"]').click()
+  await expect(scanDialog).toBeHidden()
+  ok('安全性与登录', '扫描登录', '打开全屏扫码登录界面并可正常返回关闭')
+  for (const [label, title] of [['通行密钥和安全密钥', '通行密钥和安全密钥'], ['尽可能跳过密码输入步骤', '无密码登录'], ['硬件安全密钥', 'SSH 硬件密钥'], ['指纹 / 面容解锁', '生物识别解锁'], ['备用验证码', '备用验证码']]) {
     await panel.getByText(label, { exact: true }).click()
     const info = dialog(page, title)
     await expect(info).toContainText(label === '备用验证码' ? '无法再次查看' : '不支持')
@@ -479,10 +485,10 @@ test('团队群组 · 配额、权限矩阵及运维协同导航', async ({ sign
 test('手机接入 · 表单返回、取消与空提交', async ({ signed: page }) => {
   await page.setViewportSize(mobile)
   const count = (await api<Server[]>(page.request, '/servers')).length
-  for (const label of ['返回', '取消']) {
+  for (const label of ['关闭', '取消']) {
     await button(page, '接入主机').click()
     const form = dialog(page, '接入主机')
-    await form.locator('.m-create-save-pill').click()
+    await form.getByRole('button', { name: '保存主机' }).click()
     await expect(form.locator('[name="name"]')).toBeFocused()
     await form.getByRole('button', { name: label, exact: true }).click()
     await expect(form).toHaveCount(0)

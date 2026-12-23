@@ -17,7 +17,7 @@ test('成员只读详情 · 真实授权、滚动、无写入、关闭与所有�
   const sheet = dialog(page, '成员权限详情（只读）')
   await open.click()
   await expect(sheet.getByRole('heading', { name: '成员详情' })).toBeVisible()
-  await expect.poll(() => sheet.boundingBox()).toEqual({ x: 960, y: 0, width: 480, height: 960 })
+  await expect.poll(() => sheet.boundingBox()).toEqual({ x: 920, y: 0, width: 520, height: 960 })
   await expect(sheet.locator('input,select,textarea,[contenteditable],md-checkbox')).toHaveCount(0)
   await expect(sheet).toContainText(member.email)
   await expect(sheet).toContainText(seed.group.name)
