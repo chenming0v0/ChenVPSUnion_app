@@ -60,41 +60,8 @@
   color: var(--muted);
 }
 @media (max-width: 1023px) {
-  .panel.drawer.server-onboard { background: var(--md-sys-color-background); }
-  .panel.drawer.server-onboard .panel-head {
-    min-height: calc(54px + env(safe-area-inset-top));
-    padding: env(safe-area-inset-top) 12px 0 4px;
-    align-items: center;
-    gap: 6px;
-  }
   .server-onboard .panel-head .grow { min-width: 0; }
-  .panel.drawer.server-onboard .d-create-head-title { font-size: 16px; }
-  .server-onboard .d-create-head-sub {
-    font-size: 11px;
-    margin: 0;
-    color: var(--md-sys-color-outline);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .server-onboard .m-create-save-pill {
-    height: 32px;
-    padding: 0 14px;
-    border: 0;
-    border-radius: 999px;
-    color: var(--md-sys-color-on-primary);
-    background: var(--primary);
-    font-size: 12.5px;
-    font-weight: 600;
-    flex-shrink: 0;
-  }
-  .panel.drawer.server-onboard .panel-body { padding: 12px 14px 20px; gap: 12px; }
   .server-onboard .cf-section { padding: 14px; border-radius: 18px; gap: 12px; }
   .server-onboard .cf-grid-2 { gap: 10px; }
   .server-onboard .cf-agent-grid { grid-template-columns: 1fr; }
-  .panel.drawer.server-onboard footer {
-    padding: 10px 14px max(16px, env(safe-area-inset-bottom));
-    background: var(--md-sys-color-surface-container-low);
-  }
-  .server-onboard footer .submit { flex: 1; }
 }

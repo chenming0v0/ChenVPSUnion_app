@@ -154,6 +154,7 @@ export function Servers({
   if (mobile)
     return (
       <MobileServers
+        addServer={addServer}
         query={query.trim()}
         clearQuery={clearQuery}
         filtering={filtering}

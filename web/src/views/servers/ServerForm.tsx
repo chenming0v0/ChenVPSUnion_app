@@ -1,6 +1,6 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { send } from '../../api/client'
-import { useAction, useMobile } from '../../api/hooks'
+import { useAction } from '../../api/hooks'
 import type { Server } from '../../api/types'
 import { ServerExtras } from './ServerExtras'
 import './server-form.css'
@@ -78,8 +78,6 @@ export function Installation({
 }
 
 export function ServerForm({ onClose }: { onClose: () => void }) {
-  const mobile = useMobile()
-  const formId = useId()
   const [mode, setMode] = useState<'ssh' | 'agent'>('ssh')
   const [withSsh, toggle] = useState(false)
   const [keyAuth, setKeyAuth] = useState(true)
@@ -108,18 +106,13 @@ export function ServerForm({ onClose }: { onClose: () => void }) {
     <Panel
       title="接入主机"
       className="server-onboard"
-      icon={mobile ? undefined : 'dns'}
-      back={mobile}
-      headerAction={mobile && (
-        <button type="submit" form={formId} className="m-create-save-pill" disabled={action.busy}>保存主机</button>
-      )}
+      icon="dns"
       heading="接入新主机节点"
       subtitle="先填写 SSH 连接信息并选择是否安装探针；硬件规格与地区均为选填，不写入虚构默认值"
       onClose={onClose}
       busy={action.busy}
     >
       <form
-        id={formId}
         autoComplete="off"
         className="panel-form"
         onSubmit={(event) => {
@@ -243,7 +236,7 @@ export function ServerForm({ onClose }: { onClose: () => void }) {
         <footer className="stack">
           <ErrorText text={action.error} />
           <div className="actions">
-            <Button variant="outline" disabled={action.busy} onClick={onClose}>
+            <Button variant="text" disabled={action.busy} onClick={onClose}>
               取消
             </Button>
             <Submit busy={action.busy}>

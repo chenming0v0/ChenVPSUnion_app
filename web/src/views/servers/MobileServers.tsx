@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { query as encodeQuery } from '../../api/client'
 import { useRemote } from '../../api/hooks'
-import { can } from '../../api/permissions'
+import { can, canAddServer } from '../../api/permissions'
 import { ErrorText, Loading } from '../../components/Common'
-import type { SearchResults, Server } from '../../api/types'
+import type { Container, Note, SearchResults, Server } from '../../api/types'
 import { percent, time, toggle } from '../../components/format'
+import { MODULE_BY_ID, parseQuery } from '../../components/search-engine'
+import { searchCluster } from '../../components/search-helpers'
 import { Button, Icon, Ripple } from '../../components/md'
 import { loadServers, navigate, useProfile, useRevision, useServers } from '../../stores/app'
 import { openTab } from '../../stores/terminal'
+import { useDocker } from '../docker/data'
 import { live, serverStatus, Status, Telemetry } from './Telemetry'
 import { counts } from './regions'
 import './mobile-servers.css'
@@ -29,7 +32,15 @@ function unavailable(host: Server) {
   return host.sampledAt ? `${label} · 采集于 ${time(host.sampledAt, true)}` : label
 }
 
-function MobileHost({ host, detailed, onToggle }: { host: Server; detailed: boolean; onToggle?: () => void }) {
+function MobileHost({
+  host,
+  detailed,
+  onToggle,
+}: {
+  host: Server
+  detailed: boolean
+  onToggle?: () => void
+}) {
   const { user } = useProfile()
   const inspect = () => navigate('servers', { serverId: host.id })
   if (host.mode === 'ssh') {
@@ -85,10 +96,15 @@ function MobileHost({ host, detailed, onToggle }: { host: Server; detailed: bool
         <div className="os-tile"><Icon name="dns" /><span className="os-dot" style={{ background: dot }} /></div>
         <div className="server-head-main">
           <div className="server-title-row">
-            <button className="server-name-text mobile-open" aria-label={`查看主机 ${host.name}`} onClick={inspect}>{host.name}</button>
+            <button className="server-name-text mobile-open" aria-label={`查看主机 ${host.name}`} onClick={inspect}>
+              {host.name}
+            </button>
             <div className="mobile-state"><Status server={host} />{expand}</div>
           </div>
-          <div className="server-sub-text mono">{host.ip}{metrics && ` · ${days}天 ${hours}小时`}</div>
+          <div className="server-sub-text mono">
+            {host.ip}
+            {metrics && ` · ${days}天 ${hours}小时`}
+          </div>
         </div>
       </div>
       <Telemetry server={host} />
@@ -107,6 +123,7 @@ function MobileHost({ host, detailed, onToggle }: { host: Server; detailed: bool
 
 type Filter = Server['status'] | ''
 interface ListProps {
+  addServer: () => void
   filtering: boolean
   closeFilter: () => void
   query: string
@@ -115,9 +132,10 @@ interface ListProps {
   selectStatus: (value: Filter) => void
 }
 
-export function MobileServers({ filtering, closeFilter, query, clearQuery, status, selectStatus }: ListProps) {
+export function MobileServers({ addServer, filtering, closeFilter, query, clearQuery, status, selectStatus }: ListProps) {
   const all = useServers()
   const { user } = useProfile()
+  const revision = useRevision()
   const [compact, setCompact] = useState(() => localStorage.getItem('hostDensity') !== 'full')
   const { total, online } = counts(all)
   const [term, setTerm] = useState('')
@@ -125,13 +143,53 @@ export function MobileServers({ filtering, closeFilter, query, clearQuery, statu
     const timer = setTimeout(() => setTerm(query), 220)
     return () => clearTimeout(timer)
   }, [query])
+  const parsed = useMemo(() => parseQuery(query), [query])
   const ready = !!query && query === term
-  const results = useRemote<SearchResults>(ready ? `/search?${encodeQuery({ q: term })}` : null, useRevision())
+  const remoteText = parsed.text
+  const results = useRemote<SearchResults>(
+    ready && remoteText ? `/search?${encodeQuery({ q: remoteText })}` : null,
+    revision,
+  )
+  const localNotes = useRemote<Note[]>(
+    can(user, 'notes:read') ? '/notes' : null,
+    revision,
+  )
+  const onlineAgents = useMemo(
+    () => all.filter((host) => host.mode === 'agent' && host.status === 'online'),
+    [all],
+  )
+  const docker = useDocker(onlineAgents, can(user, 'docker:read'))
   const waiting = !!query && (!ready || results.loading)
-  const matches = new Set(results.data?.servers.map(item => item.id))
-  const hosts = all.filter(host => (!status || host.status === status) && (!query || matches.has(host.id)))
-  const containers = results.data?.containers ?? []
-  const notes = results.data?.notes ?? []
+  const cluster = useMemo(() => {
+    if (!query) return null
+    const serverMap = new Map<string, Server>()
+    for (const host of all) serverMap.set(host.id, host)
+    for (const host of results.data?.servers ?? []) {
+      if (!serverMap.has(host.id)) serverMap.set(host.id, host)
+    }
+    const containerMap = new Map<string, Container>()
+    for (const record of docker.records) {
+      for (const item of record.data?.containers ?? []) {
+        containerMap.set(`${item.serverId}:${item.id}`, item)
+      }
+    }
+    for (const item of results.data?.containers ?? []) {
+      containerMap.set(`${item.serverId}:${item.id}`, item)
+    }
+    const noteMap = new Map<string, Note>()
+    for (const item of localNotes.data ?? []) noteMap.set(item.id, item)
+    for (const item of results.data?.notes ?? []) noteMap.set(item.id, item)
+    return searchCluster(query, {
+      servers: [...serverMap.values()],
+      containers: [...containerMap.values()],
+      notes: [...noteMap.values()],
+    })
+  }, [query, all, results.data, docker.records, localNotes.data])
+  const hosts = (cluster ? cluster.servers : all).filter(
+    (host) => !status || host.status === status,
+  )
+  const containers = cluster?.containers ?? []
+  const notes = cluster?.notes ?? []
   const cross = !!(containers.length || notes.length)
   const summary = query ? `找到 ${hosts.length} 台，共 ${all.length} 台` : `共 ${all.length} 台 · 在线 ${online}/${total}`
   const [expanded, expand] = useState<string[]>([])
@@ -152,6 +210,19 @@ export function MobileServers({ filtering, closeFilter, query, clearQuery, statu
             <button className="m-menu-close" aria-label="关闭菜单" onClick={closeFilter}><Icon name="close" /></button>
           </header>
           <div className="m-menu-body">
+            {canAddServer(user) && (
+              <md-filled-button
+                type="button"
+                className="m-drawer-cta"
+                onClick={() => {
+                  closeFilter()
+                  addServer()
+                }}
+              >
+                <Icon slot="icon" name="add" />
+                接入主机
+              </md-filled-button>
+            )}
             <div className="m-menu-summary">{`${user.name} · ${summary}`}</div>
             <h3>主机状态</h3>
             <div className="dk-filter-row" role="group" aria-label="状态筛选">
@@ -185,8 +256,23 @@ export function MobileServers({ filtering, closeFilter, query, clearQuery, statu
           </div>
         </section>
       </dialog>
-      {waiting && <Loading label="正在搜索" />}
+      {waiting && !hosts.length && !cross && <Loading label="正在搜索" />}
       <ErrorText text={results.error} retry={results.reload} />
+      {parsed.hasPrefix && parsed.modules.length > 0 && (
+        <div className="m-prefix-bar">
+          <span className="m-prefix-label">已筛选模块</span>
+          {parsed.modules.map((mid) => {
+            const mod = MODULE_BY_ID.get(mid)
+            return mod ? (
+              <span key={mid} className="m-prefix-tag">
+                <Icon name={mod.icon} />
+                <span>{mod.label}</span>
+              </span>
+            ) : null
+          })}
+          <button type="button" className="m-inline-clear-btn" onClick={clearQuery}>清空</button>
+        </div>
+      )}
       {cross && (
         <section className="m-cross-panel">
           <div className="m-cross-head">
@@ -194,13 +280,13 @@ export function MobileServers({ filtering, closeFilter, query, clearQuery, statu
             <button className="m-inline-clear-btn" onClick={clearQuery}>清空</button>
           </div>
           {!!containers.length && <div className="m-cross-group-title">Docker 容器 ({containers.length})</div>}
-          {containers.map(item => (
-            <SearchMatch key={`${item.serverId}:${item.id}`} hostId={item.serverId} title={item.name} container
+          {containers.map(({ container: item, server }) => (
+            <SearchMatch key={`${item.serverId}:${item.id}`} hostId={item.serverId} hostName={server?.name} title={item.name} container
               open={() => navigate('docker', { serverId: item.serverId, containerId: item.id })} />
           ))}
           {!!notes.length && <div className="m-cross-group-title">主机备忘 ({notes.length})</div>}
-          {notes.map(item => (
-            <SearchMatch key={item.id} hostId={item.serverId} title={item.title}
+          {notes.map(({ note: item, server }) => (
+            <SearchMatch key={item.id} hostId={item.serverId} hostName={server?.name} title={item.title}
               open={() => navigate(can(user, 'server:read') ? 'servers' : 'notes', { serverId: item.serverId, noteId: item.id })} />
           ))}
         </section>
@@ -212,7 +298,7 @@ export function MobileServers({ filtering, closeFilter, query, clearQuery, statu
           <div className="m-empty-sub">
             {!query ? '可切换状态筛选或清空条件以恢复列表。' : cross
               ? `关键词「${query}」未命中主机，已在上方列出匹配的容器与备忘。`
-              : `未找到与「${query}」匹配的主机、容器或备忘。`}
+              : `未找到与「${query}」匹配的主机、容器或备忘（支持拼音/简拼与 @ssh / @docker / @s-d）。`}
           </div>
           <div className="m-empty-actions">
             {query && <Button onClick={clearQuery}>清空搜索</Button>}
@@ -230,18 +316,20 @@ export function MobileServers({ filtering, closeFilter, query, clearQuery, statu
 
 interface MatchProps {
   hostId: string
+  hostName?: string
   title: string
   container?: boolean
   open: () => void
 }
-function SearchMatch({ hostId, title, container, open }: MatchProps) {
+function SearchMatch({ hostId, hostName, title, container, open }: MatchProps) {
   const host = useServers().find(item => item.id === hostId)
+  const resolvedName = hostName ?? host?.name ?? '未知'
   return (
     <button className="m-cross-item" onClick={open}>
       <Icon name={container ? 'deployed_code' : 'description'} />
       <div className="m-cross-main">
         <div className="m-cross-name">{title}</div>
-        <div className={`m-cross-sub${container ? ' mono' : ''}`}>所属主机：{host?.name ?? '未知'}</div>
+        <div className={`m-cross-sub${container ? ' mono' : ''}`}>所属主机：{resolvedName}</div>
       </div>
       <md-icon className="m-cross-arrow" aria-hidden="true">chevron_right</md-icon>
     </button>
