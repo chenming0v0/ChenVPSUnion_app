@@ -432,7 +432,7 @@ export function Tokens({ desktopQuery, clearSearch }: { desktopQuery: string; cl
     return (
       <button
         key={key}
-        className={`m3-mgmt-summary-chip ${tone}${status === key ? ' active' : ''}`}
+        className={`m3-mgmt-summary-tag ${tone}${status === key ? ' active' : ''}`}
         aria-pressed={status === key}
         onClick={() => setStatus(status === key ? '' : key)}
       >

@@ -210,7 +210,7 @@ export function Avatar({ name }: { name: string }) {
     </span>
   )
 }
-export function Chip({
+export function Tag({
   active,
   onClick,
   children,
@@ -222,7 +222,7 @@ export function Chip({
   disabled?: boolean
 }) {
   return (
-    <button type="button" className="chip" aria-pressed={active} onClick={onClick} {...rest}>
+    <button type="button" className="tag" aria-pressed={active} onClick={onClick} {...rest}>
       {children}
     </button>
   )

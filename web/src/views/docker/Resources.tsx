@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAction, useRemote } from '../../api/hooks'
 import { can } from '../../api/permissions'
 import type { DockerResource, Registry, Server } from '../../api/types'
-import { AsyncState, Chip, Confirm, Empty, ErrorText, Panel } from '../../components/Common'
+import { AsyncState, Tag, Confirm, Empty, ErrorText, Panel } from '../../components/Common'
 import { bytes, searchText } from '../../components/format'
 import { Button, Field, Icon, Select, Submit } from '../../components/md'
 import { notify, useProfile } from '../../stores/app'
@@ -118,9 +118,9 @@ export function Resources({ kind, hosts, items, search, grid, reload }: Props) {
       <div className="spread">
         <div className="pills">
           {['全部', '使用中', '闲置'].map((value) => (
-            <Chip key={value} active={value === filter} onClick={() => choose(value)}>
+            <Tag key={value} active={value === filter} onClick={() => choose(value)}>
               {value}
-            </Chip>
+            </Tag>
           ))}
         </div>
         {kind === 'images' && can(user, 'docker:pull') && (

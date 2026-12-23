@@ -3,7 +3,9 @@ import { message } from '../../api/client'
 import { can } from '../../api/permissions'
 import type { Container, Server } from '../../api/types'
 import { Confirm, Panel } from '../../components/Common'
-import { searchText, toggle } from '../../components/format'
+import { toggle } from '../../components/format'
+import { parseQuery } from '../../components/search-engine'
+import { scoreContainer } from '../../components/search-helpers'
 import { Icon } from '../../components/md'
 import { notify, useApp, useProfile } from '../../stores/app'
 import { identity, operations, runAction, type Operation } from './data'
@@ -53,19 +55,19 @@ function Ports({ values }: { values: string[] }) {
     return () => observer.disconnect()
   }, [values])
   if (!values.length) return <span className="dk-port-empty">无端口映射</span>
-  const chips = values.map((port, i) => (
-    <span key={i} className="dk-port-chip mono">
+  const tags = values.map((port, i) => (
+    <span key={i} className="dk-port-tag mono">
       {port}
     </span>
   ))
   return (
-    <div ref={row} className="dk-port-chips">
+    <div ref={row} className="dk-port-tags">
       <div className="dk-port-measure" aria-hidden>
-        {chips}
+        {tags}
       </div>
-      {chips.slice(0, visible)}
+      {tags.slice(0, visible)}
       <span
-        className="dk-port-chip is-more mono"
+        className="dk-port-tag is-more mono"
         style={visible >= values.length ? { position: 'absolute', visibility: 'hidden' } : undefined}
       >
         +{values.length - visible}
@@ -156,23 +158,17 @@ export function Containers({ items, hosts, search, status, grid, reload, detail,
   const [plan, setPlan] = useState<{ action: Operation; items: Container[] }>()
   const [failures, report] = useState<string[]>([])
   const byId = new Map(hosts.map((host) => [host.id, host]))
-  const visible = items.filter((item) => {
-    const host = byId.get(item.serverId)
-    return (
-      host &&
-      (!status || statusOf(item) === status) &&
-      searchText(
-        search,
-        item.name,
-        item.id,
-        item.image,
-        item.project,
-        host.name,
-        host.ip,
-        ...(item.ports ?? []),
-      )
-    )
-  })
+  const parsed = parseQuery(search)
+  const scored = items
+    .map((item) => {
+      const host = byId.get(item.serverId)
+      if (!host || (status && statusOf(item) !== status)) return null
+      const score = scoreContainer(item, host, parsed)
+      return score === null ? null : { item, score }
+    })
+    .filter((entry): entry is { item: Container; score: number } => entry !== null)
+  if (parsed.terms.length) scored.sort((a, b) => b.score - a.score)
+  const visible = scored.map((entry) => entry.item)
   const checked = visible.filter((item) => selected.includes(identity(item)))
   useEffect(() => {
     if (selected.length > checked.length) {
@@ -370,7 +366,7 @@ export function Containers({ items, hosts, search, status, grid, reload, detail,
                     </span>
                   </span>
                   <span className="dk-host-line">
-                    <span className={grid ? 'dk-host-chip' : ''}>
+                    <span className={grid ? 'dk-host-tag' : ''}>
                       {grid && <Icon name="dns" />}
                       {host.name}
                     </span>

@@ -54,8 +54,8 @@
   --md-filled-tonal-button-container-shape: 999px;
   --md-filled-button-container-shape: 999px;
   --md-outlined-button-container-shape: 999px;
-  --md-filter-chip-container-shape: 10px;
-  --md-assist-chip-container-shape: 10px;
+  --md-filter-tag-container-shape: 10px;
+  --md-assist-tag-container-shape: 10px;
 }
 *, *::before, *::after {
   box-sizing: border-box;

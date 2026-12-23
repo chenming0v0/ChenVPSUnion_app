@@ -399,13 +399,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-:where(.m-docker) .dk-host-chip {
+:where(.m-docker) .dk-host-tag {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   color: var(--md-sys-color-on-surface-variant);
 }
-:where(.m-docker) .dk-host-chip md-icon {
+:where(.m-docker) .dk-host-tag md-icon {
   font-size: 13px;
   width: 13px;
   height: 13px;
@@ -473,7 +473,7 @@
   color: var(--md-sys-color-primary);
   font-size: 11px;
 }
-:where(.m-docker) .dk-port-chips {
+:where(.m-docker) .dk-port-tags {
   display: flex;
   flex: 1;
   align-items: center;
@@ -482,7 +482,7 @@
   min-width: 0;
   overflow: hidden;
 }
-:where(.m-docker) .dk-port-chip {
+:where(.m-docker) .dk-port-tag {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
@@ -495,10 +495,10 @@
   font-size: 11px;
   white-space: nowrap;
 }
-:where(.m-docker) .dk-port-chip[hidden] {
+:where(.m-docker) .dk-port-tag[hidden] {
   display: none;
 }
-:where(.m-docker) .dk-port-chip.is-more {
+:where(.m-docker) .dk-port-tag.is-more {
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.12);
   color: var(--md-sys-color-on-surface-variant);
@@ -934,7 +934,7 @@
 :where(.m-docker) .m-dk-resource summary { color: inherit; }
 :where(.m-docker) .dk-scope-btn, :where(.m-docker) .dk-filter-pill, :where(.m-docker) .dk-more-btn, :where(.m-docker) .dk-menu-item, :where(.m-docker) .dk-batch-btn, :where(.m-docker) .dk-batch-clear { font-family: Arial; line-height: normal; }
 :where(.m-docker) .dk-title-clickable { text-align: left; }
-:where(.m-docker) .dk-port-chips { position: relative; }
+:where(.m-docker) .dk-port-tags { position: relative; }
 :where(.m-docker) .dk-port-measure { display: flex; gap: inherit; left: 0; position: absolute; visibility: hidden; pointer-events: none; }
 :where(.m-docker) .dk-action-menu { max-height: calc(100dvh - 180px); overflow-y: auto; }
 :where(.m-docker) .dk-action-menu.above { top: auto; bottom: calc(100% - 8px); }

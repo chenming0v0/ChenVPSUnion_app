@@ -1,7 +1,7 @@
 .d-create-head-ico {
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
   background: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
   display: inline-flex;
@@ -9,23 +9,31 @@
   justify-content: center;
   flex-shrink: 0;
 }
+.d-create-head-ico md-icon {
+  font-size: 20px;
+}
 .d-create-head-title {
-  font-size: 18px;
-  font-weight: 500;
+  margin: 0;
+  font-size: 17.5px;
+  font-weight: 600;
   color: var(--md-sys-color-on-surface);
   line-height: 1.3;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
 }
 .d-create-head-sub {
-  font-size: 12.5px;
+  font-size: 12px;
+  line-height: 1.45;
   color: var(--md-sys-color-on-surface-variant);
-  margin-top: 3px;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
 }
 
-/* 通用分节收集表单组件（桌面左侧抽屉与手机全屏页复用） */
+/* 通用分节收集表单组件（桌面右侧抽屉与手机全屏抽屉复用） */
 .cf-section {
   background: var(--md-sys-color-surface-container);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 16px;
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -143,10 +151,17 @@
   color: var(--md-sys-color-on-surface-variant);
 }
 
-.panel.drawer .panel-head:has(.d-create-head-ico) { align-items:flex-start; }
-.panel.drawer .d-create-head-title { font-size:18px; }
+.panel.drawer .panel-head:has(.d-create-head-ico) { align-items: center; }
 .server-onboard .field input,.server-onboard .field textarea { border-radius:14px; min-height:52px; }
 .server-onboard .server-extra { background:var(--panel); border:1px solid #ffffff0f;border-radius:16px;padding:14px 16px; }
 .server-extra .fields { margin-top:14px; }
 .server-onboard .cf-agent-card { display:flex; flex-direction:column; gap:6px; }
-@media(max-width:480px){.server-onboard .cf-agent-grid { grid-template-columns:1fr; }}
+@media (max-width: 1023px) {
+  .d-create-head-ico { width: 34px; height: 34px; border-radius: 10px; }
+  .d-create-head-ico md-icon { font-size: 18px; }
+  .d-create-head-title { font-size: 16.5px; }
+  .d-create-head-sub { font-size: 11.5px; }
+  .cf-section { padding: 14px; border-radius: 18px; gap: 12px; }
+  .cf-grid-2 { gap: 10px; }
+  .cf-check-grid, .cf-agent-grid { grid-template-columns: 1fr; }
+}

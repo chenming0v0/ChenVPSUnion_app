@@ -114,10 +114,10 @@ function Ports({ values, grid }: { values: string[]; grid: boolean }) {
     }
   }, [values, grid])
   return (
-    <div className="dk-port-chips" ref={ref} title={values.join(', ')}>
+    <div className="dk-port-tags" ref={ref} title={values.join(', ')}>
       {values.length ? (
         values.map((port, i) => (
-          <span key={i} className="dk-port-chip mono">
+          <span key={i} className="dk-port-tag mono">
             {port}
           </span>
         ))
@@ -126,7 +126,7 @@ function Ports({ values, grid }: { values: string[]; grid: boolean }) {
       )}
       <button
         hidden
-        className="dk-port-chip is-more mono"
+        className="dk-port-tag is-more mono"
         aria-label="展开全部端口"
         onClick={() => setShow(true)}
       />
@@ -207,7 +207,7 @@ export function ContainerRow({
       </div>
       <div className="dk-host-line">
         {grid ? (
-          <span className="dk-host-chip">
+          <span className="dk-host-tag">
             <Icon name="dns" />
             {host.name}
           </span>

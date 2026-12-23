@@ -1,30 +1,15 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { can } from '../../api/permissions'
 import type { Container, Server } from '../../api/types'
 import { ErrorText, Loading } from '../../components/Common'
-import { searchText } from '../../components/format'
+import { Highlight } from '../../components/Highlight'
+import { parseQuery } from '../../components/search-engine'
+import { filterTerminalContainers, filterTerminalHosts } from '../../components/search-helpers'
 import { Icon } from '../../components/md'
 import { useProfile, useServers } from '../../stores/app'
 import { hasSsh, openTab, useTerminal } from '../../stores/terminal'
 import { identity, states, useDocker } from '../docker/data'
 import './mobile-connections.css'
-
-function matching(hosts: Server[], text: string) {
-  const input = text.trim()
-  if (!/^ssh\s/i.test(input))
-    return hosts.filter((host) => searchText(input, host.name, host.ip, host.region, host.username))
-  const parsed = /^ssh\s+(?:-p\s*(\d+)\s+)?(?:([^\s@]+)@)?(\[[^\]]+\]|[^\s]+)(?:\s+-p\s*(\d+))?$/i.exec(input)
-  if (!parsed || (parsed[1] && parsed[4])) return []
-  const [, first, user, target, last] = parsed
-  const address = target.replace(/^\[|\]$/g, '').toLowerCase()
-  const port = first || last
-  return hosts.filter(
-    (host) =>
-      (!port || host.port === Number(port)) &&
-      (!user || user === host.username) &&
-      [host.ip, host.name].some((value) => value.toLowerCase() === address),
-  )
-}
 
 export function MobileConnections({ close }: { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -39,21 +24,36 @@ export function MobileConnections({ close }: { close: () => void }) {
   const servers = useServers()
   const ssh = can(user, 'bash:exec')
   const exec = can(user, 'docker:all')
-  const hosts = ssh ? matching(servers.filter(hasSsh), query) : []
-  const recent = recentIds.flatMap((id) => hosts.filter((host) => host.id === id))
   const { records, loading, reload } = useDocker(
     servers.filter((host) => host.mode === 'agent'),
     !!exec,
   )
-  const containers = records
-    .flatMap((record) => {
-      const host = servers.find((item) => item.id === record.serverId)
-      if (!host) return []
-      return (record.data?.containers ?? [])
-        .filter((item) => searchText(query, item.name, item.image, host.name))
-        .map((item) => ({ item, host }))
-    })
-    .sort((a, b) => Number(b.item.status === 'running') - Number(a.item.status === 'running'))
+  const parsed = useMemo(() => parseQuery(query), [query])
+  const dockerHostIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const record of records) {
+      if (record.data?.containers?.length) ids.add(record.serverId)
+    }
+    for (const host of servers) {
+      if (host.containerCount && host.containerCount > 0) ids.add(host.id)
+    }
+    return ids
+  }, [records, servers])
+  const hosts = ssh ? filterTerminalHosts(servers.filter(hasSsh), query, dockerHostIds) : []
+  const recent = recentIds.flatMap((id) => hosts.filter((host) => host.id === id))
+  const allContainers = useMemo(
+    () =>
+      records.flatMap((record) => {
+        const host = servers.find((item) => item.id === record.serverId)
+        if (!host) return []
+        return (record.data?.containers ?? []).map((item) => ({ item, host }))
+      }),
+    [records, servers],
+  )
+  const containers = useMemo(
+    () => filterTerminalContainers(allContainers, query),
+    [allContainers, query],
+  )
   useLayoutEffect(() => {
     const node = dialog.current!
     // Let Material render the back button before showModal chooses its first focus target.
@@ -130,7 +130,7 @@ export function MobileConnections({ close }: { close: () => void }) {
               type="text"
               role="searchbox"
               aria-label={ssh ? '搜索主机或输入 SSH 命令' : '搜索 Docker 容器'}
-              placeholder={ssh ? '搜索主机或输入 ssh user@host -p 22' : '搜索 Docker 容器'}
+              placeholder={ssh ? '拼音/模糊搜主机（@s-d）或 ssh user@host' : '拼音/模糊搜索 Docker 容器'}
               value={query}
               autoComplete="off"
               autoCapitalize="none"
@@ -181,7 +181,7 @@ export function MobileConnections({ close }: { close: () => void }) {
               )}
             </div>
           )}
-          {!!recent.length && !query.trim() && (
+          {!!recent.length && (
             <>
               <div className="m-newconn-sec">最近连接</div>
               <div className="m-newconn-group">
@@ -189,8 +189,10 @@ export function MobileConnections({ close }: { close: () => void }) {
                   <button key={host.id} className="m-newconn-item" onClick={() => connect(host)}>
                     <span className="m-term-os-badge ssh"><Icon name="dns" /></span>
                     <span className="grow">
-                      <span className="m-newconn-item-title">{host.name}</span>
-                      <span className="m-newconn-item-sub">ssh {host.username}@{host.ip} -p {host.port}</span>
+                      <span className="m-newconn-item-title"><Highlight text={host.name} query={parsed} /></span>
+                      <span className="m-newconn-item-sub">
+                        <Highlight text={`ssh ${host.username}@${host.ip} -p ${host.port}`} query={parsed} />
+                      </span>
                     </span>
                   </button>
                 ))}
@@ -207,9 +209,9 @@ export function MobileConnections({ close }: { close: () => void }) {
                       <Icon name="terminal" />
                     </span>
                     <span className="grow">
-                      <span className="m-newconn-item-title">{host.name}</span>
+                      <span className="m-newconn-item-title"><Highlight text={host.name} query={parsed} /></span>
                       <span className="m-newconn-item-sub">
-                        ssh · {host.username}@{host.ip}:{host.port}
+                        <Highlight text={`ssh · ${host.username}@${host.ip}:${host.port}`} query={parsed} />
                       </span>
                     </span>
                   </button>
@@ -235,9 +237,9 @@ export function MobileConnections({ close }: { close: () => void }) {
                         <Icon name="deployed_code" />
                       </span>
                       <span className="grow">
-                        <span className="m-newconn-item-title">{item.name}</span>
+                        <span className="m-newconn-item-title"><Highlight text={item.name} query={parsed} /></span>
                         <span className="m-newconn-item-sub">
-                          docker · {host.name} ·{' '}
+                          docker · <Highlight text={host.name} query={parsed} /> ·{' '}
                           {running ? shell : item.restarting ? '重启中' : states[item.status].label}
                         </span>
                       </span>

@@ -1,5 +1,5 @@
 /* Shared management controls and key/value cards, from the current mobile prototype. */
-.m3-mgmt-summary-chip {
+.m3-mgmt-summary-tag {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -14,31 +14,31 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.m3-mgmt-summary-chip.ok {
+.m3-mgmt-summary-tag.ok {
   border-color: rgba(109, 213, 140, 0.28);
   color: var(--md-sys-color-tertiary);
 }
-.m3-mgmt-summary-chip.warn {
+.m3-mgmt-summary-tag.warn {
   border-color: rgba(253, 214, 99, 0.28);
   color: var(--md-sys-color-warning);
 }
-.m3-mgmt-summary-chip.err {
+.m3-mgmt-summary-tag.err {
   border-color: rgba(242, 184, 181, 0.3);
   color: var(--md-sys-color-error);
 }
-.m3-mgmt-summary-chip.primary {
+.m3-mgmt-summary-tag.primary {
   border-color: rgba(168, 199, 250, 0.3);
   color: var(--md-sys-color-primary);
 }
-button.m3-mgmt-summary-chip {
+button.m3-mgmt-summary-tag {
   cursor: pointer;
   font-family: inherit;
   transition: background 0.15s, border-color 0.15s;
 }
-button.m3-mgmt-summary-chip:hover {
+button.m3-mgmt-summary-tag:hover {
   background: var(--md-sys-color-surface-container-high);
 }
-button.m3-mgmt-summary-chip.active {
+button.m3-mgmt-summary-tag.active {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
   border-color: transparent;

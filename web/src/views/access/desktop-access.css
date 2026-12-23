@@ -6,7 +6,7 @@
   flex-wrap: wrap;
   margin-bottom: 12px;
 }
-.cluster-stat-chip {
+.cluster-stat-tag {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -20,29 +20,29 @@
   cursor: pointer;
   transition: background 0.16s, border-color 0.16s, color 0.16s;
 }
-.cluster-stat-chip:hover {
+.cluster-stat-tag:hover {
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
 }
-.cluster-stat-chip.active {
+.cluster-stat-tag.active {
   background: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
   border-color: transparent;
 }
-.cluster-stat-chip.is-err.active {
+.cluster-stat-tag.is-err.active {
   background: rgba(242, 184, 181, 0.22);
   color: var(--md-sys-color-error);
   border-color: rgba(242, 184, 181, 0.4);
 }
-.cluster-stat-chip .stat-dot {
+.cluster-stat-tag .stat-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
 }
-.cluster-stat-chip .stat-dot.ok { background: var(--md-sys-color-tertiary); }
-.cluster-stat-chip .stat-dot.warn { background: var(--md-sys-color-warning); }
-.cluster-stat-chip .stat-dot.err { background: var(--md-sys-color-error); }
-.cluster-stat-chip .stat-dot.neutral { background: var(--md-sys-color-outline); }
+.cluster-stat-tag .stat-dot.ok { background: var(--md-sys-color-tertiary); }
+.cluster-stat-tag .stat-dot.warn { background: var(--md-sys-color-warning); }
+.cluster-stat-tag .stat-dot.err { background: var(--md-sys-color-error); }
+.cluster-stat-tag .stat-dot.neutral { background: var(--md-sys-color-outline); }
 .cluster-stat-meta {
   font-size: 12px;
   color: var(--md-sys-color-outline);
@@ -173,7 +173,7 @@
 }
 
   .access-page .cluster-status-bar button { font-family: Arial,sans-serif; line-height: normal; }
-  .cluster-stat-chip strong,.cluster-stat-meta strong { font-weight: 700; }
+  .cluster-stat-tag strong,.cluster-stat-meta strong { font-weight: 700; }
   .access-page .surface-card { min-width: 0; }
   .member-info { text-align: left; display: flex; flex-direction: column; gap: 14px; }
   .user-row { gap: 12px; }

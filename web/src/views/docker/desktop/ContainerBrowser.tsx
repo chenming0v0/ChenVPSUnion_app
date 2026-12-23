@@ -3,7 +3,9 @@ import { message } from '../../../api/client'
 import { can } from '../../../api/permissions'
 import type { Container, Server } from '../../../api/types'
 import { Confirm, Panel } from '../../../components/Common'
-import { searchText, toggle } from '../../../components/format'
+import { toggle } from '../../../components/format'
+import { parseQuery } from '../../../components/search-engine'
+import { scoreContainer } from '../../../components/search-helpers'
 import { Icon } from '../../../components/md'
 import { notify, useApp, useProfile } from '../../../stores/app'
 import { ContainerStatus } from '../ContainerDetail'
@@ -64,18 +66,17 @@ export function ContainerBrowser({
   const all = can(user, 'docker:all')
   const restart = can(user, 'docker:restart')
   const byHost = new Map(hosts.map((host) => [host.id, host]))
-  const matches = items.filter(
-    (item) =>
-      byHost.has(item.serverId) &&
-      searchText(
-        query,
-        item.name,
-        item.image,
-        item.project,
-        byHost.get(item.serverId)?.name,
-        ...(item.ports ?? []),
-      ),
-  )
+  const parsed = parseQuery(query)
+  const scoredMatches = items
+    .map((item) => {
+      const host = byHost.get(item.serverId)
+      if (!host) return null
+      const score = scoreContainer(item, host, parsed)
+      return score === null ? null : { item, score }
+    })
+    .filter((entry): entry is { item: Container; score: number } => entry !== null)
+  if (parsed.terms.length) scoredMatches.sort((a, b) => b.score - a.score)
+  const matches = scoredMatches.map((entry) => entry.item)
   const byStatus = (key: string) =>
     matches.filter((item) => key === 'all' || (item.restarting ? 'restarting' : item.status) === key)
   const visible = byStatus(status)

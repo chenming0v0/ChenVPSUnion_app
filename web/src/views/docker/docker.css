@@ -13,9 +13,9 @@
 .container-header small { display: block; color: var(--subtle); margin-top: 3px; }
 .container-meta { min-width: 0; background: #ffffff06; padding: 10px; border-radius: 12px; display: grid; gap: 6px; grid-template-columns: minmax(0,1fr); }
 .container-meta md-icon { font-size: 17px; color: var(--subtle); }
-.port-chips { position: relative; display: flex; align-items: center; gap: 5px; overflow: hidden; font-size: 12px; white-space: nowrap; }
-.port-chips code, .port-chips button { border-radius: 7px; background: var(--active); color: var(--md-sys-color-on-secondary-container); padding: 3px 7px; }
-.port-chips button { flex-shrink: 0; background: var(--md-sys-color-primary-container); }
+.port-tags { position: relative; display: flex; align-items: center; gap: 5px; overflow: hidden; font-size: 12px; white-space: nowrap; }
+.port-tags code, .port-tags button { border-radius: 7px; background: var(--active); color: var(--md-sys-color-on-secondary-container); padding: 3px 7px; }
+.port-tags button { flex-shrink: 0; background: var(--md-sys-color-primary-container); }
 .port-measure { position: absolute; visibility: hidden; pointer-events: none; }
 .container-usage { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; font-size: 12px; color: var(--muted); }
 .container-usage b { font-family: var(--font-mono); color: var(--fg); }

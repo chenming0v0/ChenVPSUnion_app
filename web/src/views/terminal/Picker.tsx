@@ -1,42 +1,28 @@
-import { useRef, useState, type KeyboardEvent } from 'react'
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { segment } from '../../api/client'
 import { useMobile, useRemote } from '../../api/hooks'
 import { can } from '../../api/permissions'
 import type { DockerInfo, Server } from '../../api/types'
-import { AsyncState, Chip, Empty, ErrorText, Panel } from '../../components/Common'
-import { searchText } from '../../components/format'
+import { AsyncState, Tag, Empty, ErrorText, Panel } from '../../components/Common'
+import { Highlight } from '../../components/Highlight'
+import { parseQuery, type ParsedQuery } from '../../components/search-engine'
+import { filterTerminalContainers, filterTerminalHosts } from '../../components/search-helpers'
 import { Icon, Select } from '../../components/md'
 import { navigate, useProfile, useServers } from '../../stores/app'
 import { hasSsh, openTab, useTerminal } from '../../stores/terminal'
 import { identity, states, useDocker } from '../docker/data'
 import './desktop-picker.css'
 
-function matching(hosts: Server[], text: string) {
-  const input = text.trim()
-  if (!/^ssh\s/i.test(input))
-    return hosts.filter((host) => searchText(input, host.name, host.ip, host.region, host.username))
-  const parsed = /^ssh\s+(?:-p\s*(\d+)\s+)?(?:([^\s@]+)@)?(\[[^\]]+\]|[^\s]+)(?:\s+-p\s*(\d+))?$/i.exec(input)
-  if (!parsed || (parsed[1] && parsed[4])) return []
-  const [, first, user, target, last] = parsed
-  const address = target.replace(/^\[|\]$/g, '').toLowerCase()
-  const port = first || last
-  return hosts.filter(
-    (host) =>
-      (!port || host.port === Number(port)) &&
-      (!user || user === host.username) &&
-      [host.ip, host.name].some((value) => value.toLowerCase() === address),
-  )
-}
-export function HostOptions({ hosts }: { hosts: Server[] }) {
+export function HostOptions({ hosts, query }: { hosts: Server[]; query?: ParsedQuery }) {
   return (
     <div className="term-hosts">
       {hosts.map((host) => (
         <button key={host.id} type="button" className="list-action" onClick={() => openTab(host)}>
           <Icon name="terminal" />
           <span className="grow">
-            <span className="break">{host.name}</span>
+            <span className="break"><Highlight text={host.name} query={query} /></span>
             <code className="break">
-              {host.username}@{host.ip}:{host.port}
+              <Highlight text={`${host.username}@${host.ip}:${host.port}`} query={query} />
             </code>
           </span>
         </button>
@@ -88,11 +74,12 @@ interface RowProps {
   icon: string
   tone?: string
   badge?: string
+  query?: ParsedQuery
   featured?: boolean
   disabled?: boolean
   onClick: () => void
 }
-function PickerRow({ name, address, icon, tone, badge, featured, disabled, onClick }: RowProps) {
+function PickerRow({ name, address, icon, tone, badge, query, featured, disabled, onClick }: RowProps) {
   return (
     <button
       type="button"
@@ -105,10 +92,10 @@ function PickerRow({ name, address, icon, tone, badge, featured, disabled, onCli
         <Icon name={icon} />
       </span>
       <span className="d-term-picker-name">
-        <span className="ellipsis">{name}</span>
+        <span className="ellipsis"><Highlight text={name} query={query} /></span>
         {badge && <span className="d-term-default-badge">{badge}</span>}
       </span>
-      <span className="d-term-picker-addr ellipsis">{address}</span>
+      <span className="d-term-picker-addr ellipsis"><Highlight text={address} query={query} /></span>
     </button>
   )
 }
@@ -132,25 +119,37 @@ function DesktopPicker() {
   const [error, report] = useState('')
   const [shell, setShell] = useState('/bin/sh')
   const [hostId, selectHost] = useState('')
-  const hosts = ssh ? matching(servers.filter(hasSsh), query) : []
+  const agents = servers.filter((host) => host.mode === 'agent' && host.status === 'online')
+  const { records, loading, reload } = useDocker(agents, !!exec)
+  const parsed = useMemo(() => parseQuery(query), [query])
+  const selectedHost = agents.find((host) => host.id === hostId)
+  const inventory = new Map(records.map((record) => [record.serverId, record.data?.containers]))
+  const dockerHostIds = useMemo(() => {
+    const ids = new Set<string>()
+    for (const record of records) {
+      if (record.data?.containers?.length) ids.add(record.serverId)
+    }
+    for (const host of servers) {
+      if (host.containerCount && host.containerCount > 0) ids.add(host.id)
+    }
+    return ids
+  }, [records, servers])
+  const hosts = ssh ? filterTerminalHosts(servers.filter(hasSsh), query, dockerHostIds) : []
   const recent = recentIds.flatMap((id) => hosts.filter((host) => host.id === id))
   const showDefault = tab === 'all' && !query.trim() && hosts.length > 0
   const primary = hosts.find((host) => host.id === settings.defaultServerId)
   const results = tab === 'recent' ? recent : hosts
   const rows = results.filter((host) => !showDefault || host !== primary)
-  const agents = servers.filter((host) => host.mode === 'agent' && host.status === 'online')
-  const { records, loading, reload } = useDocker(agents, !!exec)
-  const selectedHost = agents.find((host) => host.id === hostId)
-  const inventory = new Map(records.map((record) => [record.serverId, record.data?.containers]))
   const failed = records.some((record) => record.error)
-  const containers = agents
-    .flatMap((host) => {
-      if (tab === 'docker' && selectedHost && host !== selectedHost) return []
-      return (inventory.get(host.id) ?? [])
-        .filter((item) => searchText(query, item.name, item.image, host.name))
-        .map((item) => ({ host, item, running: item.status === 'running' && !item.restarting }))
-    })
-    .sort((a, b) => Number(b.running) - Number(a.running))
+  const allContainers = agents.flatMap((host) => {
+    if (tab === 'docker' && selectedHost && host !== selectedHost) return []
+    return (inventory.get(host.id) ?? []).map((item) => ({
+      host,
+      item,
+      running: item.status === 'running' && !item.restarting,
+    }))
+  })
+  const containers = filterTerminalContainers(allContainers, query)
   const preview = tab === 'docker' ? containers : containers.slice(0, query.trim() ? 20 : 6)
   const close = () => useTerminal.setState({ picker: false })
   function resetList() {
@@ -178,7 +177,7 @@ function DesktopPicker() {
     const destination = items[next] ?? input.current
     destination?.focus()
   }
-  function chip(id: typeof savedTab, label: string, count: number) {
+  function tag(id: typeof savedTab, label: string, count: number) {
     return (
       <button
         type="button"
@@ -204,6 +203,7 @@ function DesktopPicker() {
         tone={host.status === 'offline' ? 'err' : pending ? 'warn' : 'ok'}
         address={`${host.username}@${host.ip}${host.port !== 22 ? `:${host.port}` : ''}`}
         badge={host === primary ? '默认' : undefined}
+        query={parsed}
         featured={featured}
         onClick={() => openTab(host)}
       />
@@ -246,9 +246,9 @@ function DesktopPicker() {
         </button>
       </form>
       <div className="d-term-picker-tabs">
-        {ssh && chip('all', '全部', hosts.length)}
-        {ssh && chip('recent', '最近', recent.length)}
-        {exec && chip('docker', '容器 Bash', containers.length)}
+        {ssh && tag('all', '全部', hosts.length)}
+        {ssh && tag('recent', '最近', recent.length)}
+        {exec && tag('docker', '容器 Bash', containers.length)}
         {exec && tab === 'docker' && (
           <>
             <select
@@ -316,6 +316,7 @@ function DesktopPicker() {
                 icon="deployed_code"
                 tone={running ? 'docker' : 'err'}
                 address={`${host.name} · ${running ? shell : item.restarting ? '重启中' : states[item.status].label}`}
+                query={parsed}
                 disabled={!running}
                 onClick={() => openTab(host, item, shell)}
               />
@@ -338,7 +339,8 @@ function CompactPicker() {
   const [query, search] = useState('')
   const [error, setError] = useState('')
   const [exec, choose] = useState(!can(user, 'bash:exec'))
-  const results = matching(hosts, query)
+  const parsed = useMemo(() => parseQuery(query), [query])
+  const results = filterTerminalHosts(hosts, query)
   function connect() {
     if (results.length === 1) openTab(results[0])
     else setError(results.length ? '匹配到多台主机，请从列表选择' : '请核对已配置的主机地址、用户名和端口')
@@ -353,12 +355,12 @@ function CompactPicker() {
       <div className="panel-body stack">
         {can(user, 'docker:all') && can(user, 'bash:exec') && (
           <div className="pills">
-            <Chip active={!exec} onClick={() => choose(false)}>
+            <Tag active={!exec} onClick={() => choose(false)}>
               SSH 主机
-            </Chip>
-            <Chip active={exec} onClick={() => choose(true)}>
+            </Tag>
+            <Tag active={exec} onClick={() => choose(true)}>
               容器 Exec
-            </Chip>
+            </Tag>
           </div>
         )}
         {exec ? (
@@ -388,7 +390,7 @@ function CompactPicker() {
               />
             </form>
             <ErrorText text={error} />
-            <HostOptions hosts={results} />
+            <HostOptions hosts={results} query={parsed} />
           </>
         )}
       </div>

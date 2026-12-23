@@ -4,7 +4,7 @@ import type { useRemote } from '../../api/hooks'
 import { can } from '../../api/permissions'
 import type { DockerResource, Registry, Server } from '../../api/types'
 import { AsyncState, Confirm, Panel } from '../../components/Common'
-import { bytes, searchText } from '../../components/format'
+import { bytes, searchText, time } from '../../components/format'
 import { Icon } from '../../components/md'
 import { notify, useApp, useProfile } from '../../stores/app'
 import { identity, modules, runAction, type ResourceKind } from './data'
@@ -67,7 +67,9 @@ export function MobileResources({ kind, items, hosts, reload, loading, filter, s
       matches.filter((item) => group(item) === key).length,
       network ? undefined : key === '使用中' ? 'ok' : 'warn',
     ])
-  const visible = matches.filter((item) => !filter || group(item) === filter)
+  const visible = matches
+    .filter((item) => !filter || group(item) === filter)
+    .sort((a, b) => (network ? Number(Boolean(b.system)) - Number(Boolean(a.system)) : 0))
   const unused = visible.filter(removable)
   async function remove() {
     const errors: string[] = []
@@ -150,7 +152,7 @@ export function MobileResources({ kind, items, hosts, reload, loading, filter, s
               )}
               <FieldRow label="挂载路径" value={item.mountpoint} copyable />
               {(!network || names) && <FieldRow label="关联容器" value={names || '无'} />}
-              {item.createdAt && <FieldRow label="创建时间" value={item.createdAt} />}
+              {item.createdAt && <FieldRow label="创建时间" value={time(item.createdAt)} />}
               {manage && removable(item) && (
                 <div className="m-dk-actions">
                   <button className="m-dk-btn danger" onClick={() => select([item])}>

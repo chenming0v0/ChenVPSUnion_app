@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { segment, send } from '../../api/client'
 import { canGrant, permissions } from '../../api/permissions'
 import type { Group, Role, User } from '../../api/types'
-import { Chip, Confirm, Panel } from '../../components/Common'
-import { Button, Field, Password, Select, Submit } from '../../components/md'
+import { Tag, Confirm, Panel } from '../../components/Common'
+import { Button, Field, Icon, Password, Select, Submit } from '../../components/md'
 import { notify, useProfile, useServers } from '../../stores/app'
 import { HostList, HostPicker, hostName, PermissionList, PermissionPicker } from './Scope'
 
@@ -97,7 +97,12 @@ export function MemberForm({ member: initialMember, groups, total, onClose, save
     notify(member ? '已更新成员权限' : '已创建成员账号')
   }
   return (
-    <Panel title={member ? '编辑成员权限' : '创建成员账号'} onClose={onClose}>
+    <Panel
+      icon={member ? 'manage_accounts' : 'person_add'}
+      title={member ? '编辑成员权限' : '创建成员账号'}
+      subtitle={member ? `${member.name} · 仅提交修改项` : '创建后立即生效，初始主机默认为空'}
+      onClose={onClose}
+    >
       <form
         className="panel-form"
         onSubmit={(event) => {
@@ -106,84 +111,93 @@ export function MemberForm({ member: initialMember, groups, total, onClose, save
         }}
       >
         <div className="panel-body stack">
-          <div className="fields">
-            <Field data-focus="" label="昵称" required pattern=".*\S.*" value={name} onValue={setName} />
-            <Field
-              label="邮箱"
-              type="email"
-              required
-              value={email}
-              readOnly={!!member}
-              onValue={setEmail}
-              autoComplete="off"
-            />
-            {!member && (
-              <div className="span">
-                <Password
-                  label="初始密码"
-                  required
-                  minLength={12}
-                  value={password}
-                  onValue={setPassword}
-                  hint="至少 12 个字符"
-                  autoComplete="new-password"
-                />
-              </div>
+          <section className="cf-section">
+            <div className="cf-section-head">
+              <Icon name="badge" />
+              1. 成员信息、工作组与角色
+            </div>
+            <div className="fields">
+              <Field data-focus="" label="昵称" required pattern=".*\S.*" value={name} onValue={setName} />
+              <Field
+                label="邮箱"
+                type="email"
+                required
+                value={email}
+                readOnly={!!member}
+                onValue={setEmail}
+                autoComplete="off"
+              />
+              {!member && (
+                <div className="span">
+                  <Password
+                    label="初始密码"
+                    required
+                    minLength={12}
+                    value={password}
+                    onValue={setPassword}
+                    hint="至少 12 个字符"
+                    autoComplete="new-password"
+                  />
+                </div>
+              )}
+              <Select label="工作组" required value={group} onValue={setGroup}>
+                <option value="" disabled>
+                  选择工作组
+                </option>
+                {groups.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                label="团队角色"
+                value={role}
+                onValue={(value) => {
+                  setRole(value as Role)
+                  if (!member) setCodes(preset(value as Role))
+                }}
+              >
+                {(['Viewer', 'Member', 'Admin'] as const).map((key) => (
+                  <option key={key} value={key}>
+                    {key} · {roleInfo[key].label}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <p className="cf-hint">{roleInfo[role].description} 实际权限以下方勾选为准。</p>
+          </section>
+          <section className="cf-section">
+            <div className="cf-section-head">
+              <Icon name="dns" />
+              2. 主机范围 · {count} / {total} 台
+            </div>
+            <div className="pills">
+              <Tag active={!all} onClick={() => setAll(false)}>
+                指定主机
+              </Tag>
+              <Tag
+                active={all}
+                disabled={user.role !== 'Owner' && !user.includeFutureHosts}
+                onClick={() => setAll(true)}
+              >
+                全部主机（含今后新增）
+              </Tag>
+            </div>
+            {all ? (
+              <p className="notice">当前全部 {total} 台及今后新增主机均自动授权。</p>
+            ) : (
+              <>
+                <HostPicker selected={ids} onChange={setIds} />
+                <p className={ids.length ? 'cf-hint' : 'warning'}>
+                  {ids.length ? '仅限指定名单，不含今后新增主机。' : '当前未选择主机，保存后无主机访问权限（0 台）。'}
+                </p>
+              </>
             )}
-            <Select label="工作组" required value={group} onValue={setGroup}>
-              <option value="" disabled>
-                选择工作组
-              </option>
-              {groups.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </Select>
-            <Select
-              label="团队角色"
-              value={role}
-              onValue={(value) => {
-                setRole(value as Role)
-                if (!member) setCodes(preset(value as Role))
-              }}
-            >
-              {(['Viewer', 'Member', 'Admin'] as const).map((key) => (
-                <option key={key} value={key}>
-                  {key} · {roleInfo[key].label}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <p className="muted">{roleInfo[role].description} 实际权限以下方勾选为准。</p>
-          <hr />
-          <h3>
-            主机范围 · {count} / {total} 台
-          </h3>
-          <div className="pills">
-            <Chip active={!all} onClick={() => setAll(false)}>
-              指定主机
-            </Chip>
-            <Chip
-              active={all}
-              disabled={user.role !== 'Owner' && !user.includeFutureHosts}
-              onClick={() => setAll(true)}
-            >
-              全部主机（含今后新增）
-            </Chip>
-          </div>
-          {all ? (
-            <p className="notice">当前全部 {total} 台及今后新增主机均自动授权。</p>
-          ) : (
-            <>
-              <HostPicker selected={ids} onChange={setIds} />
-              <p className={ids.length ? 'muted' : 'warning'}>
-                {ids.length ? '仅限指定名单，不含今后新增主机。' : '当前未选择主机，保存后无主机访问权限（0 台）。'}
-              </p>
-            </>
-          )}
-          <hr />
-          <PermissionPicker selected={codes} onChange={setCodes} />
+          </section>
+          <section className="cf-section">
+            <PermissionPicker selected={codes} onChange={setCodes} />
+          </section>
         </div>
         <footer className="actions">
           <Button variant="text" onClick={onClose}>

@@ -66,7 +66,12 @@ export function TokenForm({
     saved(secret)
   }
   return (
-    <Panel title="签发新 Token" onClose={onClose}>
+    <Panel
+      icon="vpn_key"
+      title="签发新 Token"
+      subtitle="默认空选主机与操作权限，按需最小授权"
+      onClose={onClose}
+    >
       <form
         className="panel-form"
         ref={form}
@@ -77,74 +82,98 @@ export function TokenForm({
         }}
       >
         <div className="panel-body stack">
-          <div className="fields">
-            <Field data-focus="" label="Token 名称" value={name} onValue={setName} required pattern=".*\S.*" />
-            <Field
-              label="负责人"
-              value={owner}
-              onValue={(value) => {
-                setOwner(value)
-                setOwnerId('')
-              }}
-              required
-              pattern=".*\S.*"
-            />
-            <div className="span">
-              <Select
-                label="关联团队成员"
-                value={ownerId}
-                onValue={(value) => {
-                  setOwnerId(value)
-                  const member = members.find((item) => item.id === value)
-                  if (member) setOwner(member.name)
+          <section className="cf-section">
+            <div className="cf-section-head">
+              <Icon name="bolt" />
+              推荐预设（可选）
+            </div>
+            <div className="stack preset">
+              <Button
+                variant="outline"
+                icon="timer"
+                disabled={!readOnly.length}
+                onClick={() => {
+                  setScopes(readOnly)
+                  setExpires(nextWeek())
                 }}
               >
-                <option value="">手动填写</option>
-                {members.map((member) => (
-                  <option key={member.id} value={member.id}>
-                    {member.name} · {member.email}
-                  </option>
-                ))}
-              </Select>
+                短期只读监控（7 天）
+              </Button>
+              <small className="cf-hint">预设仅授予主机与 Docker 查看权限，主机按下方名单授权。</small>
             </div>
-            <Field label="用途" required value={purpose} onValue={setPurpose} pattern=".*\S.*" />
-            <Field label="关联任务（选填）" value={task} onValue={setTask} />
-            <Field
-              label="到期时间（本地时间）"
-              type="datetime-local"
-              required
-              value={expires}
-              onValue={setExpires}
-              hint={submitted && invalidDate ? '到期时间须晚于当前时间' : undefined}
+          </section>
+          <section className="cf-section">
+            <div className="cf-section-head">
+              <Icon name="badge" />
+              基本信息与归属
+            </div>
+            <div className="fields">
+              <Field data-focus="" label="Token 名称" value={name} onValue={setName} required pattern=".*\S.*" />
+              <Field
+                label="负责人"
+                value={owner}
+                onValue={(value) => {
+                  setOwner(value)
+                  setOwnerId('')
+                }}
+                required
+                pattern=".*\S.*"
+              />
+              <div className="span">
+                <Select
+                  label="关联团队成员"
+                  value={ownerId}
+                  onValue={(value) => {
+                    setOwnerId(value)
+                    const member = members.find((item) => item.id === value)
+                    if (member) setOwner(member.name)
+                  }}
+                >
+                  <option value="">手动填写</option>
+                  {members.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.name} · {member.email}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+              <Field label="用途" required value={purpose} onValue={setPurpose} pattern=".*\S.*" />
+              <Field label="关联任务（选填）" value={task} onValue={setTask} />
+              <div className="span">
+                <Field
+                  label="到期时间（本地时间）"
+                  type="datetime-local"
+                  required
+                  value={expires}
+                  onValue={setExpires}
+                  hint={submitted && invalidDate ? '到期时间须晚于当前时间' : undefined}
+                />
+              </div>
+            </div>
+          </section>
+          <section className="cf-section">
+            <div className="cf-section-head">
+              <Icon name="dns" />
+              授权主机范围（必选 · 初始为空）
+            </div>
+            <HostPicker
+              selected={ids}
+              onChange={setIds}
+              error={submitted && !ids.length ? '请至少选择一台授权主机' : ''}
             />
-          </div>
-          <div className="stack preset">
-            <Button
-              variant="outline"
-              icon="timer"
-              disabled={!readOnly.length}
-              onClick={() => {
-                setScopes(readOnly)
-                setExpires(nextWeek())
-              }}
-            >
-              短期只读监控（7 天）
-            </Button>
-            <small className="muted">预设仅授予主机与 Docker 查看权限，主机按下方名单授权。</small>
-          </div>
-          <hr />
-          <HostPicker
-            selected={ids}
-            onChange={setIds}
-            error={submitted && !ids.length ? '请至少选择一台授权主机' : ''}
-          />
-          <hr />
-          <PermissionPicker
-            token
-            selected={scopes}
-            onChange={setScopes}
-            error={submitted && !scopes.length ? '请至少选择一项操作权限' : ''}
-          />
+          </section>
+          <section className="cf-section">
+            <div className="cf-section-head">
+              <Icon name="shield" />
+              操作权限 Scopes（必选 · 初始不含变更操作）
+            </div>
+            <PermissionPicker
+              token
+              selected={scopes}
+              onChange={setScopes}
+              error={submitted && !scopes.length ? '请至少选择一项操作权限' : ''}
+            />
+          </section>
         </div>
         <footer className="actions">
           <Button variant="text" onClick={onClose}>

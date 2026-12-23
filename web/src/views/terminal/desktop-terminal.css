@@ -285,7 +285,7 @@
   margin-right: 4px;
   flex-shrink: 0;
 }
-.term-key-chip {
+.term-key-tag {
   height: 26px;
   padding: 0 10px;
   border-radius: 7px;
@@ -299,7 +299,7 @@
   flex-shrink: 0;
   transition: background 0.14s, color 0.14s;
 }
-.term-key-chip:hover {
+.term-key-tag:hover {
   background: var(--md-sys-color-surface-container-highest);
   color: var(--md-sys-color-on-surface);
 }
@@ -366,7 +366,7 @@
   gap: 8px;
   margin-top: 8px;
 }
-.d-term-quick-chip {
+.d-term-quick-tag {
   height: 34px;
   padding: 0 14px;
   border-radius: 99px;
@@ -381,22 +381,22 @@
   cursor: pointer;
   transition: background 0.14s ease, border-color 0.14s ease;
 }
-.d-term-quick-chip.primary {
+.d-term-quick-tag.primary {
   background: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
   border-color: transparent;
 }
-.d-term-quick-chip.primary md-icon {
+.d-term-quick-tag.primary md-icon {
   color: var(--md-sys-color-on-primary-container);
 }
-.d-term-quick-chip:hover {
+.d-term-quick-tag:hover {
   background: var(--md-sys-color-surface-container-high);
   border-color: rgba(168, 199, 250, 0.3);
 }
-.d-term-quick-chip.primary:hover {
+.d-term-quick-tag.primary:hover {
   filter: brightness(1.08);
 }
-.d-term-quick-chip md-icon {
+.d-term-quick-tag md-icon {
   font-size: 16px;
   color: var(--md-sys-color-primary);
 }

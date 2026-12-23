@@ -70,6 +70,13 @@
   color: var(--md-sys-color-outline);
   text-align: center;
 }
+.m-newconn-item-title mark,
+.m-newconn-item-sub mark {
+  background: rgba(168, 199, 250, 0.24);
+  color: var(--md-sys-color-primary);
+  border-radius: 3px;
+  padding: 0 1px;
+}
 .m-term-overlay .m-term-os-badge md-icon { font-size: 19px; }
 @media (prefers-reduced-motion: no-preference) {
   .m-term-overlay.anim-newconn {

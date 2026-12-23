@@ -18,7 +18,7 @@
 .dk-table { min-width: 0; overflow-x: auto; padding-bottom: 1px; }
 .dk-table:has(.menu-open) { padding-bottom: 300px; }
 .desktop-docker .dk-code-pill { overflow-wrap: anywhere; }
-.desktop-docker .dk-port-chip.is-more { cursor: pointer; }
+.desktop-docker .dk-port-tag.is-more { cursor: pointer; }
 .dk-card-check { flex: none; }
 .dk-detail-header button, .dk-info-row, .dk-port-section { min-width: 0; }
 .desktop-docker .dk-info-row { text-align:left; font-family:inherit; line-height:1.5; }

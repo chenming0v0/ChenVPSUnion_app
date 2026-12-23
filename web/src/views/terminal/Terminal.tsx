@@ -274,13 +274,13 @@ export default function TerminalView({ visible }: { visible: boolean }) {
             ).map((command) => (
               <button
                 key={command}
-                className="term-key-chip"
+                className="term-key-tag"
                 onClick={() => inputs.get(active.id)?.send(`${command}\r`)}
               >
                 {command}
               </button>
             ))}
-            <button className="term-key-chip" onClick={() => inputs.get(active.id)?.send('\x03')}>
+            <button className="term-key-tag" onClick={() => inputs.get(active.id)?.send('\x03')}>
               Ctrl+C
             </button>
           </div>
@@ -300,16 +300,16 @@ export default function TerminalView({ visible }: { visible: boolean }) {
                 </div>
                 <div className="d-term-empty-actions">
                   {ssh && (
-                    <button className="d-term-quick-chip primary" onClick={() => newDefault(true)}>
+                    <button className="d-term-quick-tag primary" onClick={() => newDefault(true)}>
                       <Icon name="add" />
                       新建默认终端 ({primary})
                     </button>
                   )}
-                  <button className="d-term-quick-chip" onClick={showPicker}>
+                  <button className="d-term-quick-tag" onClick={showPicker}>
                     <Icon name="terminal" />
                     {ssh ? '选择其他 SSH 主机' : '选择容器'}
                   </button>
-                  <button className="d-term-quick-chip" onClick={() => navigate('settings')}>
+                  <button className="d-term-quick-tag" onClick={() => navigate('settings')}>
                     <Icon name="settings" />
                     配置默认宿主机
                   </button>

@@ -591,10 +591,17 @@
   scroll-padding-bottom: calc(164px + env(safe-area-inset-bottom));
 }
 .m-fab-slot md-fab {
-  --md-fab-primary-container-color: #2196f3;
-  --md-fab-primary-icon-color: #fff;
+  --md-fab-primary-container-color: var(--md-sys-color-primary);
+  --md-fab-primary-icon-color: var(--md-sys-color-on-primary);
   --md-fab-container-shape: 16px;
-  --md-fab-icon-size: 26px;
+  --md-fab-icon-size: 24px;
+}
+
+.m-menu-layer {
+  backdrop-filter: blur(3px);
+}
+.m-menu-head {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 /* 底部导航栏 */
@@ -611,8 +618,8 @@
 }
 
 .m-nav-btn {
-  font-family: Arial, sans-serif;
-  line-height: normal;
+  font-family: var(--md-ref-typeface-plain);
+  line-height: 1.5;
   padding: 1px 6px;
   position: relative;
   border: none;
@@ -813,7 +820,7 @@
 }
 .m-scroller .page:has(.team-filters, input[aria-label="搜索 Token"]) { gap: 10px; }
 .m-scroller .page:has(.team-filters, input[aria-label="搜索 Token"]) .scroll-row { gap: 6px; padding: 1px 0; }
-.m-scroller .page:has(.team-filters, input[aria-label="搜索 Token"]) .chip { border-radius: 99px; font-size: 12px; }
+.m-scroller .page:has(.team-filters, input[aria-label="搜索 Token"]) .tag { border-radius: 99px; font-size: 12px; }
 .m-scroller .page-title h1 { font-size: 15px; font-weight: 500; }
 .m-scroller .member-card { gap: 10px; }
 .m-scroller .member-card h3 { font-size: 15px; line-height: 1.25; }

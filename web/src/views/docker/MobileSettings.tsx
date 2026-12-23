@@ -73,39 +73,53 @@ export function Batch({ hosts, close, reload }: { hosts: Server[]; close: () => 
     confirm(false)
   }
   return (
-    <Panel title="批量配置加速源" onClose={close}>
+    <Panel
+      icon="speed"
+      title="批量配置加速源"
+      subtitle="选择目标宿主机并批量保存 Docker Hub 镜像加速草稿"
+      onClose={close}
+    >
       <div className="panel-body stack">
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={!!targets.length && targets.length === hosts.length}
-            onChange={(e) => select(e.target.checked ? hosts.map((host) => host.id) : [])}
-          />
-          全选 · {targets.length}/{hosts.length}
-        </label>
-        {hosts.map((host) => (
-          <label key={host.id} className="check">
+        <section className="cf-section">
+          <div className="cf-section-head">
+            <Icon name="dns" />
+            目标宿主机 · {targets.length}/{hosts.length}
+          </div>
+          <label className="check">
             <input
               type="checkbox"
-              checked={selected.includes(host.id)}
-              onChange={() => select(toggle(selected, host.id))}
+              checked={!!targets.length && targets.length === hosts.length}
+              onChange={(e) => select(e.target.checked ? hosts.map((host) => host.id) : [])}
             />
-            {host.name}
+            全选 · {targets.length}/{hosts.length}
           </label>
-        ))}
-        <label className="field">
-          Docker Hub 加速源 · 每行一个 HTTPS 地址
-          <textarea value={draft} onChange={(e) => edit(e.target.value)} />
-        </label>
-        <pre>{JSON.stringify({ 'registry-mirrors': urls }, null, 2)}</pre>
+          {hosts.map((host) => (
+            <label key={host.id} className="check">
+              <input
+                type="checkbox"
+                checked={selected.includes(host.id)}
+                onChange={() => select(toggle(selected, host.id))}
+              />
+              {host.name}
+            </label>
+          ))}
+        </section>
+        <section className="cf-section">
+          <div className="cf-section-head">
+            <Icon name="hub" />
+            Docker Hub 加速源草稿
+          </div>
+          <label className="field">
+            Docker Hub 加速源 · 每行一个 HTTPS 地址
+            <textarea value={draft} onChange={(e) => edit(e.target.value)} />
+          </label>
+          <pre>{JSON.stringify({ 'registry-mirrors': urls }, null, 2)}</pre>
+        </section>
         {errors.map((error, i) => (
           <p className="critical" key={i}>
             {error}
           </p>
         ))}
-        <Button disabled={!targets.length} onClick={() => confirm(true)}>
-          核对草稿
-        </Button>
         {review && (
           <Confirm title="核对加速源草稿" confirm="保存草稿" onClose={() => confirm(false)} onConfirm={save}>
             <p>将覆盖以下 {targets.length} 台主机的草稿，运行配置由探针回读。</p>
@@ -116,6 +130,14 @@ export function Batch({ hosts, close, reload }: { hosts: Server[]; close: () => 
           </Confirm>
         )}
       </div>
+      <footer className="actions">
+        <Button variant="text" onClick={close}>
+          取消
+        </Button>
+        <Button variant="primary" disabled={!targets.length} onClick={() => confirm(true)}>
+          核对草稿
+        </Button>
+      </footer>
     </Panel>
   )
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { can } from '../../api/permissions'
 import type { Container, Server } from '../../api/types'
-import { Chip, Copy, Empty, Panel, Secret } from '../../components/Common'
+import { Tag, Copy, Empty, Panel, Secret } from '../../components/Common'
 import { bytes, percent, time } from '../../components/format'
 import { Button, Icon, Select } from '../../components/md'
 import { useProfile } from '../../stores/app'
@@ -86,9 +86,9 @@ export function ContainerDetail({ item, host, onClose }: { item: Container; host
         </div>
         <div className="pills">
           {['概览与资源', 'Exec', '实时日志', '环境与挂载'].map((name) => (
-            <Chip key={name} active={view === name} onClick={() => select(name)}>
+            <Tag key={name} active={view === name} onClick={() => select(name)}>
               {name}
-            </Chip>
+            </Tag>
           ))}
         </div>
         {view === '概览与资源' && (

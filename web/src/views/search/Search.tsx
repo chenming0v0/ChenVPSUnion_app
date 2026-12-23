@@ -1,29 +1,63 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { query } from '../../api/client'
 import { useRemote, useMobile } from '../../api/hooks'
 import { can, canAddServer } from '../../api/permissions'
-import type { SearchResults } from '../../api/types'
-import { Chip, Empty, ErrorText, Loading, Panel } from '../../components/Common'
-import { searchText } from '../../components/format'
-import { Button, IconButton } from '../../components/md'
-import { navigate, useProfile, useServers, type Page } from '../../stores/app'
-import { newDefault, openTab } from '../../stores/terminal'
+import type { Container, Note, SearchResults, Server } from '../../api/types'
+import { Tag, Empty, ErrorText, Loading, Panel } from '../../components/Common'
+import { Highlight } from '../../components/Highlight'
+import {
+  applyPrefixSuggestion,
+  matchFields,
+  MODULE_BY_ID,
+  parseQuery,
+} from '../../components/search-engine'
+import { scoreContainer, scoreNote, scoreServer } from '../../components/search-helpers'
+import { Button, Icon, IconButton } from '../../components/md'
+import { navigate, useProfile, useRevision, useServers, type Page } from '../../stores/app'
+import { hasSsh, newDefault, openTab } from '../../stores/terminal'
+import { useDocker } from '../docker/data'
 import { routes, useAllowed } from '../account/Account'
 import './search.css'
 
 const categories = ['全部', '操作', '主机', '容器', '备忘'] as const
 type Category = (typeof categories)[number]
+
 interface Result {
+  id: string
+  group: string
   category: Category
   icon: string
   title: string
   detail: string
+  meta: string
+  isKbd?: boolean
   open: () => void
 }
-export function Search({ onClose, initial = '', addServer }: { onClose: () => void; initial?: string; addServer: () => void }) {
+
+const pageKeywords: Partial<Record<Page, string>> = {
+  servers: '主机 服务器 集群 节点 vps host',
+  docker: 'Docker 容器 镜像 网络 存储卷 container',
+  terminal: 'Bash SSH 终端 命令行 shell terminal',
+  notes: '备忘录 密码本 笔记 运维清单 note',
+  team: '团队 成员 权限 角色 工作组 RBAC',
+  tokens: 'API Token 令牌 凭证 自动化',
+  logs: '审计 日志 安全记录 活动 audit',
+  settings: '系统设置 偏好 默认宿主机 同步 settings',
+}
+
+export function Search({
+  onClose,
+  initial = '',
+  addServer,
+}: {
+  onClose: () => void
+  initial?: string
+  addServer: () => void
+}) {
   const mobile = useMobile()
   const allowed = useAllowed()
   const { user } = useProfile()
+  const revision = useRevision()
   const ssh = can(user, 'bash:exec')
   const hosts = useServers()
   const [text, setText] = useState(initial)
@@ -33,79 +67,305 @@ export function Search({ onClose, initial = '', addServer }: { onClose: () => vo
   const list = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const value = text.trim()
+  const parsed = useMemo(() => parseQuery(text), [text])
+  const remoteQuery = parsed.text
   useEffect(() => {
-    const id = window.setTimeout(() => update(value), 220)
+    const id = window.setTimeout(() => update(remoteQuery), 300)
     return () => window.clearTimeout(id)
-  }, [value])
+  }, [remoteQuery])
   const remote = useRemote<SearchResults>(
-    debounced && debounced === value && scope !== '操作' ? `/search?${query({ q: debounced })}` : null,
+    debounced && debounced === remoteQuery && scope !== '操作'
+      ? `/search?${query({ q: debounced })}`
+      : null,
+    revision,
   )
-  const loading = scope !== '操作' && !!value && (value !== debounced || remote.loading)
-  const items: Result[] = []
-  const hostNames = new Map(hosts.map((host) => [host.id, host.name]))
-  const describe = (id: string, detail: string) => [hostNames.get(id), detail].filter(Boolean).join(' · ')
-  const pages: Page[] = ['servers', 'docker', 'terminal', 'notes', 'team', 'tokens', 'logs', 'settings']
-  for (const page of pages.filter(allowed)) {
-    const { title, icon } = routes[page]
-    if (searchText(value, title))
-      items.push({
-        category: '操作',
-        icon,
-        title,
-        detail: '打开页面',
-        open: () => (page === 'terminal' ? newDefault() : navigate(page)),
-      })
-  }
-  if (canAddServer(user) && searchText(value, '接入新主机', '添加 SSH 服务器节点')) {
-    items.push({ category: '操作', icon: 'add', title: '接入新主机', detail: '添加 SSH 服务器节点', open: addServer })
-  }
-  if (!value && scope !== '操作') {
-    for (const server of hosts) {
-      items.push({
-        category: '主机',
-        icon: 'dns',
-        title: server.name,
-        detail: server.ip,
-        open: () => navigate('servers', { serverId: server.id }),
-      })
+  const canReadNotes = can(user, 'notes:read')
+  const canReadDocker = can(user, 'docker:read')
+  const mods = parsed.modules
+  const hasMods = mods.length > 0
+  const hasSshMod = mods.includes('ssh')
+  const hasDockerMod = mods.includes('docker')
+  const hasHostMod = mods.includes('host')
+  const hasNoteMod = mods.includes('note')
+  const hasActionMod = mods.includes('action')
+  const isSshDockerCombo = hasSshMod && hasDockerMod
+
+  const localNotes = useRemote<Note[]>(canReadNotes ? '/notes' : null, revision)
+  const onlineAgents = useMemo(
+    () => hosts.filter((host) => host.mode === 'agent' && host.status === 'online'),
+    [hosts],
+  )
+  const docker = useDocker(onlineAgents, canReadDocker)
+  const loading = scope !== '操作' && !!remoteQuery && (remoteQuery !== debounced || remote.loading)
+
+  const matches = useMemo(() => {
+    const hostMap = new Map<string, Server>()
+    for (const host of hosts) hostMap.set(host.id, host)
+    for (const server of remote.data?.servers ?? []) {
+      if (!hostMap.has(server.id)) hostMap.set(server.id, server)
     }
-  }
-  for (const server of remote.data?.servers ?? []) {
-    items.push({
-      category: '主机',
-      icon: server.mode === 'ssh' ? 'terminal' : 'dns',
-      title: server.name,
-      detail: server.ip,
-      open: () =>
-        server.mode === 'ssh' && ssh ? openTab(server) : navigate('servers', { serverId: server.id }),
-    })
-  }
-  for (const container of remote.data?.containers ?? []) {
-    items.push({
-      category: '容器',
-      icon: 'deployed_code',
-      title: container.name,
-      detail: describe(container.serverId, container.image),
-      open: () => navigate('docker', { serverId: container.serverId, containerId: container.id }),
-    })
-  }
-  for (const note of remote.data?.notes ?? []) {
-    items.push({
-      category: '备忘',
-      icon: 'description',
-      title: note.title,
-      detail: describe(note.serverId, note.category || '未分类'),
-      open: () =>
-        hosts.some((host) => host.id === note.serverId)
-          ? navigate('servers', { serverId: note.serverId, noteId: note.id })
-          : navigate('notes', { noteId: note.id }),
-    })
-  }
-  const matches = items.filter((item) => scope === '全部' || item.category === scope)
+    const allServers = [...hostMap.values()]
+
+    const containerMap = new Map<string, Container>()
+    for (const record of docker.records) {
+      for (const container of record.data?.containers ?? []) {
+        containerMap.set(`${container.serverId}:${container.id}`, container)
+      }
+    }
+    for (const container of remote.data?.containers ?? []) {
+      containerMap.set(`${container.serverId}:${container.id}`, container)
+    }
+    const allContainers = [...containerMap.values()]
+
+    const noteMap = new Map<string, Note>()
+    for (const note of localNotes.data ?? []) {
+      if (!note.deletedAt) noteMap.set(note.id, note)
+    }
+    for (const note of remote.data?.notes ?? []) {
+      if (!note.deletedAt) noteMap.set(note.id, note)
+    }
+    const allNotes = [...noteMap.values()]
+
+    const containersByServer = new Map<string, Container[]>()
+    for (const c of allContainers) {
+      const bucket = containersByServer.get(c.serverId)
+      if (bucket) bucket.push(c)
+      else containersByServer.set(c.serverId, [c])
+    }
+    const dockerHostIds = new Set(containersByServer.keys())
+    for (const s of allServers) {
+      if (s.containerCount && s.containerCount > 0) dockerHostIds.add(s.id)
+    }
+
+    const statusLabel: Record<Server['status'], string> = {
+      online: '在线',
+      connecting: '连接中',
+      pending: '待检测',
+      offline: '离线',
+      'ssh-only': '纯 SSH',
+    }
+    const items: Result[] = []
+
+    // 0. SSH 终端直连（@ssh / @s-d / @ssh-docker 前缀置顶）
+    if (hasSshMod && ssh) {
+      const sshPool = allServers.filter(hasSsh)
+      const sshScored = sshPool
+        .map((server): { score: number; item: Result } | null => {
+          const hostContainers = containersByServer.get(server.id) ?? []
+          const containerNames = hostContainers.map((c) => c.name).join(' ')
+          const score = scoreServer(server, parsed, {
+            requireDocker: isSshDockerCombo,
+            dockerHostIds,
+            extraText: isSshDockerCombo ? containerNames : undefined,
+          })
+          if (score === null) return null
+          const dockerCount = hostContainers.length || server.containerCount || 0
+          return {
+            score,
+            item: {
+              id: `ssh-${server.id}`,
+              group: isSshDockerCombo
+                ? 'SSH + Docker 主机（回车直连 Bash）'
+                : 'SSH 终端直连（回车打开 Bash）',
+              category: '主机' as Category,
+              icon: 'terminal',
+              title: server.name,
+              detail: [
+                `ssh ${server.username}@${server.ip}${server.port !== 22 ? ` -p ${server.port}` : ''}`,
+                server.region,
+                dockerCount ? `${dockerCount} 个 Docker 容器` : '',
+              ]
+                .filter(Boolean)
+                .join(' · '),
+              meta: isSshDockerCombo ? `SSH · Docker (${dockerCount})` : '直连 SSH',
+              isKbd: true,
+              open: () => openTab(server),
+            },
+          }
+        })
+        .filter((x): x is { score: number; item: Result } => x !== null)
+        .sort((a, b) => b.score - a.score)
+      for (const entry of sshScored) items.push(entry.item)
+    }
+
+    // 1. 快捷操作
+    if ((!hasMods && (scope === '全部' || scope === '操作')) || hasActionMod) {
+      const pages: Page[] = ['servers', 'docker', 'terminal', 'notes', 'team', 'tokens', 'logs', 'settings']
+      const actionCandidates: {
+        id: string
+        icon: string
+        title: string
+        detail: string
+        keywords: string
+        open: () => void
+      }[] = []
+      if (canAddServer(user)) {
+        actionCandidates.push({
+          id: 'act-add-server',
+          icon: 'add',
+          title: '接入新主机',
+          detail: '添加 SSH 服务器节点',
+          keywords: '新增 添加 服务器 节点',
+          open: addServer,
+        })
+      }
+      for (const page of pages.filter(allowed)) {
+        const { title, icon } = routes[page]
+        actionCandidates.push({
+          id: `act-${page}`,
+          icon,
+          title,
+          detail: '打开页面',
+          keywords: pageKeywords[page] ?? '',
+          open: () => (page === 'terminal' ? newDefault() : navigate(page)),
+        })
+      }
+      const scoredActions = actionCandidates
+        .map((act): { score: number; item: Result } | null => {
+          const hit = !parsed.terms.length
+            ? { score: 1 }
+            : matchFields(parsed, [
+                { text: act.title, weight: 1.4 },
+                { text: act.detail, weight: 1.1 },
+                { text: act.keywords, weight: 0.95 },
+              ])
+          if (!hit) return null
+          return {
+            score: hit.score,
+            item: {
+              id: act.id,
+              group: '快捷操作',
+              category: '操作' as Category,
+              icon: act.icon,
+              title: act.title,
+              detail: act.detail,
+              meta: '操作',
+              isKbd: true,
+              open: act.open,
+            },
+          }
+        })
+        .filter((x): x is { score: number; item: Result } => x !== null)
+      if (parsed.terms.length) scoredActions.sort((a, b) => b.score - a.score)
+      const actionList =
+        !hasMods && scope === '全部' && !parsed.terms.length
+          ? scoredActions.slice(0, 4)
+          : scoredActions
+      for (const entry of actionList) items.push(entry.item)
+    }
+
+    // 2. 主机节点
+    if ((!hasMods && (scope === '全部' || scope === '主机')) || hasHostMod) {
+      const requireDocker = hasHostMod && hasDockerMod
+      const hostScored = allServers
+        .map((server) => {
+          const score = scoreServer(server, parsed, { requireDocker, dockerHostIds })
+          if (score === null) return null
+          return {
+            score,
+            item: {
+              id: `srv-${server.id}`,
+              group: '主机节点',
+              category: '主机' as Category,
+              icon: server.mode === 'ssh' ? 'terminal' : 'dns',
+              title: server.name,
+              detail: [server.ip, server.region].filter(Boolean).join(' · '),
+              meta: statusLabel[server.status] ?? '主机',
+              open: () =>
+                server.mode === 'ssh' && ssh
+                  ? openTab(server)
+                  : navigate('servers', { serverId: server.id }),
+            },
+          }
+        })
+        .filter((x): x is { score: number; item: Result } => x !== null)
+      if (parsed.terms.length) hostScored.sort((a, b) => b.score - a.score)
+      for (const entry of hostScored) items.push(entry.item)
+    }
+
+    // 3. Docker 容器
+    if ((!hasMods && (scope === '全部' || scope === '容器') && !!value) || hasDockerMod) {
+      const ctrScored = allContainers
+        .map((container) => {
+          const srv = hostMap.get(container.serverId)
+          const score = scoreContainer(container, srv, parsed)
+          if (score === null) return null
+          return {
+            score,
+            item: {
+              id: `ctr-${container.serverId}:${container.id}`,
+              group: isSshDockerCombo ? '关联 Docker 容器' : 'Docker 容器',
+              category: '容器' as Category,
+              icon: 'deployed_code',
+              title: container.name,
+              detail: [container.image, srv?.name].filter(Boolean).join(' · '),
+              meta: srv?.name || 'Docker',
+              open: () =>
+                navigate('docker', { serverId: container.serverId, containerId: container.id }),
+            },
+          }
+        })
+        .filter((x): x is { score: number; item: Result } => x !== null)
+      if (parsed.terms.length) ctrScored.sort((a, b) => b.score - a.score)
+      for (const entry of ctrScored) items.push(entry.item)
+    }
+
+    // 4. 主机备忘录
+    if ((!hasMods && (scope === '全部' || scope === '备忘') && !!value) || hasNoteMod) {
+      const noteScored = allNotes
+        .map((note) => {
+          const srv = hostMap.get(note.serverId)
+          const score = scoreNote(note, srv, parsed)
+          if (score === null) return null
+          return {
+            score,
+            item: {
+              id: `note-${note.id}`,
+              group: '主机备忘录',
+              category: '备忘' as Category,
+              icon: 'description',
+              title: note.title,
+              detail: (note.content || '').replace(/\s+/g, ' ').slice(0, 48) || note.category || '未分类',
+              meta: srv?.name || '备忘',
+              open: () =>
+                hosts.some((host) => host.id === note.serverId)
+                  ? navigate('servers', { serverId: note.serverId, noteId: note.id })
+                  : navigate('notes', { noteId: note.id }),
+            },
+          }
+        })
+        .filter((x): x is { score: number; item: Result } => x !== null)
+      if (parsed.terms.length) noteScored.sort((a, b) => b.score - a.score)
+      for (const entry of noteScored) items.push(entry.item)
+    }
+
+    return items
+  }, [
+    hosts,
+    remote.data,
+    docker.records,
+    localNotes.data,
+    parsed,
+    scope,
+    value,
+    hasMods,
+    hasSshMod,
+    hasDockerMod,
+    hasHostMod,
+    hasNoteMod,
+    hasActionMod,
+    isSshDockerCombo,
+    ssh,
+    user,
+    allowed,
+    addServer,
+  ])
+
   const active = Math.min(index, Math.max(0, matches.length - 1))
   useEffect(() => {
     list.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' })
   }, [active, scope, value])
+
   function open(item?: Result) {
     if (!item) return
     onClose()
@@ -117,6 +377,20 @@ export function Search({ onClose, initial = '', addServer }: { onClose: () => vo
     select('全部')
     input.current?.focus()
   }
+  function insertPrefix(insertText: string) {
+    setText(applyPrefixSuggestion(text, insertText))
+    focus(0)
+    input.current?.focus()
+  }
+  function clearPrefix() {
+    setText(parsed.text)
+    focus(0)
+    input.current?.focus()
+  }
+
+  const showSuggestions = parsed.isTypingPrefix && parsed.suggestions.length > 0
+  const showActivePrefix = !showSuggestions && parsed.hasPrefix && parsed.modules.length > 0
+
   return (
     <Panel kind="palette" title="随处搜索" onClose={onClose} className="search-palette">
       <div className="search-box inline cmd-palette-head">
@@ -132,7 +406,7 @@ export function Search({ onClose, initial = '', addServer }: { onClose: () => vo
           aria-activedescendant={matches.length ? `match-${active}` : undefined}
           autoComplete="off"
           spellCheck={false}
-          placeholder="搜索辰林统一服务器管理（主机、容器、备忘、快捷操作）..."
+          placeholder="支持拼音/模糊搜索，或用 @ssh / @docker / @s-d 精准筛选..."
           value={text}
           onChange={(event) => {
             setText(event.target.value)
@@ -149,9 +423,14 @@ export function Search({ onClose, initial = '', addServer }: { onClose: () => vo
               event.preventDefault()
               open(matches[active])
             }
-            if (event.key === 'Tab' && !event.shiftKey) {
+            if (event.key === 'Tab') {
               event.preventDefault()
-              select(categories[(categories.indexOf(scope) + 1) % categories.length])
+              if (showSuggestions) {
+                insertPrefix(parsed.suggestions[0].insertText)
+                return
+              }
+              const delta = event.shiftKey ? -1 : 1
+              select(categories[(categories.indexOf(scope) + delta + categories.length) % categories.length])
               focus(0)
             }
           }}
@@ -159,28 +438,70 @@ export function Search({ onClose, initial = '', addServer }: { onClose: () => vo
         {text && <IconButton icon="close" label="清空输入" onClick={clear} />}
         {!mobile && <kbd className="cmd-kbd-hint">Shift ×3</kbd>}
       </div>
+      {(showSuggestions || showActivePrefix) && (
+        <div className="cmd-prefix-bar">
+          {showSuggestions ? (
+            <>
+              <span className="cmd-prefix-label">
+                <Icon name="auto_awesome" />
+                <span>模块前缀{!mobile && '（Tab 补全）'}：</span>
+              </span>
+              {parsed.suggestions.map((sg, i) => (
+                <button
+                  key={sg.prefix}
+                  type="button"
+                  className={`cmd-prefix-sugg${i === 0 ? ' is-top' : ''}`}
+                  title={sg.desc}
+                  onClick={() => insertPrefix(sg.insertText)}
+                >
+                  <code>{sg.prefix}</code>
+                  <span>{sg.label}</span>
+                </button>
+              ))}
+            </>
+          ) : (
+            <>
+              <span className="cmd-prefix-label">
+                已识别{' '}
+                <code>{parsed.prefixTokens.map((t) => t.raw).join(' ')}</code>：
+              </span>
+              {parsed.modules.map((mid) => {
+                const mod = MODULE_BY_ID.get(mid)
+                return mod ? (
+                  <span key={mid} className="cmd-prefix-tag">
+                    <Icon name={mod.icon} />
+                    <span>{mod.label}</span>
+                  </span>
+                ) : null
+              })}
+              {isSshDockerCombo && (
+                <span className="cmd-prefix-label">· 联查含 Docker 的 SSH 主机</span>
+              )}
+              <button type="button" className="cmd-prefix-clear" onClick={clearPrefix}>
+                清除前缀
+              </button>
+            </>
+          )}
+        </div>
+      )}
       <div className="panel-body search-results cmd-palette-body" ref={list}>
         {loading && <Loading label="正在搜索" />}
         <ErrorText text={remote.error} retry={remote.reload} />
         {!matches.length && !loading && !remote.error && (
           <Empty title={value ? `没有匹配「${value}」的结果` : '输入关键词开始搜索'} icon="search_off">
             {value && (
-              <p className="muted">找到 0 台，共 {hosts.length} 台主机。可切换搜索范围或换个关键词。</p>
+              <p className="muted">
+                找到 0 台，共 {hosts.length} 台主机。支持全拼/简拼/模糊音，或输入 @ssh / @docker / @s-d。
+              </p>
             )}
             <Button onClick={clear}>清空搜索</Button>
           </Empty>
         )}
         <div role="listbox" id="search-results" aria-label="搜索结果">
           {matches.map((item, i) => (
-            <div key={`${item.category}-${i}`}>
-              {!mobile && matches[i - 1]?.category !== item.category && (
-                <div className="cmd-group-title">
-                  {
-                    { 操作: '快捷操作', 主机: '主机节点', 容器: 'Docker 容器', 备忘: '备忘录', 全部: '全部' }[
-                      item.category
-                    ]
-                  }
-                </div>
+            <div key={item.id}>
+              {matches[i - 1]?.group !== item.group && (
+                <div className="cmd-group-title">{item.group}</div>
               )}
               <button
                 className={mobile ? 'list-action' : `cmd-item ${active === i ? 'active' : ''}`}
@@ -192,13 +513,17 @@ export function Search({ onClose, initial = '', addServer }: { onClose: () => vo
               >
                 <md-icon className="cmd-item-ico">{item.icon}</md-icon>
                 <span className={mobile ? 'grow break' : 'cmd-item-main'}>
-                  <span className="cmd-item-title">{item.title}</span>
-                  <small className={mobile ? 'subtle' : 'cmd-item-sub'}>{item.detail}</small>
+                  <span className="cmd-item-title">
+                    <Highlight text={item.title} query={parsed} />
+                  </span>
+                  <small className={mobile ? 'subtle' : 'cmd-item-sub'}>
+                    <Highlight text={item.detail} query={parsed} />
+                  </small>
                 </span>
                 <small
-                  className={mobile ? 'subtle' : `cmd-item-meta ${item.category === '操作' ? 'kbd' : ''}`}
+                  className={mobile ? 'subtle' : `cmd-item-meta ${item.isKbd ? 'kbd' : ''}`}
                 >
-                  {item.category}
+                  {item.meta}
                 </small>
               </button>
             </div>
@@ -208,7 +533,7 @@ export function Search({ onClose, initial = '', addServer }: { onClose: () => vo
       <footer className={mobile ? 'stack' : 'cmd-palette-foot'}>
         <div className={mobile ? 'scroll-row' : 'cmd-filter-tabs'}>
           {categories.map((category) => (
-            <Chip
+            <Tag
               key={category}
               active={scope === category}
               onClick={() => {
@@ -218,7 +543,7 @@ export function Search({ onClose, initial = '', addServer }: { onClose: () => vo
               }}
             >
               {category}
-            </Chip>
+            </Tag>
           ))}
         </div>
         {!mobile && (

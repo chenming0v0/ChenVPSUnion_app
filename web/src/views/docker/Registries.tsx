@@ -4,7 +4,7 @@ import { useAction, useRemote } from '../../api/hooks'
 import type { Registry } from '../../api/types'
 import { AsyncState, Confirm, Copy, Empty, ErrorText, Panel } from '../../components/Common'
 import { searchText } from '../../components/format'
-import { Button, Field, Password, Submit } from '../../components/md'
+import { Button, Field, Icon, Password, Submit } from '../../components/md'
 import { notify, useProfile, useRevision } from '../../stores/app'
 
 export function RegistryForm({ onClose, saved }: { onClose: () => void; saved: () => void }) {
@@ -16,7 +16,13 @@ export function RegistryForm({ onClose, saved }: { onClose: () => void; saved: (
     saved()
   }
   return (
-    <Panel title="添加仓库" onClose={onClose} busy={action.busy}>
+    <Panel
+      icon="inventory_2"
+      title="添加仓库"
+      subtitle="配置私有或加速镜像仓库地址与认证信息"
+      onClose={onClose}
+      busy={action.busy}
+    >
       <form
         className="panel-form"
         autoComplete="off"
@@ -27,15 +33,26 @@ export function RegistryForm({ onClose, saved }: { onClose: () => void; saved: (
         }}
       >
         <div className="panel-body stack">
-          <Field label="仓库名称" name="name" required data-focus="" />
-          <Field label="仓库地址" name="url" required placeholder="https://" spellCheck={false} />
-          <Field label="用户名（选填）" name="user" />
-          <Password label="密码或访问令牌（选填）" name="password" autoComplete="new-password" />
-          <Field label="备注（选填）" name="remark" />
+          <section className="cf-section">
+            <div className="cf-section-head">
+              <Icon name="dns" />
+              仓库信息与凭据
+            </div>
+            <Field label="仓库名称" name="name" required data-focus="" />
+            <Field label="仓库地址" name="url" required placeholder="https://" spellCheck={false} />
+            <div className="cf-grid-2">
+              <Field label="用户名（选填）" name="user" />
+              <Password label="密码或访问令牌（选填）" name="password" autoComplete="new-password" />
+            </div>
+            <Field label="备注（选填）" name="remark" />
+          </section>
         </div>
         <footer className="stack">
           <ErrorText text={action.error} />
           <div className="actions">
+            <Button variant="text" disabled={action.busy} onClick={onClose}>
+              取消
+            </Button>
             <Submit busy={action.busy}>保存仓库</Submit>
           </div>
         </footer>

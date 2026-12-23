@@ -150,13 +150,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.dk-host-chip {
+.dk-host-tag {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   color: var(--md-sys-color-on-surface-variant);
 }
-.dk-host-chip md-icon {
+.dk-host-tag md-icon {
   font-size: 13px;
   width: 13px;
   height: 13px;
@@ -219,7 +219,7 @@
   color: var(--md-sys-color-primary);
   font-size: 11px;
 }
-.dk-port-chips {
+.dk-port-tags {
   display: flex;
   flex: 1;
   align-items: center;
@@ -228,7 +228,7 @@
   min-width: 0;
   overflow: hidden;
 }
-.dk-port-chip {
+.dk-port-tag {
   display: inline-flex;
   align-items: center;
   flex-shrink: 0;
@@ -241,10 +241,10 @@
   font-size: 11px;
   white-space: nowrap;
 }
-.dk-port-chip[hidden] {
+.dk-port-tag[hidden] {
   display: none;
 }
-.dk-port-chip.is-more {
+.dk-port-tag.is-more {
   background: rgba(255, 255, 255, 0.06);
   border-color: rgba(255, 255, 255, 0.12);
   color: var(--md-sys-color-on-surface-variant);

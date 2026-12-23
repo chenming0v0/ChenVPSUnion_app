@@ -129,8 +129,14 @@ export function MemberDetail({
     notify(`已${confirm}成员 ${member.name}`)
   }
   return (
-    <Panel className="member-sheet" title="成员权限详情（只读）" heading="成员详情" onClose={onClose}>
-      <hr className="member-head-divider" />
+    <Panel
+      className="member-sheet"
+      icon="person"
+      title="成员权限详情（只读）"
+      heading="成员详情"
+      subtitle={`${member.name} · ${member.role}`}
+      onClose={onClose}
+    >
       <MemberReadout member={member} group={groupName(groups, member.groupId)} total={total} />
       {!self && !owner && (
         <footer className="actions">
@@ -257,8 +263,8 @@ export function Team({ desktopQuery, clearSearch }: { desktopQuery: string; clea
             <div className="m3-m-mgmt-head">
               <span className="m3-m-mgmt-title"><Icon name="person_add" />用户管理</span>
               <div className="m3-m-summary-row">
-                <span className="m3-mgmt-summary-chip ok">正常 {all.length - paused}</span>
-                <span className="m3-mgmt-summary-chip err">暂停 {paused}</span>
+                <span className="m3-mgmt-summary-tag ok">正常 {all.length - paused}</span>
+                <span className="m3-mgmt-summary-tag err">暂停 {paused}</span>
               </div>
             </div>
             <button

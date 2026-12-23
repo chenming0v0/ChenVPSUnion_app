@@ -19,6 +19,7 @@
 .picker-list { max-height: min(254px,36dvh); overflow: auto; border: 1px solid var(--border); border-radius: 14px; padding: 7px 12px; }
 .picker-list .check { min-height: 42px; font-size: 13px; }
 .picker-list .check + .check { border-top: 1px solid var(--border); }
+.picker-list mark { background: rgba(168, 199, 250, 0.24); color: var(--md-sys-color-primary); border-radius: 3px; padding: 0 1px; }
 .permission-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 .permission-grid label { padding: 10px; border: 1px solid var(--border); border-radius: 12px; font-size: 13px; }
 .permission-grid label:has(:checked) { border-color: #a8c7fa70; background: #a8c7fa12; }

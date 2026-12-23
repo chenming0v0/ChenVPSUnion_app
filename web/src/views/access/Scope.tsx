@@ -1,9 +1,12 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { canGrant, permissions } from '../../api/permissions'
-import type { Host } from '../../api/types'
+import type { Host, Server } from '../../api/types'
 import { ErrorText } from '../../components/Common'
+import { Highlight } from '../../components/Highlight'
 import { Button, Icon } from '../../components/md'
-import { searchText, toggle } from '../../components/format'
+import { toggle } from '../../components/format'
+import { parseQuery } from '../../components/search-engine'
+import { scoreServer } from '../../components/search-helpers'
 import { useProfile, useServers } from '../../stores/app'
 import './access.css'
 import './desktop-access.css'
@@ -54,7 +57,14 @@ interface PickerProps {
 export function HostPicker({ selected, onChange, error }: PickerProps) {
   const hosts = useServers()
   const [q, search] = useState('')
-  const matches = hosts.filter((host) => searchText(q, host.name, host.ip, host.region, host.provider))
+  const parsed = useMemo(() => parseQuery(q), [q])
+  const matches = useMemo(() => {
+    const scored = hosts
+      .map((host) => ({ host, score: scoreServer(host, parsed) }))
+      .filter((x): x is { host: Server; score: number } => x.score !== null)
+    if (parsed.terms.length) scored.sort((a, b) => b.score - a.score)
+    return scored.map((x) => x.host)
+  }, [hosts, parsed])
   const hidden = selected.filter((id) => !hosts.some((host) => host.id === id))
   return (
     <section className="stack picker" data-testid="host-picker">
@@ -89,8 +99,8 @@ export function HostPicker({ selected, onChange, error }: PickerProps) {
               checked={selected.includes(host.id)}
               onChange={() => onChange(toggle(selected, host.id))}
             />
-            <span className="grow break">{host.name}</span>
-            <code>{host.ip}</code>
+            <span className="grow break"><Highlight text={host.name} query={parsed} /></span>
+            <code><Highlight text={host.ip} query={parsed} /></code>
           </label>
         ))}
         {!matches.length && <p className="muted">{hosts.length ? '没有匹配的主机' : '暂无可选主机'}</p>}

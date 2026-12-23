@@ -298,7 +298,7 @@ export function TopBar({
       }
       autoComplete="off"
       spellCheck={false}
-      placeholder={mobile ? '搜索主机、Docker、备忘...' : '搜索主机名、IP、Docker 容器、密码备忘...'}
+      placeholder={mobile ? '拼音 / 简拼搜索主机、Docker、备忘...' : '拼音 / 简拼搜索主机、IP、Docker、备忘...'}
       value={pageSearch ? pageQuery : undefined}
       key={pageSearch ? 'docker' : 'global'}
       onClick={() => {

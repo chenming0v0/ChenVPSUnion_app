@@ -110,12 +110,12 @@ export function TeamList({ groups, members, filtered, total, paused, self, selec
         </div>
         <div className="m3-mgmt-head-right">
           {['active', 'paused'].map((key) => (
-            <button key={key} className={`m3-mgmt-summary-chip ${key === 'active' ? 'ok' : 'err'}${status === key ? ' active' : ''}`}
+            <button key={key} className={`m3-mgmt-summary-tag ${key === 'active' ? 'ok' : 'err'}${status === key ? ' active' : ''}`}
               aria-pressed={status === key} onClick={() => change('status', key === status ? '' : key)}>
               {key === 'active' ? `正常 ${members.length - paused}` : `暂停 ${paused}`}
             </button>
           ))}
-          <span className="m3-mgmt-summary-chip team-total-hosts">主机 {total}</span>
+          <span className="m3-mgmt-summary-tag team-total-hosts">主机 {total}</span>
           <button className={`m3-density-btn${compact ? ' active' : ''}`} aria-pressed={compact} title="切换列表密度"
             onClick={() => {
               setCompact(!compact)
