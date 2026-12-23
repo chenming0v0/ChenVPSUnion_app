@@ -12,17 +12,19 @@ import (
 	"github.com/chenming0v0/ChenVPSUnion_app/backend/internal/store"
 )
 
-const webTTL = 7 * 24 * time.Hour
+const webTTL = 30 * 24 * time.Hour
+const sessionWebTTL = 24 * time.Hour
 const appTTL = 30 * 24 * time.Hour
 const accessTTL = 30 * time.Minute
 
 type sessionResponse struct {
-	User      sessionUser     `json:"user"`
-	SiteTitle string          `json:"siteTitle"`
-	Settings  json.RawMessage `json:"settings"`
-	Access    string          `json:"accessToken,omitempty"`
-	Refresh   string          `json:"refreshToken,omitempty"`
-	cookie    string
+	User         sessionUser     `json:"user"`
+	SiteTitle    string          `json:"siteTitle"`
+	Settings     json.RawMessage `json:"settings"`
+	Access       string          `json:"accessToken,omitempty"`
+	Refresh      string          `json:"refreshToken,omitempty"`
+	cookie       string
+	cookieMaxAge int
 }
 
 func (a *App) sessionInfo(q store.Queryer, u user) (sessionResponse, error) {
@@ -40,12 +42,21 @@ func (a *App) me(_ http.ResponseWriter, _ *http.Request, p principal) (any, erro
 	return a.sessionInfo(a.db, p.user)
 }
 func (a *App) newSession(tx *sql.Tx, r *http.Request, u user, android bool) (sessionResponse, error) {
+	return a.newSessionWithRemember(tx, r, u, android, true)
+}
+func (a *App) newSessionWithRemember(tx *sql.Tx, r *http.Request, u user, android, remember bool) (sessionResponse, error) {
 	out, err := a.sessionInfo(tx, u)
 	if err != nil {
 		return out, err
 	}
 	raw := security.Token()
-	expires := time.Now().Add(webTTL).Unix()
+	ttl := webTTL
+	maxAge := int(webTTL.Seconds())
+	if !remember {
+		ttl = sessionWebTTL
+		maxAge = 0
+	}
+	expires := time.Now().Add(ttl).Unix()
 	var refreshHash, refreshExpires any
 	if android {
 		out.Access = raw
@@ -55,6 +66,7 @@ func (a *App) newSession(tx *sql.Tx, r *http.Request, u user, android bool) (ses
 		expires = time.Now().Add(accessTTL).Unix()
 	} else {
 		out.cookie = raw
+		out.cookieMaxAge = maxAge
 		if old, e := r.Cookie("cvu_session"); e == nil {
 			if _, err = tx.Exec(`DELETE FROM sessions WHERE digest=?`, security.Digest(old.Value)); err != nil {
 				return out, err
@@ -74,7 +86,9 @@ func shorten(s string, n int) string {
 	return s[:n]
 }
 func (a *App) setCookie(w http.ResponseWriter, r *http.Request, raw string) {
-	age := int(webTTL.Seconds())
+	a.setCookieWithAge(w, r, raw, int(webTTL.Seconds()))
+}
+func (a *App) setCookieWithAge(w http.ResponseWriter, r *http.Request, raw string, age int) {
 	if raw == "" {
 		age = -1
 	}
@@ -85,7 +99,7 @@ func (a *App) finishSession(w http.ResponseWriter, r *http.Request, out sessionR
 		return nil, err
 	}
 	if out.cookie != "" {
-		a.setCookie(w, r, out.cookie)
+		a.setCookieWithAge(w, r, out.cookie, out.cookieMaxAge)
 	}
 	return out, nil
 }
@@ -107,10 +121,14 @@ func (a *App) passwordOK(password, hash string) bool {
 	return security.Verify(password, hash)
 }
 func (a *App) login(w http.ResponseWriter, r *http.Request, _ principal) (any, error) {
-	var f struct{ Email, Password, Code, Client string }
+	var f struct {
+		Email, Password, Code, Client string
+		Remember                      *bool `json:"remember"`
+	}
 	if err := decode(r, &f); err != nil {
 		return nil, err
 	}
+	remember := f.Remember == nil || *f.Remember
 	f.Email = strings.TrimSpace(f.Email)
 	var id, hash string
 	err := a.db.QueryRow(`SELECT id,password FROM users WHERE email=? AND status='active'`, f.Email).Scan(&id, &hash)
@@ -148,7 +166,7 @@ func (a *App) login(w http.ResponseWriter, r *http.Request, _ principal) (any, e
 				return e
 			}
 		}
-		out, e = a.newSession(tx, r, u, f.Client == "android")
+		out, e = a.newSessionWithRemember(tx, r, u, f.Client == "android", remember)
 		if e != nil {
 			return e
 		}

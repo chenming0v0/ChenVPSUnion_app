@@ -138,9 +138,13 @@ func (a *App) Handler() http.Handler {
 		r.Post("/setup/init", a.handle(a.initOwner, true))
 		r.Post("/auth/login", a.handle(a.login, true))
 		r.Post("/auth/refresh", a.handle(a.refresh, true))
+		r.Post("/auth/qr/create", a.handle(a.qrCreate, true))
+		r.Post("/auth/qr/poll", a.handle(a.qrPoll, true))
 		r.Post("/agent/enroll", a.handle(a.enroll, true))
 		auth := func(fn endpoint) http.HandlerFunc { return a.handle(fn, false) }
 		r.Post("/auth/logout", auth(a.logout))
+		r.Post("/auth/qr/scan", auth(a.qrScan))
+		r.Post("/auth/qr/confirm", auth(a.qrConfirm))
 		r.Get("/me", auth(a.me))
 		r.Patch("/me", auth(a.updateProfile))
 		r.Get("/navigation", auth(a.navigation))
