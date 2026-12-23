@@ -8,7 +8,7 @@ import { Button, Field, Icon, Submit, Toggle } from '../../components/md'
 import { android, nativeWrite, offline, serverOrigin, type CacheStatus } from '../../platform/native'
 import { clearCache, syncNotes } from '../../platform/snapshot'
 import { configure, navigate, notify, refreshAll, useApp, useProfile, useRevision, useServers } from '../../stores/app'
-import { hasSsh, openTab } from '../../stores/terminal'
+import { openTab } from '../../stores/terminal'
 import { DeviceSessions, TwoFactor } from './Security'
 
 function AndroidSettings() {
@@ -194,7 +194,7 @@ export function Settings({ addServer }: { addServer: () => void }) {
   const mobile = useMobile()
   const { user, settings } = useProfile()
   const allServers = useServers()
-  const servers = can(user, 'bash:exec') ? allServers.filter(hasSsh) : []
+  const servers = can(user, 'bash:exec') ? allServers : []
   const [tab, setTab] = useState<SettingsTabId>('hosts')
   const [hostQuery, setHostQuery] = useState('')
   const [defaultServerId, choose] = useState(settings.defaultServerId || '')
@@ -230,7 +230,7 @@ export function Settings({ addServer }: { addServer: () => void }) {
     useApp.setState((state) => (state.profile ? { profile: { ...state.profile, settings: value } } : {}))
     notify('系统设置已保存')
   }
-  const primary = servers.find((host) => host.id === defaultServerId)
+  const primary = servers.find((host) => host.id === defaultServerId) ?? servers[0]
   const filteredServers = servers.filter((host) => searchText(hostQuery, host.name, host.ip, host.region, host.username))
 
   function toggleCompactList() {
@@ -296,7 +296,7 @@ export function Settings({ addServer }: { addServer: () => void }) {
                     aria-label="筛选默认宿主机"
                     value={hostQuery}
                     onChange={(event) => setHostQuery(event.target.value)}
-                    placeholder="筛选主机名、IP、地区..."
+                    placeholder="支持拼音/模糊筛选主机名、IP、地区..."
                     autoComplete="off"
                   />
                 </div>
@@ -306,7 +306,7 @@ export function Settings({ addServer }: { addServer: () => void }) {
 
             <div className="d-settings-host-list">
               {filteredServers.map((host) => {
-                const selected = host.id === defaultServerId
+                const selected = host.id === primary?.id
                 return (
                   <button
                     key={host.id}
@@ -323,7 +323,7 @@ export function Settings({ addServer }: { addServer: () => void }) {
                         {selected && <span className="d-term-default-badge">默认宿主机</span>}
                       </div>
                       <div className="mono">
-                        {host.username}@{host.ip}:{host.port} · {host.region}
+                        {host.username || 'root'}@{host.ip}:{host.port} · {host.region}
                       </div>
                     </div>
                     <Icon name={selected ? 'radio_button_checked' : 'radio_button_unchecked'} />
@@ -337,11 +337,11 @@ export function Settings({ addServer }: { addServer: () => void }) {
 
             <ErrorText text={action.error} />
             <div className="m3-settings-foot">
-              <span className="m3-settings-field-help">共 {servers.length} 台可用 SSH 主机{changed && ' · 更改尚未保存'}</span>
+              <span className="m3-settings-field-help">共 {servers.length} 台可用主机{changed ? ' · 更改尚未保存' : ' · 切换默认宿主机即时生效'}</span>
               <div className="m3-settings-foot-actions">
                 {canAddServer(user) && (
                   <button type="button" className="m3-tool-btn outlined" onClick={addServer}>
-                    <Icon name="add" /><span>接入新主机</span>
+                    <Icon name="add" /><span>接入主机</span>
                   </button>
                 )}
                 <button type="button" className="m3-tool-btn tonal" disabled={!primary} onClick={() => primary && openTab(primary)}>
@@ -402,7 +402,7 @@ export function Settings({ addServer }: { addServer: () => void }) {
                     <button
                       key={n}
                       type="button"
-                      className={`term-key-chip ${fontSize === n ? 'active' : ''}`}
+                      className={`term-key-tag ${fontSize === n ? 'active' : ''}`}
                       onClick={() => resize(n)}
                     >
                       {n}px

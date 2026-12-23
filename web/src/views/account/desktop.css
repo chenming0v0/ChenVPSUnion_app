@@ -24,7 +24,7 @@
 .data-table tbody tr:last-child td { border-bottom: none; }
 .data-table tbody tr:hover td { background: rgba(255, 255, 255, 0.04); }
 
-.term-key-chip {
+.term-key-tag {
   height: 26px;
   padding: 0 10px;
   border-radius: 7px;
@@ -38,7 +38,7 @@
   flex-shrink: 0;
   transition: background 0.14s, color 0.14s;
 }
-.term-key-chip:hover {
+.term-key-tag:hover {
   background: var(--md-sys-color-surface-container-highest);
   color: var(--md-sys-color-on-surface);
 }
@@ -346,7 +346,7 @@
   border-top: none;
   padding-top: 4px;
 }
-.term-key-chip.active {
+.term-key-tag.active {
   background: var(--md-sys-color-primary-container);
   color: var(--md-sys-color-on-primary-container);
 }

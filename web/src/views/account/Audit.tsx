@@ -281,7 +281,7 @@ function AuditList({ result, list, host, choose, keyword, setKeyword }: AuditLis
         <div className="audit-summary">
           {['成功', '失败'].map((label) => (
             <button key={label} type="button" aria-pressed={status === label}
-              className={`m3-mgmt-summary-chip ${label === '成功' ? 'ok' : 'err'} ${status === label ? 'active' : ''}`}
+              className={`m3-mgmt-summary-tag ${label === '成功' ? 'ok' : 'err'} ${status === label ? 'active' : ''}`}
               onClick={() => setStatus(status === label ? '' : label)}>
               {label} {all.filter((item) => outcome(item) === label).length}
             </button>
@@ -382,9 +382,9 @@ function AuditList({ result, list, host, choose, keyword, setKeyword }: AuditLis
               <span>操作日志</span>
             </span>
             <div className="m3-m-summary-row">
-              <span className="m3-mgmt-summary-chip">全部 {all.length}</span>
-              <span className="m3-mgmt-summary-chip ok">成功 {all.filter((item) => outcome(item) === '成功').length}</span>
-              <span className="m3-mgmt-summary-chip err">失败 {all.filter((item) => outcome(item) === '失败').length}</span>
+              <span className="m3-mgmt-summary-tag">全部 {all.length}</span>
+              <span className="m3-mgmt-summary-tag ok">成功 {all.filter((item) => outcome(item) === '成功').length}</span>
+              <span className="m3-mgmt-summary-tag err">失败 {all.filter((item) => outcome(item) === '失败').length}</span>
             </div>
           </div>
           <button type="button" className="m3-m-tools-toggle" aria-expanded={tools} onClick={() => showTools(!tools)}>

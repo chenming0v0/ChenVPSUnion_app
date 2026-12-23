@@ -657,7 +657,7 @@ dialog.m-account-sheet {
 }
 
 /* 横向可滑动作胶囊条（您可添加更多登录选项） */
-.m-acc-chip-strip {
+.m-acc-tag-strip {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -666,10 +666,10 @@ dialog.m-account-sheet {
   scrollbar-width: none;
   flex-shrink: 0;
 }
-.m-acc-chip-strip::-webkit-scrollbar {
+.m-acc-tag-strip::-webkit-scrollbar {
   display: none;
 }
-.m-acc-outline-chip {
+.m-acc-outline-tag {
   height: 34px;
   padding: 0 12px;
   border-radius: 10px;
@@ -685,11 +685,11 @@ dialog.m-account-sheet {
   cursor: pointer;
   flex-shrink: 0;
 }
-.m-acc-outline-chip md-icon {
+.m-acc-outline-tag md-icon {
   font-size: 16px;
   color: #a8c7fa;
 }
-.m-acc-outline-chip:active {
+.m-acc-outline-tag:active {
   background: rgba(168, 199, 250, 0.12);
 }
 
@@ -759,3 +759,5 @@ dialog.m-account-sheet {
 .m-acc-footer-links button:active {
   color: #e3e3e3;
 }
+
+.m-scan-body{align-items:center;text-align:center}.m-scan-viewfinder{position:relative;width:min(72vw,280px);aspect-ratio:1;border:1px solid var(--md-sys-color-outline-variant);border-radius:24px;display:grid;place-items:center;overflow:hidden;background:var(--md-sys-color-surface-container-low)}.m-scan-viewfinder>md-icon{font-size:88px;width:88px;height:88px;opacity:.16}.m-scan-corner{position:absolute;width:30px;height:30px;border-color:var(--primary);border-style:solid}.m-scan-corner.tl{top:20px;left:20px;border-width:3px 0 0 3px;border-radius:8px 0 0}.m-scan-corner.tr{top:20px;right:20px;border-width:3px 3px 0 0;border-radius:0 8px 0 0}.m-scan-corner.bl{bottom:20px;left:20px;border-width:0 0 3px 3px;border-radius:0 0 0 8px}.m-scan-corner.br{bottom:20px;right:20px;border-width:0 3px 3px 0;border-radius:0 0 8px}.m-scan-laser{position:absolute;left:24px;right:24px;top:50%;height:2px;background:var(--primary);box-shadow:0 0 12px var(--primary)}.m-scan-hint{font-size:13px;line-height:1.7;color:var(--md-sys-color-on-surface-variant)}.m-scan-confirm-ico{align-self:center;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container)}.m-scan-confirm-ico md-icon{font-size:30px}.m-scan-confirm-title,.m-scan-confirm-sub{text-align:center;margin:0}.m-scan-warn-box{display:flex;align-items:center;gap:8px;padding:12px;border-radius:12px;background:var(--md-sys-color-error-container);color:var(--md-sys-color-on-error-container);font-size:12px}
