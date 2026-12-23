@@ -1,12 +1,14 @@
-import { useState, Fragment, type ReactNode } from 'react'
-import { RequestError, currentOrigin } from '../../api/client'
+import { useCallback, useEffect, useMemo, useRef, useState, Fragment, type ReactNode } from 'react'
+import { RequestError, currentOrigin, message, request, sessionGeneration } from '../../api/client'
 import { useAction, useMobile } from '../../api/hooks'
+import type { LoginResult } from '../../api/types'
 import { ErrorText, Loading } from '../../components/Common'
 import { Button, Field, Icon, Submit } from '../../components/md'
 import { android } from '../../platform/native'
-import { authenticate, boot, configure, finishSetup, useApp } from '../../stores/app'
+import { authenticate, boot, completeLogin, configure, finishSetup, useApp } from '../../stores/app'
 import './auth.css'
 import './login.css'
+import QRCode from 'qrcode'
 
 function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
@@ -65,14 +67,24 @@ function AuthField({
     </div>
   )
 }
-function RememberEmail({ enabled, change }: { enabled: boolean; change: (value: boolean) => void }) {
+function RememberRow({
+  enabled,
+  change,
+  centered = false,
+}: {
+  enabled: boolean
+  change: (value: boolean) => void
+  centered?: boolean
+}) {
   return (
-    <div className="bt-auth-remember-row">
+    <div className={`bt-auth-remember-row${centered ? ' centered' : ''}`}>
       <label className="bt-auth-remember-label">
         <md-checkbox checked={enabled} onChange={() => change(!enabled)} />
-        <span>记住账号</span>
+        <span>默认记住30天</span>
       </label>
-      <span className="bt-auth-remember-hint">仅在本机保存邮箱</span>
+      {!centered && (
+        <span className="bt-auth-remember-hint">{enabled ? '30 天内免重登' : '仅本次会话有效'}</span>
+      )}
     </div>
   )
 }
@@ -282,7 +294,7 @@ function Setup() {
                     value={confirm}
                     onValue={setConfirm}
                   />
-                  <RememberEmail enabled={remember} change={setRemember} />
+                  <RememberRow enabled={remember} change={setRemember} />
                 </>
               ) : (
                 <>
@@ -364,8 +376,68 @@ function Setup() {
     </main>
   )
 }
+interface QrCreateResponse {
+  token: string
+  secret: string
+  code: string
+  qrPayload: string
+  expiresIn: number
+  expiresAt: number
+}
+
+interface QrPollResponse {
+  status: 'waiting' | 'scanned' | 'expired' | 'rejected' | 'confirmed'
+  expiresIn?: number
+  scannerDevice?: string
+  session?: LoginResult
+}
+
+function QrMatrixSvg({ payload }: { payload: string }) {
+  const svg = useMemo(() => {
+    if (!payload) return null
+    try {
+      const qr = QRCode.create(payload, { errorCorrectionLevel: 'H' })
+      const size = qr.modules.size
+      const data = qr.modules.data
+      const parts: string[] = []
+      for (let r = 0; r < size; r += 1) {
+        const offset = r * size
+        for (let c = 0; c < size; c += 1) {
+          if (data[offset + c]) parts.push(`M${c} ${r}h1v1h-1z`)
+        }
+      }
+      return { size, path: parts.join('') }
+    } catch {
+      return null
+    }
+  }, [payload])
+
+  if (!svg) return <span className="bt-auth-qr-loading">二维码生成中</span>
+  return (
+    <svg
+      className="bt-auth-qr-svg"
+      viewBox={`0 0 ${svg.size} ${svg.size}`}
+      shapeRendering="crispEdges"
+      role="img"
+      aria-label="辰林APP扫码登录二维码"
+    >
+      <rect width={svg.size} height={svg.size} fill="#ffffff" />
+      <path d={svg.path} fill="#111318" />
+    </svg>
+  )
+}
+
 function Login() {
   const mobile = useMobile()
+  const [mode, setMode] = useState<'password' | 'qr'>('password')
+  const [cornerTipVisible, setCornerTipVisible] = useState(true)
+  const [qrStatus, setQrStatus] = useState<'waiting' | 'scanned' | 'expired' | 'rejected' | 'confirmed'>('waiting')
+  const [qrSession, setQrSession] = useState<QrCreateResponse | null>(null)
+  const [qrSecondsLeft, setQrSecondsLeft] = useState(120)
+  const [scannerDevice, setScannerDevice] = useState('')
+  const [qrError, setQrError] = useState('')
+  const qrGenRef = useRef(0)
+
   const accounts = useApp((s) => s.accounts)
   const [saved] = useState(() => {
     try {
@@ -374,18 +446,138 @@ function Login() {
       return ''
     }
   })
-  const [remember, setRemember] = useState(!!saved)
+  const [remember, setRemember] = useState(true)
+  const rememberRef = useRef(remember)
+  rememberRef.current = remember
   const [email, setEmail] = useState(useApp.getState().email || saved)
   const [password, setPassword] = useState('')
   const [visible, show] = useState(false)
   const [code, setCode] = useState('')
   const [twoFactor, verify] = useState(false)
   const action = useAction()
+
+  const createQrSession = useCallback(async () => {
+    const gen = ++qrGenRef.current
+    setQrError('')
+    setScannerDevice('')
+    setQrStatus('waiting')
+    setQrSecondsLeft(120)
+    try {
+      const created = await request<QrCreateResponse>('/auth/qr/create', {
+        method: 'POST',
+        body: { remember: rememberRef.current },
+        anonymous: true,
+      })
+      if (gen !== qrGenRef.current) return
+      setQrSession(created)
+      setQrSecondsLeft(created.expiresIn || 120)
+      setQrStatus('waiting')
+    } catch (err) {
+      if (gen !== qrGenRef.current) return
+      setQrError(message(err))
+      setQrStatus('expired')
+      setQrSecondsLeft(0)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (mode !== 'qr') {
+      qrGenRef.current += 1
+      return
+    }
+    void createQrSession()
+    return () => {
+      qrGenRef.current += 1
+    }
+  }, [mode, createQrSession])
+
+  useEffect(() => {
+    if (mode !== 'qr' || qrStatus !== 'waiting' || !qrSession) return
+    const timer = window.setInterval(() => {
+      setQrSecondsLeft((left) => {
+        if (left <= 1) {
+          setQrStatus('expired')
+          return 0
+        }
+        return left - 1
+      })
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [mode, qrStatus, qrSession])
+
+  useEffect(() => {
+    if (mode !== 'qr' || !qrSession) return
+    if (qrStatus !== 'waiting' && qrStatus !== 'scanned') return
+    const gen = qrGenRef.current
+    const controller = new AbortController()
+    let timer: number | undefined
+
+    const poll = async () => {
+      if (controller.signal.aborted || gen !== qrGenRef.current) return
+      try {
+        const expected = sessionGeneration()
+        const res = await request<QrPollResponse>('/auth/qr/poll', {
+          method: 'POST',
+          body: {
+            token: qrSession.token,
+            secret: qrSession.secret,
+            remember: rememberRef.current,
+            ...(android ? { client: 'android' } : {}),
+          },
+          anonymous: true,
+          signal: controller.signal,
+        })
+        if (controller.signal.aborted || gen !== qrGenRef.current) return
+        if (res.status === 'confirmed' && res.session) {
+          setQrStatus('confirmed')
+          await completeLogin(res.session, expected)
+          return
+        }
+        if (res.status === 'scanned') {
+          setQrStatus('scanned')
+          if (res.scannerDevice) setScannerDevice(res.scannerDevice)
+        } else if (res.status === 'expired') {
+          setQrStatus('expired')
+          setQrSecondsLeft(0)
+          return
+        } else if (res.status === 'rejected') {
+          setQrStatus('rejected')
+          setQrSecondsLeft(0)
+          return
+        } else if (typeof res.expiresIn === 'number') {
+          setQrSecondsLeft((prev) => (Math.abs(prev - res.expiresIn!) > 3 ? res.expiresIn! : prev))
+        }
+      } catch (err) {
+        if (controller.signal.aborted || gen !== qrGenRef.current) return
+        if (err instanceof RequestError && err.status === 0) {
+          setQrError(err.message)
+        }
+      }
+      if (!controller.signal.aborted && gen === qrGenRef.current) {
+        timer = window.setTimeout(() => void poll(), 1500)
+      }
+    }
+
+    timer = window.setTimeout(() => void poll(), 1500)
+    return () => {
+      controller.abort()
+      if (timer) window.clearTimeout(timer)
+    }
+  }, [mode, qrStatus, qrSession])
+
+  function toggleMode() {
+    setMode((prev) => (prev === 'password' ? 'qr' : 'password'))
+    setCornerTipVisible(true)
+    action.setError('')
+    setQrError('')
+  }
+
   async function submit() {
     try {
       await authenticate('/auth/login', {
         email: email.trim(),
         password,
+        remember,
         ...(twoFactor ? { code: code.trim() } : {}),
       })
       rememberEmail(email, remember)
@@ -397,98 +589,262 @@ function Login() {
       throw error
     }
   }
+
+  const switchAction = mode === 'password' ? 'bt-switch-qr' : 'bt-switch-password'
+  const switchLabel = mode === 'password' ? '切换扫码登录' : '切换账号登录'
+
   return (
     <main className="auth-stage">
       <div className={`bt-auth-wrap ${mobile ? 'is-mobile' : 'is-desktop'}`}>
         <Brand />
         <div className="bt-auth-card">
-          <h1 className="bt-auth-title">{twoFactor ? '两步验证' : defaultTitle}</h1>
-          <form
-            className="bt-auth-form"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void action.run(submit)
-            }}
-          >
-            {twoFactor ? (
-              <AuthField
-                key="code"
-                icon="verified_user"
-                label="动态验证码或备用码"
-                autoComplete="one-time-code"
-                required
-                autoFocus
-                value={code}
-                onValue={setCode}
-              />
-            ) : (
-              <>
-                <AuthField
-                  icon="person"
-                  label="邮箱"
-                  caption="账号"
-                  type="email"
-                  autoComplete="username"
-                  list="accounts"
-                  value={email}
-                  onValue={setEmail}
-                  required
-                />
-                <datalist id="accounts">
-                  {accounts.map((value) => (
-                    <option key={value} value={value} />
-                  ))}
-                </datalist>
-                <AuthField
-                  icon="lock"
-                  label="密码"
-                  type={visible ? 'text' : 'password'}
-                  value={password}
-                  onValue={setPassword}
-                  required
-                  autoComplete="current-password"
-                  toggle={() => show(!visible)}
-                />
-                <RememberEmail
-                  enabled={remember}
-                  change={(state) => {
-                    setRemember(state)
-                    if (!state) rememberEmail(email, false)
-                  }}
-                />
-              </>
-            )}
-            <ErrorText text={action.error} />
-            <Submit busy={action.busy}>{twoFactor ? '验证并登录' : '登录'}</Submit>
-            <div className="bt-auth-links-row">
-              {twoFactor ? (
-                <Button
-                  variant="text"
-                  onClick={() => {
-                    verify(false)
-                    setCode('')
-                    action.setError('')
-                  }}
-                >
-                  返回
-                </Button>
-              ) : (
-                <>
-                  {android && <ChangeEndpoint />}
-                  <Button
-                    className="bt-auth-link-tbtn"
-                    variant="text"
-                    onClick={() => action.setError('请输入管理员分配的邮箱，忘记密码时请联系管理员重置。')}
-                  >
-                    无法登录？联系管理员
-                  </Button>
-                </>
-              )}
+          {(action.busy || (mode === 'qr' && qrStatus === 'confirmed')) && (
+            <md-linear-progress className="bt-card-progress" indeterminate />
+          )}
+          {!twoFactor && (
+            <div className={`bt-auth-corner-switch${cornerTipVisible ? ' show-tip' : ''}`}>
+              <button
+                type="button"
+                className="bt-auth-corner-tip"
+                data-action={switchAction}
+                onClick={toggleMode}
+              >
+                {switchLabel}
+              </button>
+              <md-icon-button
+                className="bt-auth-corner-icon-btn"
+                type="button"
+                data-action={switchAction}
+                aria-label={switchLabel}
+                title={switchLabel}
+                onClick={toggleMode}
+              >
+                <Icon name={mode === 'password' ? 'qr_code_2' : 'person'} />
+              </md-icon-button>
             </div>
-          </form>
+          )}
+          {mode === 'qr' && !twoFactor ? (
+            <QrLogin
+              mobile={mobile}
+              status={qrStatus}
+              payload={qrSession?.qrPayload || ''}
+              seconds={qrSecondsLeft}
+              code={qrSession?.code || '------'}
+              scannerDevice={scannerDevice}
+              error={qrError}
+              refresh={() => void createQrSession()}
+              remember={remember}
+              onRememberChange={setRemember}
+            />
+          ) : (
+            <>
+              <h1 className="bt-auth-title">{twoFactor ? '两步验证' : defaultTitle}</h1>
+              <form
+                className="bt-auth-form"
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  void action.run(submit)
+                }}
+              >
+                {twoFactor ? (
+                  <AuthField
+                    key="code"
+                    icon="verified_user"
+                    label="动态验证码或备用码"
+                    autoComplete="one-time-code"
+                    required
+                    autoFocus
+                    value={code}
+                    onValue={setCode}
+                  />
+                ) : (
+                  <>
+                    <AuthField
+                      icon="person"
+                      label="邮箱"
+                      caption="账号"
+                      type="email"
+                      autoComplete="username"
+                      list="accounts"
+                      value={email}
+                      onValue={(val) => {
+                        setEmail(val)
+                        if (cornerTipVisible) setCornerTipVisible(false)
+                      }}
+                      required
+                    />
+                    <datalist id="accounts">
+                      {accounts.map((value) => (
+                        <option key={value} value={value} />
+                      ))}
+                    </datalist>
+                    <AuthField
+                      icon="lock"
+                      label="密码"
+                      type={visible ? 'text' : 'password'}
+                      value={password}
+                      onValue={(val) => {
+                        setPassword(val)
+                        if (cornerTipVisible) setCornerTipVisible(false)
+                      }}
+                      required
+                      autoComplete="current-password"
+                      toggle={() => show(!visible)}
+                    />
+                    <RememberRow
+                      enabled={remember}
+                      change={(state) => {
+                        setRemember(state)
+                        if (!state) rememberEmail(email, false)
+                      }}
+                    />
+                  </>
+                )}
+                <ErrorText text={action.error} />
+                <Submit busy={action.busy}>{twoFactor ? '验证并登录' : '登录'}</Submit>
+                <div className="bt-auth-links-row">
+                  {twoFactor ? (
+                    <Button
+                      variant="text"
+                      onClick={() => {
+                        verify(false)
+                        setCode('')
+                        action.setError('')
+                      }}
+                    >
+                      返回
+                    </Button>
+                  ) : (
+                    <>
+                      {android && <ChangeEndpoint />}
+                      <Button
+                        className="bt-auth-link-tbtn"
+                        variant="text"
+                        onClick={() => action.setError('无法登录请联系系统所有者（Owner）核查账号状态。')}
+                      >
+                        无法登录？联系管理员
+                      </Button>
+                      <span className="bt-auth-links-sep" aria-hidden="true">|</span>
+                      <Button
+                        className="bt-auth-link-tbtn"
+                        variant="text"
+                        onClick={() =>
+                          action.setError('请联系管理员重置密码，或通过 SSH 恢复命令重置所有者凭证。')
+                        }
+                      >
+                        忘记密码
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </form>
+            </>
+          )}
         </div>
       </div>
     </main>
+  )
+}
+
+function QrLogin({
+  mobile,
+  status,
+  payload,
+  seconds,
+  code,
+  scannerDevice,
+  error,
+  refresh,
+  remember,
+  onRememberChange,
+}: {
+  mobile: boolean
+  status: 'waiting' | 'scanned' | 'expired' | 'rejected' | 'confirmed'
+  payload: string
+  seconds: number
+  code: string
+  scannerDevice: string
+  error: string
+  refresh: () => void
+  remember: boolean
+  onRememberChange: (value: boolean) => void
+}) {
+  const qrDim = status !== 'waiting'
+  const isWarning = status === 'expired' || status === 'rejected'
+  return (
+    <section className={`bt-auth-qr-stage ${mobile ? 'is-mobile' : ''}`} aria-label="扫码登录">
+      <h1 className="bt-auth-title">辰林APP扫码登录</h1>
+      <div className={`bt-auth-qr-frame ${qrDim ? 'is-dim' : ''}`}>
+        <QrMatrixSvg payload={payload} />
+        {!qrDim && (
+          <span className="bt-auth-qr-logo">
+            <img src="/assets/logo.png" alt="" draggable={false} />
+          </span>
+        )}
+        {qrDim && (
+          <div className={`bt-auth-qr-overlay${isWarning ? ' is-warning' : ''}`}>
+            <Icon
+              name={
+                status === 'expired'
+                  ? 'history'
+                  : status === 'rejected'
+                    ? 'block'
+                    : status === 'scanned'
+                      ? 'verified'
+                      : 'check_circle'
+              }
+            />
+            <div className="bt-auth-qr-overlay-title">
+              {status === 'expired'
+                ? '二维码已过期'
+                : status === 'rejected'
+                  ? '已拒绝此次登录'
+                  : status === 'scanned'
+                    ? '已扫码 · 待确认'
+                    : '授权成功，正在进入...'}
+            </div>
+            {status === 'scanned' && <div>请在手机端点击「确认登录」</div>}
+            {(status === 'expired' || status === 'rejected') && (
+              <Button variant="tonal" onClick={refresh}>
+                点击刷新
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="bt-auth-qr-status">
+        {status === 'waiting' ? (
+          <>
+            <div>打开手机端「安全性与登录 → 扫描登录」</div>
+            <div>
+              有效期 <span className="mono">{seconds}s</span> · 令牌 <span className="mono">{code}</span>
+            </div>
+          </>
+        ) : status === 'scanned' ? (
+          <>
+            <div className="ok">已在 {scannerDevice || '辰林APP'} 完成扫码</div>
+            <div>确认后将{remember ? '默认记住30天' : '仅在本次会话保持登录'}</div>
+          </>
+        ) : status === 'expired' ? (
+          <div>{error || '为保障账号安全，二维码每 2 分钟自动失效'}</div>
+        ) : status === 'rejected' ? (
+          <div>手机端已拒绝本次扫码授权，请刷新后重试</div>
+        ) : (
+          <div className="ok">身份已核验，正在同步会话凭证…</div>
+        )}
+      </div>
+
+      <RememberRow enabled={remember} change={onRememberChange} centered />
+
+      {status === 'waiting' && (
+        <div className="bt-auth-qr-refresh-row">
+          <Button variant="outline" icon="refresh" onClick={refresh}>
+            刷新二维码
+          </Button>
+        </div>
+      )}
+    </section>
   )
 }
 

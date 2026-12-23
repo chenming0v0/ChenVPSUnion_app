@@ -85,13 +85,21 @@ export async function updateCache(user: User) {
   }
 }
 
-export async function authenticate(path: '/auth/login' | '/setup/init', fields: Record<string, string>) {
+export async function authenticate(
+  path: '/auth/login' | '/setup/init',
+  fields: Record<string, string | boolean>,
+) {
   const expected = sessionGeneration()
   const body = android ? { ...fields, client: 'android' } : fields
   const result = await request<LoginResult>(path, { method: 'POST', body, anonymous: true })
   const profile = await acceptSession(result, expected)
   if (path === '/setup/init') setState({ ...remember(profile), stage: 'created' })
   else enter(profile)
+}
+
+export async function completeLogin(result: LoginResult, expected = sessionGeneration()) {
+  const profile = await acceptSession(result, expected)
+  enter(profile)
 }
 
 export function finishSetup(later: boolean) {

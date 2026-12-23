@@ -538,3 +538,432 @@
 .auth-stage .login-field:has(md-icon-button) > span { max-width:calc(100% - 104px); }
 .cvu-init-token-foot { min-height:32px; }
 .bt-auth-form .submit { font-size:14px; }
+.bt-auth-corner-switch {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 1;
+}
+
+.bt-auth-corner-tip {
+  border: none;
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  position: relative;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  opacity: 0;
+  transform: translateX(6px);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.bt-auth-corner-switch.show-tip .bt-auth-corner-tip,
+.bt-auth-corner-switch:hover .bt-auth-corner-tip,
+.bt-auth-corner-switch:focus-within .bt-auth-corner-tip {
+  opacity: 1;
+  transform: translateX(0);
+  pointer-events: auto;
+}
+
+.bt-auth-corner-tip::after {
+  content: "";
+  position: absolute;
+  right: -4px;
+  top: 50%;
+  transform: translateY(-50%) rotate(45deg);
+  width: 8px;
+  height: 8px;
+  background: var(--md-sys-color-tertiary-container);
+}
+
+.bt-auth-corner-icon-btn,
+.bt-auth-corner-switch md-icon-button {
+  --md-icon-button-icon-color: var(--md-sys-color-on-surface-variant);
+  --md-icon-button-state-layer-width: 38px;
+  --md-icon-button-state-layer-height: 38px;
+}
+
+.bt-auth-qr-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.bt-auth-wrap .bt-auth-qr-stage .bt-auth-title {
+  margin: 0;
+}
+
+.bt-auth-qr-frame {
+  position: relative;
+  width: 184px;
+  height: 184px;
+  padding: 12px;
+  border-radius: 16px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.bt-auth-qr-frame.is-dim .bt-auth-qr-svg,
+.bt-auth-qr-frame.is-dim svg {
+  opacity: 0.16;
+  filter: blur(2px);
+}
+
+.bt-auth-qr-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.bt-auth-qr-logo {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bt-auth-qr-logo img {
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
+  object-fit: cover;
+}
+
+.bt-auth-qr-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  text-align: center;
+  background: rgba(29, 32, 38, 0.88);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 11.5px;
+}
+
+.bt-auth-qr-overlay md-icon {
+  font-size: 32px;
+  width: 32px;
+  height: 32px;
+  color: var(--md-sys-color-tertiary);
+}
+
+.bt-auth-qr-overlay.is-warning md-icon {
+  color: var(--md-sys-color-warning);
+}
+
+.bt-auth-qr-overlay-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+
+.bt-auth-qr-status {
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.5;
+}
+
+.bt-auth-qr-status .ok {
+  color: var(--md-sys-color-tertiary);
+  font-weight: 500;
+}
+
+.bt-auth-qr-refresh-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bt-auth-qr-loading {
+  color: #5f6368;
+  font-size: 12px;
+}
+
+@media (max-width: 1023px) {
+  .auth-stage .bt-auth-wrap.is-mobile .bt-auth-card {
+    margin-top: 32px;
+  }
+}
+
+@media (max-width: 320px) {
+  .bt-auth-qr-frame {
+    width: 164px;
+    height: 164px;
+  }
+}
+
+/* 手机端「安全性与登录 -> 扫描登录」全屏弹窗，对齐原型 .m-scan-overlay */
+dialog.m-scan-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--md-sys-color-background);
+  color: var(--md-sys-color-on-surface);
+  overflow: hidden;
+}
+
+dialog.m-scan-dialog::backdrop {
+  background: var(--md-sys-color-background);
+}
+
+.m-scan-shell {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--md-sys-color-background);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.m-scan-shell .m-scan-topbar {
+  height: 56px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--md-sys-color-on-surface);
+  flex-shrink: 0;
+}
+
+.m-scan-shell .m-scan-topbar-title {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.m-scan-shell .m-scan-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 20px 28px;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+.m-scan-shell .m-scan-body.is-confirm {
+  justify-content: flex-start;
+  padding-top: 20px;
+}
+
+.m-scan-shell .m-scan-viewfinder {
+  position: relative;
+  width: 236px;
+  height: 236px;
+  border-radius: 24px;
+  background: var(--md-sys-color-surface-container-lowest);
+  border: 1px solid var(--md-sys-color-outline-variant);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.m-scan-shell .m-scan-viewfinder.torch-on {
+  background: var(--md-sys-color-surface-container-high);
+}
+
+.m-scan-shell .m-scan-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.m-scan-shell .m-scan-corner {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-color: var(--md-sys-color-primary);
+  border-style: solid;
+  border-width: 0;
+  z-index: 2;
+}
+
+.m-scan-shell .m-scan-corner.tl {
+  top: 16px;
+  left: 16px;
+  border-top-width: 3px;
+  border-left-width: 3px;
+  border-top-left-radius: 10px;
+}
+
+.m-scan-shell .m-scan-corner.tr {
+  top: 16px;
+  right: 16px;
+  border-top-width: 3px;
+  border-right-width: 3px;
+  border-top-right-radius: 10px;
+}
+
+.m-scan-shell .m-scan-corner.bl {
+  bottom: 16px;
+  left: 16px;
+  border-bottom-width: 3px;
+  border-left-width: 3px;
+  border-bottom-left-radius: 10px;
+}
+
+.m-scan-shell .m-scan-corner.br {
+  bottom: 16px;
+  right: 16px;
+  border-bottom-width: 3px;
+  border-right-width: 3px;
+  border-bottom-right-radius: 10px;
+}
+
+.m-scan-shell .m-scan-laser {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  height: 2px;
+  border-radius: 99px;
+  background: var(--md-sys-color-primary);
+  box-shadow: none;
+  z-index: 2;
+  animation: mScanLaser 2.2s ease-in-out infinite;
+}
+
+@keyframes mScanLaser {
+  0%, 100% { top: 28px; opacity: 0.5; }
+  50% { top: 206px; opacity: 1; }
+}
+
+.m-scan-shell .m-scan-ghost-qr {
+  font-size: 64px;
+  width: 64px;
+  height: 64px;
+  color: var(--md-sys-color-outline-variant);
+  opacity: 0.45;
+}
+
+.m-scan-shell .m-scan-hint {
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: center;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.m-scan-shell .m-scan-manual {
+  width: 100%;
+  max-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.m-scan-shell .m-scan-confirm-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--md-sys-color-surface-container);
+  border-radius: 28px;
+  padding: 24px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.m-scan-shell .m-scan-confirm-ico {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.m-scan-shell .m-scan-confirm-ico md-icon {
+  font-size: 28px;
+  width: 28px;
+  height: 28px;
+}
+
+.m-scan-shell .m-scan-confirm-title {
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  text-align: center;
+  margin: 0;
+}
+
+.m-scan-shell .m-scan-confirm-sub {
+  font-size: 13px;
+  color: var(--md-sys-color-on-surface-variant);
+  text-align: center;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.m-scan-shell .m-scan-warn-box {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.m-scan-shell .m-scan-warn-box md-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+  color: var(--md-sys-color-warning);
+  flex-shrink: 0;
+}
+
+.m-scan-shell .m-scan-confirm-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.m-scan-shell .m-scan-confirm-actions md-filled-button,
+.m-scan-shell .m-scan-confirm-actions md-text-button {
+  width: 100%;
+}
