@@ -33,6 +33,8 @@ export function duration(seconds: number) {
 export function toggle(items: string[], id: string) {
   return items.includes(id) ? items.filter((item) => item !== id) : [...items, id]
 }
+import { matches } from './search-engine'
+
 export function searchText(query: string, ...values: (string | undefined)[]) {
-  return values.join(' ').toLowerCase().includes(query.trim().toLowerCase())
+  return matches(query, ...values)
 }
