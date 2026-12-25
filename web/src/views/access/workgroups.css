@@ -1,0 +1,376 @@
+.workgroups-sheet .wg-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.workgroups-sheet .wg-search-box {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+}
+
+.workgroups-sheet .wg-card,
+.workgroups-sheet .wg-form-card {
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 20px;
+  padding: 15px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.workgroups-sheet .wg-form-card {
+  border-color: rgba(168, 199, 250, 0.34);
+  background: linear-gradient(180deg, rgba(168, 199, 250, 0.065) 0%, var(--md-sys-color-surface-container) 100%);
+}
+
+.workgroups-sheet .wg-card.is-active {
+  border-color: rgba(168, 199, 250, 0.34);
+}
+
+.workgroups-sheet .wg-form-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--md-sys-color-primary);
+}
+
+.workgroups-sheet .wg-form-head md-icon {
+  font-size: 18px;
+  width: 18px;
+  height: 18px;
+}
+
+.workgroups-sheet .wg-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.workgroups-sheet .wg-field em {
+  font-style: normal;
+  color: var(--md-sys-color-error);
+}
+
+.workgroups-sheet input.wg-input {
+  width: 100%;
+  min-height: 38px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  font-size: 13px;
+  outline: none;
+  box-shadow: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.workgroups-sheet input.wg-input:focus {
+  border-color: var(--md-sys-color-primary);
+  background: var(--md-sys-color-surface-container-high);
+  box-shadow: none;
+}
+
+.workgroups-sheet .wg-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(168, 199, 250, 0.09);
+  color: var(--md-sys-color-on-primary-container);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.workgroups-sheet .wg-hint md-icon {
+  font-size: 16px;
+  width: 16px;
+  height: 16px;
+  color: var(--md-sys-color-primary);
+  flex-shrink: 0;
+}
+
+.workgroups-sheet .wg-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.workgroups-sheet .wg-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+}
+
+.workgroups-sheet .wg-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: rgba(168, 199, 250, 0.12);
+  border: 1px solid rgba(168, 199, 250, 0.2);
+  color: var(--md-sys-color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.workgroups-sheet .wg-ico md-icon {
+  font-size: 19px;
+  width: 19px;
+  height: 19px;
+}
+
+.workgroups-sheet .wg-title-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.workgroups-sheet .wg-name-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.workgroups-sheet .wg-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.workgroups-sheet .wg-desc {
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.workgroups-sheet .wg-members-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.workgroups-sheet .wg-member-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px 0 4px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--md-sys-color-surface-container-low);
+  color: var(--md-sys-color-on-surface);
+  font-size: 11.5px;
+  transition: background 0.14s, border-color 0.14s;
+}
+
+.workgroups-sheet .wg-member-pill:hover {
+  background: var(--md-sys-color-surface-container-high);
+  border-color: rgba(168, 199, 250, 0.3);
+}
+
+.workgroups-sheet .wg-member-avatar {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(135deg, #5c7cfa, #a78bfa);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.workgroups-sheet .wg-member-avatar[data-role='Admin'] {
+  background: linear-gradient(135deg, #0ea5e9, #10b981);
+}
+
+.workgroups-sheet .wg-member-avatar[data-role='Member'] {
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+}
+
+.workgroups-sheet .wg-member-avatar[data-role='Viewer'] {
+  background: linear-gradient(135deg, #475569, #334155);
+}
+
+.workgroups-sheet .wg-member-more {
+  font-size: 11px;
+  color: var(--md-sys-color-on-surface-variant);
+  padding: 0 6px;
+  font-family: var(--font-mono);
+}
+
+.workgroups-sheet .wg-empty-hint {
+  font-size: 12px;
+  color: var(--md-sys-color-outline);
+}
+
+.workgroups-sheet .wg-assign-box {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  padding-top: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workgroups-sheet .wg-assign-title {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--md-sys-color-primary);
+}
+
+.workgroups-sheet .wg-assign-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.workgroups-sheet .wg-assign-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.14s;
+}
+
+.workgroups-sheet .wg-assign-row:hover {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.workgroups-sheet .wg-assign-row md-checkbox {
+  --md-checkbox-container-size: 16px;
+  flex-shrink: 0;
+}
+
+.workgroups-sheet .wg-assign-meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.workgroups-sheet .wg-assign-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+
+.workgroups-sheet .wg-assign-sub {
+  font-size: 11px;
+  color: var(--md-sys-color-on-surface-variant);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workgroups-sheet .wg-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.065);
+}
+
+.workgroups-sheet .wg-card-foot .m3-row-btn:first-child {
+  margin-right: auto;
+}
+
+@media (max-width: 480px) {
+  .workgroups-sheet .wg-card {
+    padding: 13px 13px;
+  }
+  .workgroups-sheet .wg-card-foot {
+    gap: 5px;
+  }
+  .workgroups-sheet .wg-card-foot .m3-row-btn {
+    padding: 0 7px;
+    gap: 3px;
+    font-size: 11.5px;
+  }
+  .workgroups-sheet .wg-card-foot .m3-row-btn md-icon {
+    font-size: 14px;
+    width: 14px;
+    height: 14px;
+  }
+}
+
+.workgroups-sheet .wg-empty-card {
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 28px 18px;
+  color: var(--md-sys-color-on-surface-variant);
+  gap: 10px;
+}
+
+.workgroups-sheet .wg-empty-card md-icon {
+  font-size: 32px;
+  width: 32px;
+  height: 32px;
+  color: var(--md-sys-color-outline);
+}
+
+.workgroups-sheet .wg-foot-note {
+  margin-right: auto;
+  font-size: 11.5px;
+  color: var(--md-sys-color-outline);
+}
+
+.wg-confirm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wg-confirm-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12.5px;
+}

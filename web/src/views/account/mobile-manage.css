@@ -19,6 +19,7 @@
 .m-manage-email { font-size: 12px; color: #9aa0a6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .m-acc-seg-item[data-action="open-invite-member"] .m-acc-member-avatar { background: #a8c7fa29; color: #a8c7fa; }
 .m-acc-seg-item[data-action="open-invite-member"] .m-acc-seg-title { color: #a8c7fa; }
+.m-acc-seg-item[data-action="open-workgroups"] .m-acc-member-avatar { background: #a8c7fa1f; color: #a8c7fa; }
 .m-acc-seg-item[data-action="m-acc-open-member"] .status-pill { height: 20px; font-size: 10.5px; }
 .m-acc-seg-item[data-action="m-acc-confirm-disband-team"] :is(.m-acc-seg-title, .m-acc-seg-ico) { color: #f2b8b5; }
 .m-acc-app-badge.logs { background: #3b82f6; }

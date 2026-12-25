@@ -1,10 +1,10 @@
-import { useContext, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { segment, send } from '../../api/client'
-import { useAction, useMobile, useRemote } from '../../api/hooks'
+import { useMobile, useRemote } from '../../api/hooks'
 import type { AccessList, Group, User } from '../../api/types'
-import { AsyncState, Avatar, Confirm, ErrorText, Panel } from '../../components/Common'
+import { AsyncState, Avatar, Confirm, Panel } from '../../components/Common'
 import { searchText } from '../../components/format'
-import { Button, Field, Icon, Submit } from '../../components/md'
+import { Button, Icon } from '../../components/md'
 import { AccessHeader, AccessNavigation } from './AccessNavigation'
 import { notify, useProfile, useRevision } from '../../stores/app'
 import { groupName, MemberForm, roleInfo } from './MemberForm'
@@ -12,39 +12,9 @@ import { HostList } from './Scope'
 import { MemberReadout } from './MemberReadout'
 import { TeamList, useTeamPage } from './TeamList'
 import { TeamActions } from './TeamActions'
+import { WorkgroupsPanel } from './WorkgroupsPanel'
 import './mobile-access.css'
 import './mobile-team.css'
-
-function NewGroup({ onClose, saved }: { onClose: () => void; saved: () => void }) {
-  const action = useAction()
-  const [name, setName] = useState('')
-  async function create() {
-    await send('/groups', { name: name.trim() })
-    notify('已创建工作组')
-    saved()
-  }
-  return (
-    <Panel title="创建工作组" kind="dialog" onClose={onClose} busy={action.busy}>
-      <form
-        className="panel-form"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void action.run(create)
-        }}
-      >
-        <div className="panel-body stack">
-          <Field label="工作组名称" required data-focus="" value={name} onValue={setName} />
-          <ErrorText text={action.error} />
-        </div>
-        <footer className="actions">
-          <Submit disabled={!name.trim()} busy={action.busy}>
-            确认创建
-          </Submit>
-        </footer>
-      </form>
-    </Panel>
-  )
-}
 
 function MemberHeader({ member }: { member: User }) {
   const current = useProfile().user.id === member.id
@@ -235,13 +205,22 @@ export function Team({ desktopQuery, clearSearch }: { desktopQuery: string; clea
     setStatus('')
   }
   const filters = { group, role, status, query, keyword }
-  const pageState = useTeamPage(filtered, self, filters, reset, members.reload)
+  const reloadTeam = () => {
+    members.reload()
+    groups.reload()
+  }
+  const pageState = useTeamPage(filtered, self, filters, reset, reloadTeam)
   const { batch, checked, current: page, pages, rows, setPage, toggle, clear, done } = pageState
+  useEffect(() => {
+    if (group !== '*' && groups.data && !groups.data.some((item) => item.id === group)) {
+      setGroup('*')
+    }
+  }, [group, groups.data])
   const saved = () => {
     setForm(null)
     setAssign(undefined)
     select('')
-    members.reload()
+    reloadTeam()
   }
   return (
     <section className="page access-page">
@@ -265,6 +244,9 @@ export function Team({ desktopQuery, clearSearch }: { desktopQuery: string; clea
               <div className="m3-m-summary-row">
                 <span className="m3-mgmt-summary-tag ok">正常 {all.length - paused}</span>
                 <span className="m3-mgmt-summary-tag err">暂停 {paused}</span>
+                <button type="button" className="m3-mgmt-summary-tag primary" onClick={() => setForm('group')}>
+                  工作组 {list.length}
+                </button>
               </div>
             </div>
             <button
@@ -287,10 +269,9 @@ export function Team({ desktopQuery, clearSearch }: { desktopQuery: string; clea
                     value={pageState.draft} onChange={(event) => pageState.setDraft(event.target.value)} />
                 </form>
                 <span className="m3-select-wrap">
-                  <select className="m3-tool-select" aria-label="选择分组" value={group} onChange={(e) => e.target.value === 'new' ? setForm('group') : setGroup(e.target.value)}>
+                  <select className="m3-tool-select" aria-label="选择分组" value={group} onChange={(e) => setGroup(e.target.value)}>
                     <option value="*">选择分组</option>
                     {list.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                    <option value="new">＋ 创建工作组</option>
                   </select>
                   <Icon name="expand_more" />
                 </span>
@@ -326,7 +307,10 @@ export function Team({ desktopQuery, clearSearch }: { desktopQuery: string; clea
                   <button className="m3-tool-btn outlined sm" disabled={!members.data || !list.length} onClick={() => setForm('member')}>
                     <Icon name="person_add" />创建成员账号
                   </button>
-                  <TeamActions members={batch} onDone={done} mobile />
+                  <TeamActions members={batch} groups={list} onDone={done} mobile />
+                  <button type="button" className="m3-tool-btn outlined sm full" disabled={!groups.data} onClick={() => setForm('group')}>
+                    <Icon name="workspaces" />工作组管理 ({list.length})
+                  </button>
                 </div>
               </div>
             )}
@@ -446,11 +430,19 @@ export function Team({ desktopQuery, clearSearch }: { desktopQuery: string; clea
         />
       )}
       {form === 'group' && (
-        <NewGroup
+        <WorkgroupsPanel
+          groups={list}
+          members={all}
           onClose={() => setForm(null)}
-          saved={() => {
-            groups.reload()
+          onChanged={reloadTeam}
+          onFilterGroup={(gid) => {
+            setGroup(gid)
+            setPage(1)
             setForm(null)
+          }}
+          onViewMember={(uid) => {
+            setForm(null)
+            select(uid)
           }}
         />
       )}

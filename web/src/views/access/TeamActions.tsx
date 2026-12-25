@@ -1,9 +1,10 @@
 import { useId, useState } from 'react'
 import { message, segment, send, sessionGeneration } from '../../api/client'
-import type { User } from '../../api/types'
+import type { Group, User } from '../../api/types'
 import { Confirm } from '../../components/Common'
-import { Icon } from '../../components/md'
+import { Icon, Select } from '../../components/md'
 import { notify } from '../../stores/app'
+import { groupName } from './MemberForm'
 
 const operations = ['恢复访问', '暂停访问', '收回全部主机', '移除成员'] as const
 type Operation = (typeof operations)[number]
@@ -26,6 +27,7 @@ async function apply(member: User, operation: Operation) {
 
 interface ActionsProps {
   members: User[]
+  groups?: Group[]
   mobile?: boolean
   onDone: () => void
   details?: () => void
@@ -33,9 +35,11 @@ interface ActionsProps {
 }
 
 // 单行和批量共用同一套确认与授权路径。只传入后端允许管理的成员，不含本人和所有者。
-export function TeamActions({ members, onDone, details, edit, mobile }: ActionsProps) {
+export function TeamActions({ members, groups = [], onDone, details, edit, mobile }: ActionsProps) {
   const menuId = useId()
   const [pending, setPending] = useState<{ operation: Operation; targets: User[] }>()
+  const [moveTargets, setMoveTargets] = useState<User[]>()
+  const [targetGroup, setTargetGroup] = useState('')
   const batch = !details
   const member = members[0]
   const suspended = member?.status === 'paused'
@@ -90,6 +94,17 @@ export function TeamActions({ members, onDone, details, edit, mobile }: ActionsP
         onClick={(event) => event.currentTarget.hidePopover()}>
         {details && <button onClick={details}><Icon name="visibility" />查看详情</button>}
         {edit && <button onClick={edit}><Icon name="tune" />分配主机与权限</button>}
+        {batch && groups.length > 0 && (
+          <button
+            disabled={!members.length}
+            onClick={() => {
+              setTargetGroup(groups[0]?.id ?? '')
+              setMoveTargets(members)
+            }}
+          >
+            <Icon name="drive_file_move" />批量调整工作组
+          </button>
+        )}
         {operations.map((operation, index) => {
           const targets = members.filter((user) => applicable(user, operation))
           if (!targets.length && !batch) return null
@@ -102,6 +117,38 @@ export function TeamActions({ members, onDone, details, edit, mobile }: ActionsP
           )
         })}
       </div>
+      {moveTargets && (
+        <Confirm
+          title="批量调整工作组"
+          confirm="确认调整"
+          danger={false}
+          onClose={() => setMoveTargets(undefined)}
+          onConfirm={async () => {
+            if (!targetGroup) throw new Error('请选择目标工作组')
+            await send(`/groups/${segment(targetGroup)}/members`, { userIds: moveTargets.map((item) => item.id) })
+            const label = groupName(groups, targetGroup)
+            setMoveTargets(undefined)
+            onDone()
+            notify(`已将 ${moveTargets.length} 名成员移入「${label}」`)
+          }}
+        >
+          <p>将以下 {moveTargets.length} 名成员归入目标工作组（仅调整分组，不修改角色和主机权限）：</p>
+          <Select label="目标工作组" value={targetGroup} onValue={setTargetGroup}>
+            {groups.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </Select>
+          <ul>
+            {moveTargets.map((user) => (
+              <li className="break" key={user.id}>
+                {user.name} · {groupName(groups, user.groupId)}
+              </li>
+            ))}
+          </ul>
+        </Confirm>
+      )}
       {roleChange && (
         <Confirm title="确认变更角色" confirm="确认变更" onClose={() => setRoleChange(undefined)}
           onConfirm={async () => {

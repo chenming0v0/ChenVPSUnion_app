@@ -10,6 +10,7 @@ import { navigate, notify, useApp, useProfile, useRevision, useServers } from '.
 import { AccessNavigation } from '../access/AccessNavigation'
 import { MemberForm } from '../access/MemberForm'
 import { MemberDetail, Team } from '../access/Team'
+import { WorkgroupsPanel } from '../access/WorkgroupsPanel'
 import { Tokens } from '../access/Tokens'
 import { Audit } from './Audit'
 import type { AccountPage } from './MobileAccount'
@@ -151,6 +152,7 @@ function Overview({ open, close, query }: Navigation & { query: string }) {
   const groups = useRemote<Group[]>('/groups', revision)
   const notes = useRemote<Note[]>(can(user, 'notes:read') ? '/notes' : null, revision)
   const [selected, select] = useState('')
+  const [manageGroups, setManageGroups] = useState(false)
   const [help, explain] = useState('')
   const [confirm, ask] = useState<'stop' | 'resume' | 'disband' | null>(null)
   const data = members.data
@@ -185,6 +187,7 @@ function Overview({ open, close, query }: Navigation & { query: string }) {
   const matches = (text: string) => searchText(query, text)
   const people = items.filter(item => searchText(query, item.name, item.email, item.role, '成员'))
   const invite = matches('创建 邀请 新成员')
+  const manageWg = matches('工作组 管理 分组 重命名')
   const quota = matches('集群可见主机配额 权限 节点')
   const matrix = matches('主机权限矩阵与角色细粒度管理 RBAC')
   const share = owner && matches('停止共享 恢复共享')
@@ -198,9 +201,9 @@ function Overview({ open, close, query }: Navigation & { query: string }) {
       <div className="m-acc-page-h1">辰林团队群组</div>
       <div className="m-acc-page-desc">借助团队群组，您可与成员按需共享服务器节点、Docker 运维权限与密钥档案。{helpButton('团队群组权限')}</div>
     </div>
-    {!(people.length || invite || quota || matrix || share || automation || activity || checklist || disband) &&
+    {!(people.length || invite || manageWg || quota || matrix || share || automation || activity || checklist || disband) &&
       <div role="status">未找到匹配的成员或设置</div>}
-    {(!!people.length || invite) && <div className="m-acc-seg-group">
+    {(!!people.length || invite || manageWg) && <div className="m-acc-seg-group">
       {people.map(item => <button className="m-acc-seg-item" key={item.id} data-action="m-acc-open-member"
         data-user={item.id} onClick={() => select(item.id)}>
         <Ripple />
@@ -216,6 +219,13 @@ function Overview({ open, close, query }: Navigation & { query: string }) {
         <span className="m-acc-member-avatar"><Icon name="person_add" /></span>
         <div className="m-acc-seg-body"><div className="m-acc-seg-title">邀请或创建新成员</div>
           <div className="m-acc-seg-val muted">分配工作组、角色与可见服务器节点</div></div>
+      </button>}
+      {manageWg && <button className="m-acc-seg-item" data-action="open-workgroups" onClick={() => setManageGroups(true)}>
+        <Ripple />
+        <span className="m-acc-member-avatar"><Icon name="workspaces" /></span>
+        <div className="m-acc-seg-body"><div className="m-acc-seg-title">工作组管理</div>
+          <div className="m-acc-seg-val muted">共 {groups.data.length} 个工作组 · 新建、重命名与成员归属</div></div>
+        <span className="m-acc-seg-trail"><Icon name="chevron_right" /></span>
       </button>}
     </div>}
     {(quota || matrix || share) && <>
@@ -252,6 +262,21 @@ function Overview({ open, close, query }: Navigation & { query: string }) {
     </>}
     {member && <MemberDetail member={member} {...detailProps} />}
     {selected === 'new' && <MemberForm {...detailProps} />}
+    {manageGroups && (
+      <WorkgroupsPanel
+        groups={groups.data}
+        members={items}
+        onClose={() => setManageGroups(false)}
+        onChanged={() => {
+          groups.reload()
+          members.reload()
+        }}
+        onViewMember={(uid) => {
+          setManageGroups(false)
+          select(uid)
+        }}
+      />
+    )}
     {help && <Panel title={help} kind="dialog" onClose={() => explain('')}>
       <div className="panel-body stack">{help === '团队群组权限'
         ? '在成员详情中查看已授权的主机和权限，或选择分配权限来更新工作组、主机范围和允许的操作。'

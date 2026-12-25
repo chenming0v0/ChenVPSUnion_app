@@ -2,42 +2,70 @@ package control
 
 import (
 	"database/sql"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/chenming0v0/ChenVPSUnion_app/backend/internal/security"
 	"github.com/chenming0v0/ChenVPSUnion_app/backend/internal/store"
 )
 
+type workgroup struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	MemberCount int    `json:"memberCount"`
+}
+
+func validateGroupName(name string) error {
+	if name == "" || utf8.RuneCountInString(name) > 64 || len(name) > 192 {
+		return bad("工作组名称应为 1 到 64 个字符")
+	}
+	return nil
+}
+
+func validateGroupDescription(description string) error {
+	if utf8.RuneCountInString(description) > 240 || len(description) > 720 {
+		return bad("工作组说明最多 240 个字符")
+	}
+	return nil
+}
+
 func (a *App) groups(_ http.ResponseWriter, _ *http.Request, p principal) (any, error) {
 	if !p.can("team:admin") {
 		return nil, forbidden
 	}
-	return store.List(a.db, `SELECT id,name FROM workgroups ORDER BY name`, func(r *sql.Rows, m *M) error {
-		var id, name string
-		if err := r.Scan(&id, &name); err != nil {
-			return err
-		}
-		*m = M{"id": id, "name": name}
-		return nil
+	return store.List(a.db, `SELECT w.id,w.name,w.description,COUNT(u.id)
+	FROM workgroups w LEFT JOIN users u ON u.group_id=w.id
+	GROUP BY w.id,w.name,w.description ORDER BY w.name`, func(r *sql.Rows, g *workgroup) error {
+		return r.Scan(&g.ID, &g.Name, &g.Description, &g.MemberCount)
 	})
 }
+
 func (a *App) addGroup(_ http.ResponseWriter, r *http.Request, p principal) (any, error) {
 	if !p.can("team:admin") {
 		return nil, forbidden
 	}
-	var f struct{ Name string }
+	var f struct {
+		Name        string `json:"name"`
+		Description string `json:"description"`
+	}
 	if err := decode(r, &f); err != nil {
 		return nil, err
 	}
 	f.Name = strings.TrimSpace(f.Name)
-	if f.Name == "" || len(f.Name) > 192 {
-		return nil, bad("请填写工作组名称")
+	f.Description = strings.TrimSpace(f.Description)
+	if err := validateGroupName(f.Name); err != nil {
+		return nil, err
+	}
+	if err := validateGroupDescription(f.Description); err != nil {
+		return nil, err
 	}
 	id := security.ID()
 	err := store.Update(a.db, func(tx *sql.Tx) error {
-		res, e := tx.Exec(`INSERT INTO workgroups(id,name) VALUES(?,?) ON CONFLICT(name) DO NOTHING`, id, f.Name)
+		res, e := tx.Exec(`INSERT INTO workgroups(id,name,description) VALUES(?,?,?) ON CONFLICT(name) DO NOTHING`, id, f.Name, f.Description)
 		if e != nil {
 			return e
 		}
@@ -46,7 +74,176 @@ func (a *App) addGroup(_ http.ResponseWriter, r *http.Request, p principal) (any
 		}
 		return a.record(tx, r, p, "group.create", id, "")
 	})
-	return M{"id": id, "name": f.Name}, err
+	if err == nil {
+		a.hub.notify("access", "")
+	}
+	return workgroup{ID: id, Name: f.Name, Description: f.Description, MemberCount: 0}, err
+}
+
+func (a *App) editGroup(_ http.ResponseWriter, r *http.Request, p principal) (any, error) {
+	if !p.can("team:admin") {
+		return nil, forbidden
+	}
+	var f struct {
+		Name        *string `json:"name"`
+		Description *string `json:"description"`
+	}
+	if err := decode(r, &f); err != nil {
+		return nil, err
+	}
+	if f.Name == nil && f.Description == nil {
+		return nil, bad("请指定要更新的工作组信息")
+	}
+	id := param(r, "id")
+	var out workgroup
+	err := store.Update(a.db, func(tx *sql.Tx) error {
+		if e := tx.QueryRow(`SELECT id,name,description FROM workgroups WHERE id=?`, id).Scan(&out.ID, &out.Name, &out.Description); e != nil {
+			return e
+		}
+		if f.Name != nil {
+			out.Name = strings.TrimSpace(*f.Name)
+			if e := validateGroupName(out.Name); e != nil {
+				return e
+			}
+		}
+		if f.Description != nil {
+			out.Description = strings.TrimSpace(*f.Description)
+			if e := validateGroupDescription(out.Description); e != nil {
+				return e
+			}
+		}
+		var dup bool
+		if e := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM workgroups WHERE name=? AND id<>?)`, out.Name, id).Scan(&dup); e != nil {
+			return e
+		}
+		if dup {
+			return conflict("工作组名称重复")
+		}
+		if _, e := tx.Exec(`UPDATE workgroups SET name=?,description=? WHERE id=?`, out.Name, out.Description, id); e != nil {
+			return e
+		}
+		if e := tx.QueryRow(`SELECT COUNT(*) FROM users WHERE group_id=?`, id).Scan(&out.MemberCount); e != nil {
+			return e
+		}
+		return a.record(tx, r, p, "group.update", id, "")
+	})
+	if err == nil {
+		a.hub.notify("access", "")
+	}
+	return out, err
+}
+
+func (a *App) deleteGroup(_ http.ResponseWriter, r *http.Request, p principal) (any, error) {
+	if !p.can("team:admin") {
+		return nil, forbidden
+	}
+	id := param(r, "id")
+	targetID := strings.TrimSpace(r.URL.Query().Get("targetGroupId"))
+	moved := 0
+	err := store.Update(a.db, func(tx *sql.Tx) error {
+		var name string
+		if e := tx.QueryRow(`SELECT name FROM workgroups WHERE id=?`, id).Scan(&name); e != nil {
+			return e
+		}
+		var total int
+		if e := tx.QueryRow(`SELECT COUNT(*) FROM workgroups`).Scan(&total); e != nil {
+			return e
+		}
+		if total <= 1 {
+			return bad("至少需保留一个工作组，无法删除最后一个工作组")
+		}
+		memberIDs, e := store.Strings(tx, `SELECT id FROM users WHERE group_id=? ORDER BY id`, id)
+		if e != nil {
+			return e
+		}
+		if len(memberIDs) > 0 {
+			if targetID == "" || targetID == id {
+				return bad("该工作组下仍有成员，请选择要迁移到的目标工作组")
+			}
+			var targetExists bool
+			if e := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM workgroups WHERE id=?)`, targetID).Scan(&targetExists); e != nil {
+				return e
+			}
+			if !targetExists {
+				return bad("目标工作组不存在")
+			}
+			if p.Role != "Owner" {
+				for _, uid := range memberIDs {
+					u, err := getGrantedUser(tx, uid)
+					if err != nil {
+						return err
+					}
+					if uid != p.ID && !manageable(p, u) {
+						return failure{403, "该工作组包含超出您管理范围的成员，仅所有者可迁移并删除", "forbidden"}
+					}
+				}
+			}
+			if _, e := tx.Exec(`UPDATE users SET group_id=? WHERE group_id=?`, targetID, id); e != nil {
+				return e
+			}
+			moved = len(memberIDs)
+		}
+		if _, e := tx.Exec(`DELETE FROM workgroups WHERE id=?`, id); e != nil {
+			return e
+		}
+		return a.record(tx, r, p, "group.delete", id, "")
+	})
+	if err == nil {
+		a.hub.notify("access", "")
+	}
+	return M{"ok": true, "moved": moved}, err
+}
+
+func (a *App) assignGroupMembers(_ http.ResponseWriter, r *http.Request, p principal) (any, error) {
+	if !p.can("team:admin") {
+		return nil, forbidden
+	}
+	var f struct {
+		UserIDs []string `json:"userIds"`
+	}
+	if err := decode(r, &f); err != nil {
+		return nil, err
+	}
+	if len(f.UserIDs) == 0 {
+		return nil, bad("请至少选择一名成员")
+	}
+	seen := make(map[string]bool, len(f.UserIDs))
+	ids := make([]string, 0, len(f.UserIDs))
+	for _, raw := range f.UserIDs {
+		uid := strings.TrimSpace(raw)
+		if uid == "" || seen[uid] {
+			return nil, bad("成员列表包含空项或重复项")
+		}
+		seen[uid] = true
+		ids = append(ids, uid)
+	}
+	groupID := param(r, "id")
+	err := store.Update(a.db, func(tx *sql.Tx) error {
+		var name string
+		if e := tx.QueryRow(`SELECT name FROM workgroups WHERE id=?`, groupID).Scan(&name); e != nil {
+			return e
+		}
+		for _, uid := range ids {
+			u, e := getGrantedUser(tx, uid)
+			if errors.Is(e, sql.ErrNoRows) {
+				return bad("所选成员不存在")
+			}
+			if e != nil {
+				return e
+			}
+			if p.Role != "Owner" && uid != p.ID && !manageable(p, u) {
+				return forbidden
+			}
+			if _, e := tx.Exec(`UPDATE users SET group_id=? WHERE id=?`, groupID, uid); e != nil {
+				return e
+			}
+		}
+		return a.record(tx, r, p, "group.assign", groupID, "")
+	})
+	if err == nil {
+		a.hub.notify("access", "")
+	}
+	return M{"ok": true, "updated": len(ids)}, err
 }
 
 type automation struct {

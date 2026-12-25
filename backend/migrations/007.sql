@@ -1,0 +1,1 @@
+ALTER TABLE workgroups ADD COLUMN description TEXT NOT NULL DEFAULT '';

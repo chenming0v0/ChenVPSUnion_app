@@ -115,6 +115,9 @@ export function TeamList({ groups, members, filtered, total, paused, self, selec
               {key === 'active' ? `正常 ${members.length - paused}` : `暂停 ${paused}`}
             </button>
           ))}
+          <button type="button" className="m3-mgmt-summary-tag primary" title="管理工作组" onClick={() => create('group')}>
+            工作组 {groups.length}
+          </button>
           <span className="m3-mgmt-summary-tag team-total-hosts">主机 {total}</span>
           <button className={`m3-density-btn${compact ? ' active' : ''}`} aria-pressed={compact} title="切换列表密度"
             onClick={() => {
@@ -130,7 +133,10 @@ export function TeamList({ groups, members, filtered, total, paused, self, selec
           <button className="m3-tool-btn primary" disabled={!groups.length} onClick={() => create('member')}>
             <Icon name="person_add" />创建成员账号
           </button>
-          <TeamActions members={batch} onDone={done} />
+          <button type="button" className="m3-tool-btn" onClick={() => create('group')}>
+            <Icon name="workspaces" />工作组管理
+          </button>
+          <TeamActions members={batch} groups={groups} onDone={done} />
         </div>
         <form className="m3-mgmt-toolbar-right" onSubmit={(event) => {
           event.preventDefault()
@@ -142,10 +148,9 @@ export function TeamList({ groups, members, filtered, total, paused, self, selec
             <input className="m3-tool-input" value={draft} onChange={(event) => setDraft(event.target.value)}
               placeholder="昵称 / 邮箱 / 工作组" aria-label="昵称、邮箱或工作组" autoComplete="off" />
           </label>
-          <Select label="工作组筛选" value={group} change={(value) => value === 'new' ? create('group') : change('group', value)}>
+          <Select label="工作组筛选" value={group} change={(value) => change('group', value)}>
             <option value="*">全部工作组</option>
             {groups.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            <option value="new">＋ 创建工作组</option>
           </Select>
           <Select label="角色筛选" value={role} change={(value) => change('role', value)}>
             <option value="">全部角色</option>

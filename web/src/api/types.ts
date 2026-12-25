@@ -21,6 +21,8 @@ export interface User {
 export interface Group {
   id: string
   name: string
+  description?: string
+  memberCount?: number
 }
 export interface Settings {
   defaultServerId: string

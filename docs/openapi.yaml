@@ -324,6 +324,8 @@ paths:
               properties:
                 name:
                   type: string
+                description:
+                  type: string
       responses:
         '200':
           description: 成功
@@ -331,6 +333,116 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Group'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /groups/{id}:
+    patch:
+      summary: 更新工作组名称或说明
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                description:
+                  type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: 删除工作组（有成员时迁移至目标工作组）
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      - name: targetGroupId
+        in: query
+        schema:
+          type: string
+        required: false
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                - moved
+                properties:
+                  ok:
+                    type: boolean
+                  moved:
+                    type: integer
+        default:
+          description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /groups/{id}/members:
+    post:
+      summary: 批量将成员归入指定工作组
+      parameters:
+      - name: id
+        in: path
+        schema:
+          type: string
+        required: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - userIds
+              properties:
+                userIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - ok
+                - updated
+                properties:
+                  ok:
+                    type: boolean
+                  updated:
+                    type: integer
         default:
           description: 参数错误、认证失败、权限不足、版本冲突、限流或服务错误
           content:
@@ -1124,11 +1236,17 @@ components:
       required:
       - id
       - name
+      - description
+      - memberCount
       properties:
         id:
           type: string
         name:
           type: string
+        description:
+          type: string
+        memberCount:
+          type: integer
     Automation:
       type: object
       required:
