@@ -1,0 +1,60 @@
+name: Docker release build
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref_type == 'tag'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: 构建并验证对应架构的控制端镜像
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+          image="chenvpsunion:$GITHUB_REF_NAME"
+          docker build -f deploy/Dockerfile -t "$image" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$GITHUB_REF_NAME" .
+          test "$(docker image inspect --format '{{.Architecture}}' "$image")" = "$ARCH"
+
+          # 发行版沿用源码部署的项目名、数据卷和网络设置，仅替换构建来源。
+          mkdir release
+          sed "/^    build:$/,/^      dockerfile: deploy\/Dockerfile$/c\    image: $image" \
+            deploy/docker-compose.yml > docker-compose.yml
+          test "$(docker compose config --images)" = "$image"
+          docker compose up -d --no-build --pull never
+          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:8080/healthz
+          curl -fsS http://127.0.0.1:8080/ | grep -q '<script'
+          docker compose exec -T controller sh -c 'cd bin && sha256sum -c SHA256SUMS'
+
+          docker compose cp controller:/opt/cvu/cvu "release/cvu-linux-$ARCH"
+          docker compose cp "controller:/opt/cvu/bin/cvu-agent-linux-$ARCH" release/
+          if [[ $ARCH == amd64 ]]; then
+            cp docker-compose.yml deploy/install-agent.sh release/
+          fi
+          docker save "$image" | gzip -n > "release/ChenVPSUnion-$GITHUB_REF_NAME-docker-linux-$ARCH.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cvu-docker-${{ matrix.arch }}-${{ github.sha }}
+          path: release/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
