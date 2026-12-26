@@ -110,8 +110,12 @@ class OfflineLaunchTest {
         assertTrue(store.locked)
         // 模拟器没有设备 PIN，使用设置页关闭离线锁后再验证冷启动。
         js(app, "document.querySelector('[aria-label=账号菜单]').click()")
-        awaitJs(app, "!!document.querySelector('dialog .account-links')")
-        js(app, "Array.from(document.querySelectorAll('dialog button')).find(b => b.textContent.includes('系统设置')).click()")
+        val settings = "Array.from(document.querySelectorAll('dialog[open] button')).find(b => b.textContent.includes('系统设置'))"
+        awaitJs(app, "!!$settings")
+        js(app, "$settings.click()")
+        val syncTab = "Array.from(document.querySelectorAll('[role=tab]')).find(b => b.textContent.includes('同步与接入'))"
+        awaitJs(app, "!!$syncTab")
+        js(app, "$syncTab.click()")
         val toggle = "Array.from(document.querySelectorAll('label.toggle')).find(el => el.textContent.includes('离线查看时验证指纹或锁屏'))"
         awaitJs(app, "!!$toggle?.querySelector('md-switch')?.shadowRoot?.querySelector('input')")
         js(app, "$toggle.querySelector('md-switch').shadowRoot.querySelector('input').click()")
