@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import type { Note, Profile, Server } from '../src/api/types'
-import { api, button, createMember, createToken, desktop, dialog, expect, login, mobile, owner, test, unique } from './fixtures'
+import { api, button, createMember, createToken, desktop, dialog, expect, login, mobile, owner, reviewShots, test, unique } from './fixtures'
 
 test.use({ actionTimeout: 4500 })
 
@@ -11,7 +11,7 @@ function ok(area: string, control: string, result: string) {
 }
 async function capture(page: Page, name: string) {
   const dir = process.env.VERIFY_SHOTS
-  if (!dir) return
+  if (!dir || !reviewShots) return
   await page.evaluate(() => document.fonts.ready)
   await page.screenshot({ path: `${dir}/${name}.png`, animations: 'disabled' })
 }

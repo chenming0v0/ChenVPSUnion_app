@@ -1,8 +1,10 @@
 import { createHmac, randomUUID } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test'
 import type { Group, Profile, Server, Token, User } from '../src/api/types'
 
+export const reviewShots = process.env.CVU_REVIEW_SHOTS === '1' && !process.env.GITHUB_ACTIONS && existsSync('/.dockerenv')
 export const desktop = { width: 1092, height: 938 }
 export const mobile = { width: 368, height: 808 }
 export const unique = () => randomUUID().slice(0, 8)
@@ -43,7 +45,10 @@ export async function shot(page: Page, name: string) {
       .map((node) => node.className)
   })
   expect(overflow).toEqual([])
-  await page.screenshot({ path: base.info().outputPath(`${name}.png`), animations: 'disabled' })
+  // 功能回归始终检查布局，只有本地验收容器需要保存图片。
+  if (reviewShots) {
+    await page.screenshot({ path: base.info().outputPath(`${name}.png`), animations: 'disabled' })
+  }
 }
 export async function login(page: Page) {
   await page.goto('/')

@@ -47,17 +47,22 @@ bash scripts/build-go.sh agent
 
 `bin` 目录会包含 Linux amd64 与 arm64 的控制端、探针和安装文件。开发环境可在完成 `embed` 后运行 `cd backend` 和 `go run ./cmd/server`。从 `backend` 目录运行时将 `CVU_AGENT_DIR` 设为 `../bin`。
 
-安卓使用 JDK 21、Android SDK 36 和 Build Tools 35.0.0。将 `JAVA_HOME` 指向 JDK 21，`ANDROID_HOME` 指向 SDK。先完成网页构建，再运行以下命令。
+## 自动化测试与发行
 
-```sh
-npm ci
-npm run sync
-cd android
-./gradlew testDebugUnitTest assembleDebug
-./gradlew :app:connectedDebugAndroidTest
+- `01 · 自动化测试` 在分支推送、PR 或手动触发时运行七项检查。仅编译测试所需的程序，浏览器执行交互和布局断言，不保存验收截图。容器与反向代理联调使用跑者的临时环境。
+- `02 · 构建发行包` 在推送 `v1.2.3` 这类版本标签时运行。Android 签名包和双架构 Docker 镜像独立构建。两种架构的镜像验证通过后推送 GHCR，随后从同次运行汇总 9 个文件和 `SHA256SUMS`，创建 GitHub Release 草稿。手动选择分支运行时只构建签名 APK。
+- 正式发布前人工复核草稿。生产服务器由管理员另行备份和更新，Actions 不连接线上环境。
+
+## 在本地 Docker 编译调试 APK
+
+从应用仓库根目录执行以下 PowerShell 命令。容器内完成 Web 编译、Capacitor 同步、Android 单元测试和调试包编译。首次运行会下载 Linux 构建工具和 Gradle 依赖。
+
+```powershell
+docker build -t cvu-android-local -f android/Dockerfile .
+docker run --rm -v cvu-review-gradle:/cache -v "${PWD}/android/app/build:/out" cvu-android-local
 ```
 
-最后一条需要连接测试设备或模拟器。测试包在 `android/app/build/outputs/apk/debug/app-debug.apk`。首次打开默认连接 `https://vps.clya.top`，可在登录页或设置中更换 HTTPS 控制端。离线锁默认开启，设备应先设置系统锁屏。主动退出、切号和鉴权失效会清除本机缓存，网络失败保留已同步数据。
+测试包位于 `android/app/build/app-debug.apk`。首次打开默认连接 `https://vps.clya.top`，可在登录页或设置中更换 HTTPS 控制端。离线锁默认开启，设备应先设置系统锁屏。主动退出、切号和鉴权失效会清除本机缓存，网络失败保留已同步数据。
 
 ## 验收入口
 

@@ -1,0 +1,202 @@
+name: 02 · 构建发行包
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/chenming0v0/chenvpsunion
+jobs:
+  android:
+    name: Android 签名包
+    if: github.repository == 'chenming0v0/ChenVPSUnion_app'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - name: 安装指定平台与构建工具
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;35.0.0'
+      - name: 构建网页并同步至安卓工程
+        run: |
+          npm ci --prefix web
+          npm run build --prefix web
+          npm ci
+          npm run sync
+      - name: 校验并解码签名证书
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::缺少签名 Secret: $name"
+              exit 1
+            fi
+          done
+          python3 -c "import base64, os, pathlib, re; p = pathlib.Path(os.environ['RUNNER_TEMP']) / 'cvu-release.jks'; p.write_bytes(base64.b64decode(re.sub(r'\s+', '', os.environ['ANDROID_KEYSTORE_BASE64']), validate=True)); os.chmod(p, 0o600)"
+      - name: 构建已签名的 Release APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/cvu-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease
+      - name: 校验 APK 签名
+        run: |
+          set -euo pipefail
+          apk="android/app/build/outputs/apk/release/app-release.apk"
+          test -f "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$apk"
+      - name: 清理临时签名证书
+        if: always()
+        run: rm -f "$RUNNER_TEMP/cvu-release.jks"
+      - name: 上传 Release APK 构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: cvu-release-${{ github.sha }}
+          path: android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 7
+          if-no-files-found: error
+
+  package:
+    name: Docker 镜像与 Linux 文件 (${{ matrix.arch }})
+    permissions:
+      contents: read
+      packages: write
+    if: github.repository == 'chenming0v0/ChenVPSUnion_app' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: 构建并验证对应架构的控制端镜像
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
+          image="$IMAGE:$GITHUB_REF_NAME"
+          docker build -f deploy/Dockerfile -t "$image" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.version=$GITHUB_REF_NAME" .
+          test "$(docker image inspect --format '{{.Architecture}}' "$image")" = "$ARCH"
+
+          # 发行版沿用源码部署的项目名、数据卷和网络设置，仅替换构建来源。
+          mkdir release
+          sed "/^    build:$/,/^      dockerfile: deploy\/Dockerfile$/c\    image: $image" \
+            deploy/docker-compose.yml > docker-compose.yml
+          test "$(docker compose config --images)" = "$image"
+          docker compose up -d --no-build --pull never
+          curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/healthz
+          curl -fsS http://127.0.0.1:8080/ | grep -q '<script'
+          docker compose exec -T controller sh -c 'cd bin && sha256sum -c SHA256SUMS'
+
+          docker compose cp controller:/opt/cvu/cvu "release/cvu-linux-$ARCH"
+          docker compose cp "controller:/opt/cvu/bin/cvu-agent-linux-$ARCH" release/
+          if [[ $ARCH == amd64 ]]; then
+            cp docker-compose.yml deploy/install-agent.sh release/
+          fi
+          docker save "$image" | gzip -n > "release/ChenVPSUnion-$GITHUB_REF_NAME-docker-linux-$ARCH.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cvu-docker-${{ matrix.arch }}-${{ github.sha }}
+          path: release/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: 推送已通过验证的单架构镜像
+        run: |
+          image="$IMAGE:$GITHUB_REF_NAME"
+          docker tag "$image" "$image-$ARCH"
+          docker push "$image-$ARCH"
+
+  publish:
+    name: 发布多架构镜像到 GHCR
+    needs: package
+    permissions:
+      packages: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: 合并并校验多架构镜像清单
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$IMAGE:$GITHUB_REF_NAME"
+          docker buildx imagetools create -t "$image" "$image-amd64" "$image-arm64"
+          docker buildx imagetools inspect --raw "$image" | jq -e '
+            [.manifests[].platform | select(.os == "linux").architecture] | sort == ["amd64","arm64"]'
+
+  draft:
+    name: 汇总附件并创建发行草稿
+    needs: [android, publish]
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_REPO: ${{ github.repository }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: 下载本次运行的 APK 和双架构构建产物
+        uses: actions/download-artifact@v4
+        with:
+          pattern: cvu-*-${{ github.sha }}
+          merge-multiple: true
+          path: dist
+      - name: 检查压缩包并生成 SHA256SUMS
+        working-directory: dist
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=$GITHUB_REF_NAME
+          mv app-release.apk "ChenVPSUnion-$tag-release.apk"
+          gzip -t "ChenVPSUnion-$tag-docker-linux-"{amd64,arm64}.tar.gz
+          files=("ChenVPSUnion-$tag-release.apk" "ChenVPSUnion-$tag-docker-linux-"{amd64,arm64}.tar.gz
+                 cvu-linux-{amd64,arm64} cvu-agent-linux-{amd64,arm64} docker-compose.yml install-agent.sh)
+          sha256sum "${files[@]}" > SHA256SUMS
+          gh release create "$tag" --verify-tag --draft --title "ChenVPSUnion $tag" \
+            --notes "构建提交 $GITHUB_SHA" "${files[@]}" SHA256SUMS
