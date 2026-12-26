@@ -98,7 +98,7 @@ func dockerPermission(op protocol.Action) string {
 		switch op.Action {
 		case "restart":
 			return "docker:restart"
-		case "start", "stop", "pause", "unpause", "remove", "create":
+		case "start", "stop", "kill", "pause", "unpause", "remove", "create":
 			return "docker:all"
 		}
 	case "images":

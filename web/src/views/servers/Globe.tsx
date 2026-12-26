@@ -40,7 +40,7 @@ export default function GlobeMap({ points, region, onSelect, onFailure }: MapPro
         .ringAltitude(0.024)
         .ringColor((item: object) => {
           const { online, total } = item as MapPoint
-          const rgb = online === total ? '110,224,154' : online ? '245,185,66' : '242,184,181'
+          const rgb = !total ? '168,199,250' : online === total ? '110,224,154' : online ? '245,185,66' : '242,184,181'
           return (t: number) => `rgba(${rgb},${Math.max(0, 1 - t)})`
         })
         .ringMaxRadius(3.8)

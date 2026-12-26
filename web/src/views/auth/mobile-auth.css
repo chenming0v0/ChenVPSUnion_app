@@ -1,0 +1,104 @@
+.auth-stage .is-mobile :is(.bt-auth-card, .cvu-init-card) {
+  border: 1px solid rgb(255 255 255 / 7.5%);
+  box-shadow: 0 22px 58px rgb(0 0 0 / 50%), inset 0 1px 0 #ffffff0a;
+}
+.auth-stage .is-mobile .bt-auth-card { padding-inline: 18px; }
+.auth-stage .is-mobile .submit {
+  font-size: 14.5px;
+  font-weight: 600;
+  box-shadow: 0 2px 10px rgb(8 66 160 / 24%);
+}
+.auth-stage .is-mobile .cvu-init-stepper {
+  gap: 6px;
+  padding: 7px 10px;
+  border: 1px solid rgb(255 255 255 / 6.5%);
+}
+.auth-stage .is-mobile .cvu-init-step { gap: 4px; font-size: 11.5px; }
+.auth-stage .is-mobile .cvu-init-step-line { width: 8px; }
+.auth-stage .is-mobile :is(.mobile-auth-fields, .cvu-init-group, .cvu-init-kv-list, :where(.cvu-init-section) > .cvu-init-grid-2) {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 6px 0 8px;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid rgb(255 255 255 / 6.5%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 3%);
+  border-radius: 22px;
+}
+.auth-stage .is-mobile .bt-auth-form .mobile-auth-fields { padding-block: 4px; }
+.auth-stage .is-mobile .mobile-auth-fields .cvu-init-grid-2 { gap: 0; }
+.auth-stage .is-mobile .cvu-init-group:not(:has(.login-field)) { gap: 12px; padding: 15px 18px; }
+.auth-stage .is-mobile .cvu-init-group:has(.login-field) .cvu-init-switch-row { padding: 10px 20px 4px; }
+.auth-stage .is-mobile .cvu-init-token-foot { padding: 8px 20px 6px; margin: 0; min-height: 43px; }
+.auth-stage .is-mobile .cvu-init-pwd-meter { padding: 10px 20px 2px; margin: 0; }
+.auth-stage .is-mobile .cvu-init-switch-row md-switch { transform: scale(.85); margin-inline: -4px; }
+.auth-stage .is-mobile .cvu-init-done-hero .status-pill md-icon { font-size: 13px; width: 13px; height: 13px; }
+.auth-stage .is-mobile .cvu-init-kv-list { padding: 0; box-shadow: none; }
+.auth-stage .is-mobile .cvu-init-kv { margin-inline: 16px; padding-inline: 0; }
+.auth-stage .is-mobile .cvu-init-kv + .cvu-init-kv { border-top: 1px solid #ffffff2b; }
+.auth-stage .is-mobile .cvu-init-kv > span { flex-shrink: 0; }
+.auth-stage .is-mobile .cvu-init-kv:nth-child(2) strong { font-family: var(--font-mono); }
+.auth-stage .is-mobile .login-field {
+  padding: 12px 20px 11px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+}
+.auth-stage .is-mobile :is(.mobile-auth-fields,.cvu-init-section > .cvu-init-grid-2) > .login-field:last-child {
+  margin-bottom: 10px;
+}
+.auth-stage .is-mobile .login-field::before,
+.auth-stage .is-mobile .login-field::after {
+  content: '';
+  position: absolute;
+  inset: auto 20px 0;
+  height: 1px;
+  background: #ffffff1c;
+  transition: background .16s ease;
+  pointer-events: none;
+}
+.auth-stage .is-mobile .login-field:hover::before { background: #ffffff33; }
+.auth-stage .is-mobile .login-field::after {
+  height: 2px;
+  border-radius: 99px;
+  background: var(--primary);
+  transform: scaleX(0);
+  transition: transform .22s cubic-bezier(.2,0,0,1);
+}
+.auth-stage .is-mobile .login-field:focus-within::after { transform: scaleX(1); }
+.auth-stage .is-mobile .login-field > md-icon { display: none; }
+.auth-stage .is-mobile .login-field input + span {
+  order: -1;
+  position: static;
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
+  transform: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  opacity: .82;
+  transition: color .15s ease, opacity .15s ease;
+}
+.auth-stage .is-mobile .login-field:focus-within input + span { color: var(--primary); opacity: 1; }
+.auth-stage .is-mobile .login-field input:not([type=checkbox]) {
+  outline: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 2px 0 0;
+  height: auto;
+  min-height: 0;
+  color: var(--fg);
+  font-family: inherit;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.48;
+  caret-color: var(--primary);
+}
+.auth-stage .is-mobile .login-field input::placeholder { color: #c4c6d061; font-size: 14.5px; }
+.auth-stage .is-mobile .login-field:has(md-icon-button) input:not([type=checkbox]) { padding-right: 34px; }
+.auth-stage .is-mobile .login-field > md-icon-button { right: 11px; bottom: 3px; color: var(--md-sys-color-outline); }
+.auth-stage .is-mobile .login-field > md-icon-button md-icon { font-size: 19px; }

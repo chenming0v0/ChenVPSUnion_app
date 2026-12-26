@@ -8,6 +8,7 @@ import { android } from '../../platform/native'
 import { authenticate, boot, completeLogin, configure, finishSetup, useApp } from '../../stores/app'
 import './auth.css'
 import './login.css'
+import './mobile-auth.css'
 import QRCode from 'qrcode'
 
 function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
@@ -35,6 +36,12 @@ function Brand() {
       </div>
     </div>
   )
+}
+function MobileFields({ children }: { children: ReactNode }) {
+  return <div className="mobile-auth-fields">{children}</div>
+}
+function DesktopFields({ children }: { children: ReactNode }) {
+  return <div className="desktop-auth-fields">{children}</div>
 }
 function AuthField({
   icon,
@@ -71,19 +78,21 @@ function RememberRow({
   enabled,
   change,
   centered = false,
+  emailOnly = false,
 }: {
   enabled: boolean
   change: (value: boolean) => void
   centered?: boolean
+  emailOnly?: boolean
 }) {
   return (
     <div className={`bt-auth-remember-row${centered ? ' centered' : ''}`}>
       <label className="bt-auth-remember-label">
         <md-checkbox checked={enabled} onChange={() => change(!enabled)} />
-        <span>默认记住30天</span>
+        <span>{emailOnly ? '下次自动填写账号' : '默认记住30天'}</span>
       </label>
       {!centered && (
-        <span className="bt-auth-remember-hint">{enabled ? '30 天内免重登' : '仅本次会话有效'}</span>
+        <span className="bt-auth-remember-hint">{emailOnly || enabled ? '30 天内免重登' : '仅本次会话有效'}</span>
       )}
     </div>
   )
@@ -101,6 +110,7 @@ function rememberEmail(email: string, remember: boolean) {
 }
 function Setup() {
   const mobile = useMobile()
+  const Fields = mobile ? MobileFields : DesktopFields
   const created = useApp((s) => s.stage === 'created')
   const [next, setNext] = useState(false)
   const step = created ? 3 : next ? 2 : 1
@@ -187,7 +197,7 @@ function Setup() {
                   <Icon name="lock" />
                   SETUP_LOCKED · 接口已锁定
                 </span>
-                <div className="cvu-init-sub">所有者账号已创建并写入首条审计日志。</div>
+                <div className="cvu-init-sub">所有者账号已创建并写入首条审计日志，建号接口已永久锁定。</div>
               </div>
               <div className="cvu-init-kv-list">
                 {Object.entries({
@@ -195,6 +205,7 @@ function Setup() {
                   登录邮箱: email,
                   控制台标题: siteTitle.trim() || defaultTitle,
                   默认工作组: workgroup.trim() || defaultGroup,
+                  会话保持: '默认记住30天',
                 }).map(([k, v]) => (
                   <div className="cvu-init-kv" key={k}>
                     <span>{k}</span>
@@ -221,7 +232,7 @@ function Setup() {
                   <div className="cvu-init-group">
                     <div className="cvu-init-switch-row">
                       <div className="cvu-init-switch-copy">
-                        <span className="cvu-init-switch-title">防抢占 Setup Token 校验</span>
+                        <span className="cvu-init-switch-title">防抢占安全令牌校验</span>
                         <span className="cvu-init-switch-desc">
                           请输入启动日志中的一次性令牌，建号完成后立即失效
                         </span>
@@ -229,7 +240,8 @@ function Setup() {
                     </div>
                     <AuthField
                       label="Setup Token"
-                      caption="初始化安全令牌（CVU_SETUP_TOKEN） *"
+                      caption="初始化安全令牌"
+                      placeholder="粘贴启动日志中的一次性令牌"
                       icon="key"
                       required
                       type="password"
@@ -239,62 +251,68 @@ function Setup() {
                     />
                     <div className="cvu-init-token-foot">请粘贴控制端启动日志中的一次性令牌</div>
                   </div>
-                  <div className="cvu-init-grid-2">
-                    <AuthField
-                      icon="badge"
-                      label="昵称"
-                      caption="所有者昵称 *"
-                      maxLength={64}
-                      required
-                      autoComplete="nickname"
-                      value={name}
-                      onValue={setName}
-                    />
-                    <AuthField
-                      icon="mail"
-                      label="邮箱"
-                      caption="管理员账号 / 邮箱 *"
-                      required
-                      type="email"
-                      autoComplete="username"
-                      value={email}
-                      onValue={setEmail}
-                    />
-                  </div>
-                  <AuthField
-                    icon="lock"
-                    label="所有者密码"
-                    caption="所有者密码 *"
-                    required
-                    minLength={12}
-                    type={visible ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={password}
-                    onValue={setPassword}
-                    toggle={() => show(!visible)}
-                  />
-                  <div className={`cvu-init-pwd-meter ${['', 'weak', 'fair', 'good', 'strong'][score]}`}>
-                    <md-linear-progress value={score / 4} />
-                    <div className="cvu-init-pwd-meta">
-                      <span>强度：{['待设置', '较弱', '一般', '良好', '强'][score]}</span>
-                      <span>
-                        {length >= 12 ? '✓' : '○'} ≥12位 · {mix ? '✓' : '○'} 字母+数字 · {symbol ? '✓' : '○'}{' '}
-                        符号
-                      </span>
+                  <Fields>
+                    <div className="cvu-init-grid-2">
+                      <AuthField
+                        icon="badge"
+                        label="昵称"
+                        caption="所有者昵称"
+                        placeholder="例如：林辰"
+                        maxLength={64}
+                        required
+                        autoComplete="nickname"
+                        value={name}
+                        onValue={setName}
+                      />
+                      <AuthField
+                        icon="mail"
+                        label="邮箱"
+                        caption="管理员邮箱"
+                        placeholder="admin@chenlin.local"
+                        required
+                        type="email"
+                        autoComplete="username"
+                        value={email}
+                        onValue={setEmail}
+                      />
                     </div>
-                  </div>
-                  <AuthField
-                    icon="verified_user"
-                    label="确认密码"
-                    caption="确认密码 *"
-                    required
-                    minLength={12}
-                    type={visible ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={confirm}
-                    onValue={setConfirm}
-                  />
-                  <RememberRow enabled={remember} change={setRemember} />
+                    <AuthField
+                      icon="lock"
+                      label="所有者密码"
+                      caption="所有者密码"
+                      placeholder="至少 12 位，建议含大小写、数字与符号"
+                      required
+                      minLength={12}
+                      type={visible ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={password}
+                      onValue={setPassword}
+                      toggle={() => show(!visible)}
+                    />
+                    <div className={`cvu-init-pwd-meter ${['', 'weak', 'fair', 'good', 'strong'][score]}`}>
+                      <md-linear-progress value={score / 4} />
+                      <div className="cvu-init-pwd-meta">
+                        <span>强度：{['待设置', '较弱', '一般', '良好', '强'][score]}</span>
+                        <span>
+                          {length >= 12 ? '✓' : '○'} ≥12位 · {mix ? '✓' : '○'} 字母+数字 · {symbol ? '✓' : '○'}{' '}
+                          符号
+                        </span>
+                      </div>
+                    </div>
+                    <AuthField
+                      icon="verified_user"
+                      label="确认密码"
+                      caption="确认密码"
+                      placeholder="再次输入所有者密码"
+                      required
+                      minLength={12}
+                      type={visible ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={confirm}
+                      onValue={setConfirm}
+                    />
+                  </Fields>
+                  <RememberRow emailOnly enabled={remember} change={setRemember} />
                 </>
               ) : (
                 <>
@@ -332,15 +350,19 @@ function Setup() {
                   <div className="cvu-init-group">
                     <div className="cvu-init-summary-title">
                       <Icon name="task_alt" />
-                      提交后将执行以下事务
+                      {mobile ? '提交后将执行以下操作' : '提交后将执行以下事务'}
                     </div>
                     <ul className="cvu-init-summary-list">
                       <li>
-                        创建唯一 <strong>Owner（所有者）</strong>：{name}（<span className="mono">{email}</span>）
+                        创建唯一{mobile ? <> <strong>所有者</strong></> : <> <strong>Owner（所有者）</strong></>}：{name}（<span className="mono">{email}</span>）
                       </li>
                       <li>建立默认工作组 <strong>{workgroup.trim() || defaultGroup}</strong> 与首条审计日志</li>
-                      <li>签发初始会话（<strong>{remember ? '本机记住邮箱' : '本机不保存邮箱'}</strong>），完成后可进入控制台</li>
-                      <li>永久锁定 <span className="mono">/api/v1/setup/init</span>，后续成员由所有者在团队与权限中创建</li>
+                      {mobile ? (
+                        <li>签发初始会话（<strong>默认记住 30 天</strong>）并支持手机扫码登录</li>
+                      ) : (
+                        <li>签发 30 天初始会话（<strong>{remember ? '本机记住邮箱' : '本机不保存邮箱'}</strong>），完成后可进入控制台</li>
+                      )}
+                      <li>永久锁定{mobile ? '初始化接口' : ''} <span className="mono">/api/v1/setup/init</span>{!mobile && '，后续成员由所有者在团队与权限中创建'}</li>
                     </ul>
                   </div>
                 </>
@@ -429,6 +451,7 @@ function QrMatrixSvg({ payload }: { payload: string }) {
 
 function Login() {
   const mobile = useMobile()
+  const Fields = mobile ? MobileFields : DesktopFields
   const [mode, setMode] = useState<'password' | 'qr'>('password')
   const [cornerTipVisible, setCornerTipVisible] = useState(true)
   const [qrStatus, setQrStatus] = useState<'waiting' | 'scanned' | 'expired' | 'rejected' | 'confirmed'>('waiting')
@@ -659,38 +682,42 @@ function Login() {
                   />
                 ) : (
                   <>
-                    <AuthField
-                      icon="person"
-                      label="邮箱"
-                      caption="账号"
-                      type="email"
-                      autoComplete="username"
-                      list="accounts"
-                      value={email}
-                      onValue={(val) => {
-                        setEmail(val)
-                        if (cornerTipVisible) setCornerTipVisible(false)
-                      }}
-                      required
-                    />
-                    <datalist id="accounts">
-                      {accounts.map((value) => (
-                        <option key={value} value={value} />
-                      ))}
-                    </datalist>
-                    <AuthField
-                      icon="lock"
-                      label="密码"
-                      type={visible ? 'text' : 'password'}
-                      value={password}
-                      onValue={(val) => {
-                        setPassword(val)
-                        if (cornerTipVisible) setCornerTipVisible(false)
-                      }}
-                      required
-                      autoComplete="current-password"
-                      toggle={() => show(!visible)}
-                    />
+                    <Fields>
+                      <AuthField
+                        icon="person"
+                        label="邮箱"
+                        caption="账号"
+                        placeholder="输入邮箱或管理员账号"
+                        type="email"
+                        autoComplete="username"
+                        list="accounts"
+                        value={email}
+                        onValue={(val) => {
+                          setEmail(val)
+                          if (cornerTipVisible) setCornerTipVisible(false)
+                        }}
+                        required
+                      />
+                      <datalist id="accounts">
+                        {accounts.map((value) => (
+                          <option key={value} value={value} />
+                        ))}
+                      </datalist>
+                      <AuthField
+                        icon="lock"
+                        label="密码"
+                        placeholder="输入登录密码"
+                        type={visible ? 'text' : 'password'}
+                        value={password}
+                        onValue={(val) => {
+                          setPassword(val)
+                          if (cornerTipVisible) setCornerTipVisible(false)
+                        }}
+                        required
+                        autoComplete="current-password"
+                        toggle={() => show(!visible)}
+                      />
+                    </Fields>
                     <RememberRow
                       enabled={remember}
                       change={(state) => {

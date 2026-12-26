@@ -7,7 +7,11 @@ import { searchText } from '../../components/format'
 import { Button, Field, Icon, Password, Submit } from '../../components/md'
 import { notify, useProfile, useRevision } from '../../stores/app'
 
-export function RegistryForm({ onClose, saved }: { onClose: () => void; saved: () => void }) {
+export function RegistryForm({ onClose, saved, desktop }: {
+  onClose: () => void
+  saved: () => void
+  desktop?: boolean
+}) {
   const action = useAction()
   async function create(form: HTMLFormElement) {
     const data = Object.fromEntries(new FormData(form))
@@ -38,13 +42,14 @@ export function RegistryForm({ onClose, saved }: { onClose: () => void; saved: (
               <Icon name="dns" />
               仓库信息与凭据
             </div>
-            <Field label="仓库名称" name="name" required data-focus="" />
-            <Field label="仓库地址" name="url" required placeholder="https://" spellCheck={false} />
+            <Field label="仓库名称" name="name" required data-focus={desktop ? undefined : ''}
+              placeholder={desktop ? '如：自建私有仓库' : undefined} />
+            <Field label="仓库地址" name="url" required placeholder={desktop ? '如：https://registry.example.com' : 'https://'} spellCheck={false} />
             <div className="cf-grid-2">
-              <Field label="用户名（选填）" name="user" />
+              <Field label="用户名（选填）" name="user" placeholder={desktop ? '可选' : undefined} />
               <Password label="密码或访问令牌（选填）" name="password" autoComplete="new-password" />
             </div>
-            <Field label="备注（选填）" name="remark" />
+            <Field label="备注（选填）" name="remark" placeholder={desktop ? '可选' : undefined} />
           </section>
         </div>
         <footer className="stack">

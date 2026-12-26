@@ -12,7 +12,7 @@ export function time(value?: string, short = false) {
     hour12: false,
   })
 }
-export function bytes(value?: number) {
+export function bytes(value?: number, precision = 1) {
   if (value == null || !Number.isFinite(value)) return '—'
   const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB']
   let unit = 0
@@ -20,8 +20,20 @@ export function bytes(value?: number) {
     unit++
     value /= 1024
   }
-  return `${Number(value.toFixed(unit === 0 ? 0 : 1))} ${units[unit]}`
+  return `${Number(value.toFixed(unit === 0 ? 0 : precision))} ${units[unit]}`
 }
+export function speed(value: number) {
+  if (!Number.isFinite(value)) return '—'
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let unit = 0
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024
+    unit++
+  }
+  const digits = unit === 0 || value >= 100 ? 0 : value >= 10 ? 1 : 2
+  return `${value.toFixed(digits)} ${units[unit]}/s`
+}
+
 export function percent(value?: number) {
   return value == null || !Number.isFinite(value) ? '—' : `${Number(value.toFixed(1))}%`
 }

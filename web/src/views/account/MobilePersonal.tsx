@@ -30,8 +30,8 @@ function Item({ row, query }: { row: Row; query?: string }) {
     {icon && <span className="m-acc-seg-ico"><Icon name={icon} /></span>}
     <div className="m-acc-seg-body">
       <div className="m-acc-seg-title"><Highlight text={title} query={query} /></div>
-      {value && <div className={`m-acc-seg-val${row.muted ? ' muted' : ''}${field === 'email' ? ' mono' : ''}`}
-        style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-line', fontSize: field === 'email' ? '12.5px' : undefined }}><Highlight text={value} query={query} /></div>}
+      {value && <div className={`m-acc-seg-val${field === 'email' && !row.muted ? ' mono' : ''}${row.muted ? ' muted' : ''}`}
+        style={{ overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}><Highlight text={value} query={query} /></div>}
       {badge}
     </div>
     {end}
@@ -43,6 +43,17 @@ function Section({ title, sub }: { title: string; sub?: string }) {
     {sub && <div className="m-acc-section-sub">{sub}</div>}
   </div>
 }
+function auditZone(timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
+  try {
+    const parts = new Intl.DateTimeFormat('en', { timeZone, timeZoneName: 'shortOffset' }).formatToParts()
+    const offset = parts.find(part => part.type === 'timeZoneName')?.value.replace('GMT', 'UTC')
+    if (offset && timeZone !== offset) return `${timeZone} (${offset})`
+  } catch {
+    // 保留旧账号在当前浏览器中无法解析的时区名称。
+  }
+  return timeZone
+}
+
 const options = [
   ['usb', 'SSH 硬件密钥', '硬件安全密钥'],
   ['contact_emergency', '辅助联系人', '辅助联系人'],
@@ -90,7 +101,9 @@ export default function MobilePersonal({ page, open, query }: Props) {
   const action = useAction()
   const enabled = user.twoFactorEnabled
   const team = groups.data?.find(group => group.id === user.groupId)?.name || user.groupId || '未分组'
-  const scope = `当前可见 ${hosts.length} 台主机`
+  const scope = user.role === 'Owner'
+    ? `已管理全部 ${hosts.length} 台主机（含今后新增）· 全部权限`
+    : `当前可见 ${hosts.length} 台主机`
   const openTeam = () => admin ? open('team') : explain({ title: '角色与所属工作组', text: `${user.role} · ${team}。${scope}，如需调整权限，请联系管理员。` })
   const configure = () => showFactor(true)
   const devices = () => open('sync')
@@ -104,12 +117,12 @@ export default function MobilePersonal({ page, open, query }: Props) {
       <Item key={row.title + i} row={{ muted, ...row }} query={query} />)}</div>
   }
   const profile: Row[] = [
-    { icon: 'photo_camera', title: '个人资料照片', words: '头像', value: '点击修改个人头像', muted: true, field: 'avatar', click: () => setEdit('avatar'), end: <span className="m-acc-photo-preview"><AccountAvatar user={user} /></span> },
+    { icon: 'photo_camera', title: '个人资料照片', words: '头像', value: '点击切换团队展示头像', muted: true, field: 'avatar', click: () => setEdit('avatar'), end: <span className="m-acc-photo-preview"><AccountAvatar user={user} /></span> },
     { icon: 'badge', title: '姓名', words: '昵称', value: user.name, field: 'name', click: () => setEdit('name') },
     { icon: 'person_outline', title: '角色与所属工作组', words: '团队', value: `${user.role} · ${team}`, field: 'team', click: openTeam },
-    { icon: 'mail_outline', title: '邮箱', words: 'email', value: [user.email, user.backupEmail].filter(Boolean).join('\n'), field: 'email', click: () => setEdit('email') },
+    { icon: 'mail_outline', title: '邮箱', words: 'email 辅助邮箱', value: `${user.email}\n${user.backupEmail || '未设置辅助地址'}`, field: 'email', click: () => setEdit('email') },
     { icon: 'call', title: '电话', words: '手机号', value: user.phone || '未设置', field: 'phone', click: () => setEdit('phone') },
-    { icon: 'schedule', title: '审计日志时区', value: user.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone, field: 'timezone', click: () => setEdit('timezone') },
+    { icon: 'schedule', title: '审计日志时区', value: auditZone(user.timezone || undefined), field: 'timezone', click: () => setEdit('timezone') },
     { icon: 'language', title: '语言', value: languages[user.language || 'zh-CN'], field: 'language', click: () => setEdit('language') },
     { icon: 'dns', title: '已授权主机范围', words: '权限 节点', value: scope, page: 'manage-team', click: openTeam },
     { icon: 'password', title: '辰林账号密码', words: '修改密码', value: '验证当前密码后修改', muted: true, field: 'password', click: () => setEdit('password') },
@@ -117,8 +130,8 @@ export default function MobilePersonal({ page, open, query }: Props) {
   const login: Row[] = [
     { icon: 'shield', title: '两步验证', words: '2FA', sec: '2fa', click: configure,
       badge: <span className={`m-acc-state-pill ${enabled ? 'green' : 'neutral'}`}><Icon name={enabled ? 'check_circle' : 'radio_button_unchecked'} /><span>{enabled ? '已开启' : '未开启 · 点击启用'}</span></span> },
-    { icon: 'pin', title: '安全码', value: '通过身份验证器获取一次性验证码', action: 'm-acc-gen-sec-code', click: () => enabled ? explain({ title: '安全码', text: '请在已绑定的身份验证器中查看动态验证码。控制台不会显示或代生成登录验证码。' }) : configure(), end: <span className="m-acc-seg-trail"><Icon name="open_in_new" /></span> },
-    { icon: 'qr_code_scanner', title: '扫描登录', words: '扫码登录 二维码', value: '扫描电脑端二维码以授权登录', action: 'm-acc-scan-login', click: () => setScanOpen(true), end: <span className="m-acc-seg-trail"><Icon name="chevron_right" /></span> },
+    { icon: 'pin', title: '安全码', value: '获取一次性验证码以验证您的身份', action: 'm-acc-gen-sec-code', click: () => enabled ? explain({ title: '安全码', text: '请在已绑定的身份验证器中查看动态验证码。控制台不会显示或代生成登录验证码。' }) : configure(), end: <span className="m-acc-seg-trail"><Icon name="open_in_new" /></span> },
+    { icon: 'qr_code_scanner', title: '扫描登录', words: '扫码登录 二维码', value: '扫描电脑端登录二维码，一键授权登录控制台', action: 'm-acc-scan-login', click: () => setScanOpen(true), end: <span className="m-acc-seg-trail"><Icon name="chevron_right" /></span> },
     { icon: 'passkey', title: '通行密钥和安全密钥', words: 'Passkey', value: '当前服务暂不支持', action: 'm-acc-manage-passkey', click: () => unsupported('通行密钥和安全密钥') },
     { icon: 'password', title: '密码', value: '验证当前密码后修改', field: 'password', click: () => setEdit('password') },
     { icon: 'key_off', title: '尽可能跳过密码输入步骤', words: '无密码登录', sec: 'skip-password', value: '登录必须验证密码', click: () => unsupported('无密码登录') },
@@ -137,7 +150,7 @@ export default function MobilePersonal({ page, open, query }: Props) {
     return {
       icon: /Android|iPhone/.test(label) ? 'smartphone' : label === 'iPad' ? 'tablet' : 'laptop_windows',
       title: `${label}上有 ${group.length} 个会话`, words: `设备 ${group.map(item => item.ip).join(' ')}`,
-      value: `${sample.ip} · ${accountTime(sample.createdAt, user)}`,
+      value: [sample.ip, accountTime(sample.createdAt, user)].join(page === 'sync' ? '\n' : ' · '),
       ...(page === 'security' ? { page: 'manage-sync', click: devices } : {
         action: 'm-acc-sync-inline', click: () => {
           if (group.length > 1) inspect(label)
@@ -174,7 +187,7 @@ export default function MobilePersonal({ page, open, query }: Props) {
   const shieldMatch = searchText(
     query,
     '安全检查 盾牌 建议 两步验证 2FA',
-    enabled ? '已开启两步验证 点击检查已登录设备' : '建议立即开启两步验证 点击为当前账号开启两步验证',
+    enabled ? '已开启两步验证 管理登录方式和设备 点击检查已登录设备' : '建议立即开启两步验证 点击为当前账号开启两步验证',
   )
   const auditRows: Row[] = [
     ...(audit.data ?? []).slice(0, 3).map(event => ({
@@ -207,7 +220,7 @@ export default function MobilePersonal({ page, open, query }: Props) {
   return <>
     <div className="m-acc-page-head">
       <div className="m-acc-page-h1">{titles[page]}</div>
-      {page === 'sync' && <div className="m-acc-page-desc">从当前自托管实例刷新账号资料、主机配置与团队权限，查看 Web 控制台和手机端的登录会话。</div>}
+      {page === 'sync' && <div className="m-acc-page-desc">当前自托管实例可同步 Web 控制台和手机端的主机配置与团队权限，您可在此管理登录会话。</div>}
     </div>
     {page === 'profile' && <>
       <ErrorText text={groups.error} retry={groups.reload} />
@@ -218,7 +231,7 @@ export default function MobilePersonal({ page, open, query }: Props) {
       {shieldMatch && <button type="button" className="m-acc-shield-card" data-action="m-acc-run-security-check" onClick={() => enabled ? devices() : configure()}>
         <Ripple /><span className={`m-acc-shield-ico ${enabled ? '' : 'warn'}`}><Icon name={enabled ? 'verified_user' : 'gpp_maybe'} /></span>
         <div className="m-acc-seg-body"><div className="m-acc-seg-title">{enabled ? '已开启两步验证' : '建议立即开启两步验证'}</div>
-          <div className="m-acc-seg-val muted">{enabled ? '点击检查已登录设备。' : '点击为当前账号开启两步验证。'}</div></div>
+          <div className="m-acc-seg-val muted">{enabled ? '您可以在下方管理登录方式和设备。' : '点击为当前账号开启两步验证。'}</div></div>
       </button>}
       {can(user, 'audit:read') && (!query || visibleAudit.length > 0) && <>
         <Section title="近期安全性活动" />

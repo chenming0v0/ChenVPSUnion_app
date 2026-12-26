@@ -967,3 +967,88 @@ dialog.m-scan-dialog::backdrop {
 .m-scan-shell .m-scan-confirm-actions md-text-button {
   width: 100%;
 }
+
+@media (min-width: 1024px) {
+  .auth-stage .is-desktop {
+    .bt-auth-card, .cvu-init-card {
+      border: 1px solid #ffffff13;
+      box-shadow: 0 22px 58px #0008, inset 0 1px 0 #ffffff0a;
+    }
+    .bt-auth-card { padding: 52px 28px 26px; }
+    .cvu-init-card { padding-inline: 26px; }
+    .cvu-init-stepper { border: 1px solid #ffffff11; }
+    .desktop-auth-fields, .cvu-init-group, .cvu-init-section > .cvu-init-grid-2, .cvu-init-kv-list {
+      border: 1px solid #ffffff11;
+      border-radius: 22px;
+      background: var(--md-sys-color-surface-container-low);
+      box-shadow: inset 0 1px 0 #ffffff08;
+    }
+    .desktop-auth-fields { padding: 4px 0; }
+    .cvu-init-group { padding: 15px 18px; }
+    .cvu-init-section :is(.desktop-auth-fields, .cvu-init-group:has(.login-field)) {
+      padding: 6px 0 8px;
+      gap: 0;
+    }
+    .cvu-init-section > .cvu-init-grid-2 { padding-block: 6px 18px; }
+    .cvu-init-group:has(.login-field) .cvu-init-switch-row { padding: 10px 20px 4px; }
+    .cvu-init-token-foot { margin: 0; padding: 8px 20px 6px; min-height: 43px; }
+    .cvu-init-pwd-meter { margin: 0; padding: 10px 20px 2px; }
+    .cvu-init-grid-2 { padding-inline: 20px; gap: 18px; }
+    .cvu-init-grid-2 .login-field { margin-inline: 0; }
+    .login-field {
+      flex-direction: column-reverse;
+      align-items: stretch;
+      width: auto;
+      margin-inline: 20px;
+      gap: 3px;
+      padding: 12px 0 10px;
+      border-bottom: 1px solid #ffffff1a;
+    }
+    .desktop-auth-fields > .login-field:last-child { margin-bottom: 10px; }
+    .login-field:focus-within { border-color: var(--primary); box-shadow: 0 1px var(--primary); }
+    .login-field > md-icon { display: none; }
+    .login-field > md-icon-button { right: -6px; bottom: 3px; --md-icon-button-icon-size: 18px; }
+    .login-field input:not([type=checkbox]) {
+      padding: 2px 0 0;
+      min-height: 0;
+      height: auto;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      font: 400 15px/1.48 var(--md-ref-typeface-plain);
+      background: transparent;
+    }
+    .login-field:has(md-icon-button) input:not([type=checkbox]) { padding-right: 34px; }
+    .login-field input::placeholder { color: #c4c6d061; font-size: 14.5px; }
+    .login-field input + span {
+      position: static;
+      padding: 0;
+      max-width: 100%;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.35;
+      opacity: .82;
+      background: transparent;
+      transform: none;
+    }
+    .login-field input:focus + span { opacity: 1; }
+    .bt-auth-remember-label { gap: 8px; }
+    .bt-auth-remember-label md-checkbox { --md-checkbox-container-size: 20px; --md-checkbox-container-shape: 6px; }
+    .bt-auth-remember-label span { font-size: 13.5px; }
+    .cvu-init-switch-row md-switch { --md-switch-track-height: 26px; --md-switch-track-width: 44px; --md-switch-selected-handle-width: 18px; --md-switch-selected-handle-height: 18px; }
+    .cvu-init-actions .submit { min-width: 112px; }
+    .cvu-init-done-hero .status-pill md-icon { --md-icon-size: 13px; }
+    .cvu-init-kv { padding-inline: 0; margin-inline: 16px; }
+    .cvu-init-kv + .cvu-init-kv { border-top: 1px solid var(--md-sys-color-outline-variant); }
+    &.cvu-init-shell:has(.cvu-init-done-hero) {
+      padding-block: 60px;
+      .cvu-init-card { overflow: visible; }
+      .cvu-init-card > .actions {
+        position: absolute;
+        top: calc(100% + 16px);
+        align-self: center;
+      }
+    }
+    .submit { box-shadow: 0 3px 12px #0842a033; }
+  }
+}

@@ -4,7 +4,7 @@ import { useRemote } from '../../api/hooks'
 import { can, canAddServer } from '../../api/permissions'
 import { ErrorText, Loading } from '../../components/Common'
 import type { Container, Note, SearchResults, Server } from '../../api/types'
-import { percent, time, toggle } from '../../components/format'
+import { percent, speed, time, toggle } from '../../components/format'
 import { MODULE_BY_ID, parseQuery } from '../../components/search-engine'
 import { searchCluster } from '../../components/search-helpers'
 import { Button, Icon, Ripple } from '../../components/md'
@@ -14,17 +14,6 @@ import { useDocker } from '../docker/data'
 import { live, serverStatus, Status, Telemetry } from './Telemetry'
 import { counts } from './regions'
 import './mobile-servers.css'
-
-function speed(value: number) {
-  const units = ['B', 'KB', 'MB', 'GB', 'TB']
-  let unit = 0
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024
-    unit++
-  }
-  const digits = unit === 0 || value >= 100 ? 0 : value >= 10 ? 1 : 2
-  return `${value.toFixed(digits)} ${units[unit]}/s`
-}
 
 function unavailable(host: Server) {
   if (host.status === 'pending') return '待检测 · 尚未收到探针采样'

@@ -6,22 +6,39 @@ import { AsyncState, Tag, Confirm, Empty, ErrorText, Panel } from '../../compone
 import { bytes, searchText } from '../../components/format'
 import { Button, Field, Icon, Select, Submit } from '../../components/md'
 import { notify, useProfile } from '../../stores/app'
-import { identity, modules, runAction, type ResourceKind } from './data'
+import { identity, modules, runAction, type HostDocker, type ResourceKind } from './data'
+import { Mirrors } from './Mirrors'
 
 export function PullImage({
   hosts,
+  desktop,
   onClose,
   saved,
 }: {
   hosts: Server[]
+  desktop?: { records: HostDocker[]; reload: () => void }
   onClose: () => void
   saved: () => void
 }) {
   const [serverId, select] = useState(hosts[0]?.id ?? '')
   const [registryId, choose] = useState('')
   const [name, setName] = useState('')
-  const owner = useProfile().user.role === 'Owner'
+  const { user } = useProfile()
+  const owner = user.role === 'Owner'
+  const [editing, edit] = useState(false)
+  const host = hosts.find((item) => item.id === serverId)
+  const settings = desktop?.records.find((item) => item.serverId === serverId)?.data?.settings
+  const mirrors = settings?.registryMirrors
+  const editable = can(user, 'docker:all')
   const registries = useRemote<Registry[]>(owner ? '/registries' : null)
+  const registryOptions = (
+    <>
+      <option value="">{desktop ? 'Docker Hub · 默认仓库' : '默认仓库'}</option>
+      {registries.data?.map((item) => (
+        <option key={item.id} value={item.id}>{item.name}</option>
+      ))}
+    </>
+  )
   const action = useAction()
   async function pull() {
     await runAction(serverId, 'images', name.trim(), 'pull', registryId || undefined)
@@ -57,29 +74,52 @@ export function PullImage({
                 </option>
               ))}
             </Select>
-            <Field label="镜像名与标签" required data-focus="" value={name} onValue={setName} />
+            <Field label="镜像名与标签" required data-focus={desktop ? undefined : ''}
+              placeholder={desktop ? '如：nginx:alpine' : undefined} value={name} onValue={setName} />
           </section>
-          {owner && (
+          {desktop && (
+            <section className="cf-section dk-pull-settings">
+              <div className="inline">
+                <Icon name={registryId ? 'inventory_2' : 'speed'} />
+                {owner && registries.data?.length ? (
+                  <select aria-label="镜像仓库" value={registryId} onChange={(event) => choose(event.target.value)}>
+                    {registryOptions}
+                  </select>
+                ) : <h3>Docker Hub · 默认仓库</h3>}
+              </div>
+              {!registryId && (
+                <>
+                  <div className="spread">主机当前配置<span>{mirrors == null ? '未读取' : `${mirrors.length} 个加速地址`}</span></div>
+                  <p>保留原镜像名即可。Docker 按目标主机配置尝试加速源，草稿不参与拉取。</p>
+                  {editable && host && settings && (
+                    <Button variant="tonal" onClick={() => edit(true)}>配置本机加速源</Button>
+                  )}
+                </>
+              )}
+            </section>
+          )}
+          {!desktop && owner && (
             <section className="cf-section">
-              <Select label="镜像仓库" value={registryId} onValue={choose}>
-                <option value="">默认仓库</option>
-                {registries.data?.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </Select>
+              <Select label="镜像仓库" value={registryId} onValue={choose}>{registryOptions}</Select>
             </section>
           )}
           <AsyncState value={registries} />
           <ErrorText text={action.error} />
         </div>
         <footer className="actions">
-          <Submit busy={action.busy} disabled={!serverId || !name.trim()}>
+          {desktop && <Button variant="text" disabled={action.busy} onClick={onClose}>取消</Button>}
+          <Submit busy={action.busy} disabled={!serverId || (!!desktop && !host) || !name.trim()}>
             确认拉取
           </Submit>
         </footer>
       </form>
+      {desktop && editing && editable && host && settings && (
+        <Panel title="配置本机加速源" onClose={() => edit(false)}>
+          <div className="panel-body">
+            <Mirrors host={host} settings={settings} reload={desktop.reload} />
+          </div>
+        </Panel>
+      )}
     </Panel>
   )
 }

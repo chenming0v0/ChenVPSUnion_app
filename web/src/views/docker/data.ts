@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { message, request, segment, send } from '../../api/client'
 import type { Container, DockerInfo, Server } from '../../api/types'
+import { bytes } from '../../components/format'
 import { useRevision } from '../../stores/app'
 
 export const modules = {
@@ -17,6 +18,7 @@ export const operations = {
   start: '启动',
   stop: '停止',
   restart: '重启',
+  kill: '强制停止',
   pause: '暂停',
   unpause: '恢复',
   remove: '删除',
@@ -28,6 +30,15 @@ export const states = {
   stopped: { label: '已停止', tone: 'neutral', actions: ['start', 'remove'] },
   exited: { label: '异常退出', tone: 'err', actions: ['start', 'remove'] },
 } satisfies Record<Container['status'], { label: string; tone: string; actions: Operation[] }>
+
+// 多台主机的清单分别上报，合并后按资源标识稳定排序。
+export function resourceOrder<T extends { id: string }>(items: T[], hostMode: boolean) {
+  return hostMode ? items : items.sort((a, b) => a.id.localeCompare(b.id))
+}
+
+export function resourceSize(value: number | undefined, image: boolean) {
+  return bytes(value, image ? 2 : 1).replace('iB', 'B').replace(' ', '')
+}
 
 export function runAction(
   serverId: string,

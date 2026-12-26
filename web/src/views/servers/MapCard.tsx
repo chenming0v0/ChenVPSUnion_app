@@ -3,7 +3,7 @@ import type { Server } from '../../api/types'
 import { ErrorText, Loading } from '../../components/Common'
 import { Button, Icon, Ripple } from '../../components/md'
 import { serverStatus } from './Telemetry'
-import { counts, mapPoints, regionName } from './regions'
+import { counts, groupRegions, mapPoints } from './regions'
 
 const Globe = lazy(() => import('./Globe'))
 const FlatMap = lazy(() => import('./FlatMap'))
@@ -25,8 +25,8 @@ export function MapCard({
   const [flat, setFlat] = useState(false)
   const [error, setError] = useState(false)
   const [fallback, setFallback] = useState(false)
-  const points = useMemo(() => mapPoints(hosts), [hosts])
-  const regions = [...new Set(hosts.map(regionName))]
+  const regions = useMemo(() => groupRegions(hosts), [hosts])
+  const points = useMemo(() => mapPoints(regions), [regions])
   const { online, total, ssh } = counts(hosts)
   const change = (value: boolean) => {
     setFlat(value)
@@ -112,10 +112,8 @@ export function MapCard({
       </div>
       {!!hosts.length && (
         <div className="globe-region-strip" aria-label="地区筛选">
-          {['', ...regions].map((name) => {
-            const list = name ? hosts.filter((host) => regionName(host) === name) : hosts
-            const stats = counts(list)
-            const point = list.find((host) => host.lat != null && host.lng != null)
+          {[{ region: '', online, total, ssh, offline: false, location: undefined }, ...regions].map((stats) => {
+            const { region: name, location: point } = stats
             const coords = point ? `${point.lat!.toFixed(1)}°, ${point.lng!.toFixed(1)}°` : '未设置坐标'
             return (
               <button
@@ -129,14 +127,14 @@ export function MapCard({
                 <span className="globe-region-card-row">
                   <span>{name || '全部国家'}</span>
                   <span
-                    className={`status-pill ${stats.total === 0 ? 'neutral' : stats.online === stats.total ? 'ok' : 'warn'}`}
+                    className={`status-pill ${stats.total === 0 ? 'neutral' : stats.online === stats.total ? 'ok' : stats.offline ? 'err' : 'warn'}`}
                   >
-                    {stats.total ? `${stats.online}/${stats.total}` : `SSH ${stats.ssh}`}
+                    {stats.total ? `${stats.online}/${stats.total}` : `纯SSH ${stats.ssh}`}
                   </span>
                 </span>
                 <span className="mono">
                   {name ? coords : `${regions.length} 个地区`}
-                  {stats.ssh ? ` · +${stats.ssh} 纯SSH` : ''}
+                  {stats.ssh && stats.total ? ` · +${stats.ssh} ${name ? 'SSH' : '纯SSH'}` : ''}
                 </span>
               </button>
             )

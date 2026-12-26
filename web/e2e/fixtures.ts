@@ -1,4 +1,5 @@
 import { createHmac, randomUUID } from 'node:crypto'
+import { setTimeout as delay } from 'node:timers/promises'
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test'
 import type { Group, Profile, Server, Token, User } from '../src/api/types'
 
@@ -15,10 +16,19 @@ export const button = (page: Page, name: string) => page.getByRole('button', { n
 export const dialog = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true })
 
 export async function api<T>(request: APIRequestContext, path: string, body?: unknown): Promise<T> {
-  const response = await request.fetch(`/api/v1${path}`, {
+  const fetch = () => request.fetch(`/api/v1${path}`, {
     method: body === undefined ? 'GET' : 'POST',
     data: body,
   })
+  let response = await fetch()
+  // 同一测试实例连续初始化登录时，按控制端指定的间隔重试一次。
+  if (path === '/auth/login' && response.status() === 429) {
+    const seconds = Number(response.headers()['retry-after'])
+    if (seconds > 0) {
+      await delay(seconds * 1000)
+      response = await fetch()
+    }
+  }
   expect(response.ok(), `${path} 返回 ${response.status()}`).toBeTruthy()
   return response.json()
 }

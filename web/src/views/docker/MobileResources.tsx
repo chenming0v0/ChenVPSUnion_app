@@ -4,10 +4,10 @@ import type { useRemote } from '../../api/hooks'
 import { can } from '../../api/permissions'
 import type { DockerResource, Registry, Server } from '../../api/types'
 import { AsyncState, Confirm, Panel } from '../../components/Common'
-import { bytes, searchText, time } from '../../components/format'
+import { searchText, time } from '../../components/format'
 import { Icon } from '../../components/md'
 import { notify, useApp, useProfile } from '../../stores/app'
-import { identity, modules, runAction, type ResourceKind } from './data'
+import { identity, modules, resourceSize, runAction, type ResourceKind } from './data'
 import { useDockerControls } from './mobile-controls'
 import {
   FieldRow,
@@ -21,6 +21,7 @@ import {
 import { RegistryForm } from './Registries'
 
 const icons = { images: 'layers', networks: 'lan', volumes: 'storage' }
+const hasSubnet = (item: DockerResource) => Boolean(item.subnet && item.subnet !== '-')
 const removable = (item: DockerResource) => !item.system && !item.usedBy?.length
 const clear = () => useDockerControls.setState({ query: '' })
 interface Props {
@@ -67,9 +68,7 @@ export function MobileResources({ kind, items, hosts, reload, loading, filter, s
       matches.filter((item) => group(item) === key).length,
       network ? undefined : key === '使用中' ? 'ok' : 'warn',
     ])
-  const visible = matches
-    .filter((item) => !filter || group(item) === filter)
-    .sort((a, b) => (network ? Number(Boolean(b.system)) - Number(Boolean(a.system)) : 0))
+  const visible = matches.filter((item) => !filter || group(item) === filter)
   const unused = visible.filter(removable)
   async function remove() {
     const errors: string[] = []
@@ -103,12 +102,11 @@ export function MobileResources({ kind, items, hosts, reload, loading, filter, s
           const label = group(item)
           const tone = network ? (item.system ? 'neutral' : 'primary') : item.usedBy?.length ? 'ok' : 'warn'
           const names = item.usedBy?.join('、')
-          const subnet = item.subnet && item.subnet !== '-'
           const preview = image ? (
             <Preview icon="deployed_code" text={repo} tag={tag} />
           ) : !network ? (
             <Preview icon="deployed_code" text={names || '未挂载到容器'} tag={item.driver} />
-          ) : subnet ? (
+          ) : hasSubnet(item) ? (
             <>
               <span>网段</span>
               <span className="mono">{item.subnet}</span>
@@ -135,7 +133,7 @@ export function MobileResources({ kind, items, hosts, reload, loading, filter, s
               icon={icons[kind]}
               badge={label}
               tone={tone}
-              meta={network ? (item.driver === 'null' ? '隔离模式' : item.driver || '—') : bytes(item.size)}
+              meta={network ? (item.driver === 'null' ? '隔离模式' : item.driver || '—') : resourceSize(item.size, image)}
               preview={preview}
             >
               <FieldRow
@@ -152,7 +150,7 @@ export function MobileResources({ kind, items, hosts, reload, loading, filter, s
               )}
               <FieldRow label="挂载路径" value={item.mountpoint} copyable />
               {(!network || names) && <FieldRow label="关联容器" value={names || '无'} />}
-              {item.createdAt && <FieldRow label="创建时间" value={time(item.createdAt)} />}
+              {item.createdAt && <FieldRow label="创建时间" value={time(item.createdAt).replaceAll('/', '-')} />}
               {manage && removable(item) && (
                 <div className="m-dk-actions">
                   <button className="m-dk-btn danger" onClick={() => select([item])}>

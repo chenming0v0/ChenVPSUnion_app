@@ -1,0 +1,103 @@
+/* 桌面管理表格的工具栏 */
+:is(.team-list, .token-list, .audit-page) :is(.m3-mgmt-toolbar, .audit-tools) {
+  :is(input.m3-tool-input, select.m3-tool-select) {
+    height: 36px;
+    border-radius: 12px;
+    line-height: 1.25;
+    transition: border-color .16s, background .16s, box-shadow .16s;
+    &:not(:focus) { border-color: #ffffff14; }
+  }
+  input.m3-tool-input { padding: 0 12px 0 34px; }
+  select.m3-tool-select { padding: 0 30px 0 12px; }
+}
+
+/* 桌面创建抽屉，表单控件仍由各业务组件管理。 */
+.panel.drawer:is(.member-sheet, :has(.cf-section)) {
+  .panel-head {
+    padding: 12px 14px 12px 24px;
+    min-height: 62px;
+    gap: 10px;
+    border-color: #ffffff0f;
+  }
+  .panel-head > .icon-button { width: 38px; height: 38px; }
+  .d-create-head-title { font-size: 18px; letter-spacing: -.01em; }
+  .d-create-head-ico { display: none; }
+  &:not(.member-edit, .member-sheet) .d-create-head-sub { display: none; }
+  .d-create-head-sub { color: var(--md-sys-color-outline); }
+  .panel-body { padding: 18px 22px 28px; }
+  footer { padding: 13px 22px 16px; gap: 10px; border-color: #ffffff0f; }
+  footer .submit { min-height: 40px; padding: 0 22px; min-width: 112px; }
+  footer md-text-button { --md-text-button-container-height: 40px; }
+  .cf-section, .cf-collapsible {
+    min-width: 0;
+    border: 1px solid rgba(255,255,255,.065);
+    border-radius: 24px;
+    background: var(--md-sys-color-surface-container);
+    box-shadow: inset 0 1px 0 #ffffff08;
+  }
+  .cf-section { padding: 16px 18px; gap: 10px; }
+  .cf-section:has(> .field, > .fields, > .ssh-fields):not(:has(> pre)) {
+    padding: 6px 0;
+    gap: 0;
+    > .cf-section-head { display: none; }
+    > .cf-hint { margin: 4px 20px 12px; }
+  }
+  .field {
+    position: relative;
+    padding: 12px 20px 11px;
+    gap: 3px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+  .field > span { position: static; transform: none; padding: 0; background: transparent; font-size: 12px; opacity: .82; }
+  .field:focus-within > span { opacity: 1; }
+  .field :is(input, textarea, select) {
+    padding: 2px 0 0;
+    border: none;
+    border-radius: 0;
+    min-height: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--fg);
+    font: 400 15px/1.48 var(--md-ref-typeface-plain);
+  }
+  .field :is(input, textarea)::placeholder { opacity: 1; color: rgba(196,198,208,.38); font-size: 14.5px; }
+  .field textarea { min-height: 52px; }
+  .field:has(select) { min-height: 52px; flex-direction: row; align-items: center; gap: 14px; }
+  .field:has(select) > span { flex: none; color: var(--fg); font: 500 14.5px/1.35 Arial, sans-serif; }
+  .field select { flex: 1; text-align: right; color: var(--primary); font: 500 14px Arial, sans-serif; }
+  .field option { color: var(--fg); background: var(--panel); }
+  .field::after {
+    position: absolute;
+    content: '';
+    inset: auto 20px 0;
+    height: 1px;
+    background: #ffffff12;
+  }
+  .field:last-child:has(select)::after { display: none; }
+  .field:focus-within::after { background: var(--primary); height: 2px; }
+  .field:last-child:not(:has(select)) { margin-bottom: 10px; }
+  .password-field input { padding-right: 44px; }
+  .password-field .icon-button { top: 14px; right: 12px; }
+  .cf-grid-2 { padding-inline: 20px; column-gap: 18px; row-gap: 0; }
+  .cf-grid-2 > .field { padding-inline: 0; }
+  .cf-grid-2 > .field::after { inset-inline: 0; }
+  .cf-grid-2:not(:last-child) > .field { margin: 0; }
+}
+
+.panel.drawer:is(.member-create, .member-edit, .token-create) {
+  .cf-section > .fields { display: flex; flex-direction: column; gap: 0; }
+  .cf-section > .fields > * { min-width: 0; }
+  .pills:has(.tag) { background: var(--md-sys-color-surface-container-low); border-radius: 24px; padding: 4px; gap: 3px; }
+  .pills .tag { flex: 1; min-height: 35px; padding: 0 10px; }
+  .picker-list { border-radius: 16px; }
+}
+.panel.drawer.token-create .cf-section:has(.preset) {
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  .cf-section-head { display: none; }
+  .preset { flex-direction: row; align-items: center; gap: 10px; }
+  .preset > md-outlined-button { flex-shrink: 0; }
+}

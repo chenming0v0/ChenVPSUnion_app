@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { query } from '../../api/client'
+import { message, query } from '../../api/client'
 import { useRemote, useMobile } from '../../api/hooks'
 import { can, canAddServer } from '../../api/permissions'
 import type { Container, Note, SearchResults, Server } from '../../api/types'
@@ -13,8 +13,10 @@ import {
 } from '../../components/search-engine'
 import { scoreContainer, scoreNote, scoreServer } from '../../components/search-helpers'
 import { Button, Icon, IconButton } from '../../components/md'
-import { navigate, useProfile, useRevision, useServers, type Page } from '../../stores/app'
+import { navigate, notify, refreshAll, useProfile, useRevision, useServers, type Page } from '../../stores/app'
 import { hasSsh, newDefault, openTab } from '../../stores/terminal'
+import { CreateResource } from '../docker/desktop/CreateResource'
+import { NoteForm } from '../notes/NoteForm'
 import { useDocker } from '../docker/data'
 import { routes, useAllowed } from '../account/Account'
 import './search.css'
@@ -31,6 +33,7 @@ interface Result {
   detail: string
   meta: string
   isKbd?: boolean
+  opensForm?: boolean
   open: () => void
 }
 
@@ -60,6 +63,7 @@ export function Search({
   const revision = useRevision()
   const ssh = can(user, 'bash:exec')
   const hosts = useServers()
+  const [form, setForm] = useState<'container' | 'note'>()
   const [text, setText] = useState(initial)
   const [debounced, update] = useState('')
   const [scope, select] = useState<Category>('全部')
@@ -116,6 +120,8 @@ export function Search({
       containerMap.set(`${container.serverId}:${container.id}`, container)
     }
     const allContainers = [...containerMap.values()]
+    const preview = !mobile && !hasMods && scope === '全部' && !value
+    if (preview) allContainers.sort((a, b) => a.id.localeCompare(b.id))
 
     const noteMap = new Map<string, Note>()
     for (const note of localNotes.data ?? []) {
@@ -197,16 +203,32 @@ export function Search({
         title: string
         detail: string
         keywords: string
+        meta?: string
+        opensForm?: boolean
         open: () => void
       }[] = []
       if (canAddServer(user)) {
         actionCandidates.push({
           id: 'act-add-server',
-          icon: 'add',
+          icon: mobile ? 'add' : 'add_circle',
           title: '接入新主机',
           detail: '添加 SSH 服务器节点',
           keywords: '新增 添加 服务器 节点',
           open: addServer,
+        })
+      }
+      if (!mobile && onlineAgents.length && can(user, 'docker:all')) {
+        actionCandidates.push({
+          id: 'act-create-container', icon: 'deployed_code', title: '创建 Docker 容器',
+          detail: '快速部署新容器实例', keywords: '新建 部署 镜像 container', meta: 'Docker',
+          opensForm: true, open: () => setForm('container'),
+        })
+      }
+      if (!mobile && hosts.length && can(user, 'notes:all')) {
+        actionCandidates.push({
+          id: 'act-new-note', icon: 'edit_note', title: '写一条主机备忘',
+          detail: '记录密码、端口或运维说明', keywords: '新建 备忘录 笔记 note', meta: '备忘',
+          opensForm: true, open: () => setForm('note'),
         })
       }
       for (const page of pages.filter(allowed)) {
@@ -239,7 +261,8 @@ export function Search({
               icon: act.icon,
               title: act.title,
               detail: act.detail,
-              meta: '操作',
+              meta: act.meta ?? '操作',
+              opensForm: act.opensForm,
               isKbd: true,
               open: act.open,
             },
@@ -249,7 +272,7 @@ export function Search({
       if (parsed.terms.length) scoredActions.sort((a, b) => b.score - a.score)
       const actionList =
         !hasMods && scope === '全部' && !parsed.terms.length
-          ? scoredActions.slice(0, 4)
+          ? scoredActions.slice(0, mobile ? 4 : 3)
           : scoredActions
       for (const entry of actionList) items.push(entry.item)
     }
@@ -280,11 +303,11 @@ export function Search({
         })
         .filter((x): x is { score: number; item: Result } => x !== null)
       if (parsed.terms.length) hostScored.sort((a, b) => b.score - a.score)
-      for (const entry of hostScored) items.push(entry.item)
+      for (const entry of preview ? hostScored.slice(0, 5) : hostScored) items.push(entry.item)
     }
 
     // 3. Docker 容器
-    if ((!hasMods && (scope === '全部' || scope === '容器') && !!value) || hasDockerMod) {
+    if ((!hasMods && (scope === '全部' || scope === '容器') && (!mobile || !!value)) || hasDockerMod) {
       const ctrScored = allContainers
         .map((container) => {
           const srv = hostMap.get(container.serverId)
@@ -307,11 +330,11 @@ export function Search({
         })
         .filter((x): x is { score: number; item: Result } => x !== null)
       if (parsed.terms.length) ctrScored.sort((a, b) => b.score - a.score)
-      for (const entry of ctrScored) items.push(entry.item)
+      for (const entry of preview ? ctrScored.slice(0, 5) : ctrScored) items.push(entry.item)
     }
 
     // 4. 主机备忘录
-    if ((!hasMods && (scope === '全部' || scope === '备忘') && !!value) || hasNoteMod) {
+    if ((!hasMods && (scope === '全部' || scope === '备忘') && (!mobile || !!value)) || hasNoteMod) {
       const noteScored = allNotes
         .map((note) => {
           const srv = hostMap.get(note.serverId)
@@ -325,7 +348,7 @@ export function Search({
               category: '备忘' as Category,
               icon: 'description',
               title: note.title,
-              detail: (note.content || '').replace(/\s+/g, ' ').slice(0, 48) || note.category || '未分类',
+              detail: ((mobile || value) && note.content?.replace(/\s+/g, ' ').slice(0, 48)) || note.category || '未分类',
               meta: srv?.name || '备忘',
               open: () =>
                 hosts.some((host) => host.id === note.serverId)
@@ -336,12 +359,14 @@ export function Search({
         })
         .filter((x): x is { score: number; item: Result } => x !== null)
       if (parsed.terms.length) noteScored.sort((a, b) => b.score - a.score)
-      for (const entry of noteScored) items.push(entry.item)
+      for (const entry of preview ? noteScored.slice(0, 4) : noteScored) items.push(entry.item)
     }
 
     return items
   }, [
     hosts,
+    mobile,
+    onlineAgents,
     remote.data,
     docker.records,
     localNotes.data,
@@ -368,7 +393,7 @@ export function Search({
 
   function open(item?: Result) {
     if (!item) return
-    onClose()
+    if (!item.opensForm) onClose()
     item.open()
   }
   function clear() {
@@ -386,6 +411,20 @@ export function Search({
     setText(parsed.text)
     focus(0)
     input.current?.focus()
+  }
+
+  function reload() {
+    void refreshAll(true).catch((error) => notify(message(error)))
+  }
+  function saved() {
+    onClose()
+    reload()
+  }
+  if (!mobile && form === 'container' && onlineAgents.length && can(user, 'docker:all')) {
+    return <CreateResource hosts={onlineAgents} kind="containers" onClose={onClose} saved={saved} />
+  }
+  if (!mobile && form === 'note' && hosts.length && can(user, 'notes:all')) {
+    return <NoteForm hosts={hosts} onClose={onClose} saved={saved} reload={reload} />
   }
 
   const showSuggestions = parsed.isTypingPrefix && parsed.suggestions.length > 0
@@ -435,7 +474,11 @@ export function Search({
             }
           }}
         />
-        {text && <IconButton icon="close" label="清空输入" onClick={clear} />}
+        {mobile ? text && <IconButton icon="close" label="清空输入" onClick={clear} /> : (
+          <button type="button" className="cmd-clear-btn" aria-label={text ? '清空输入' : '关闭搜索'} onClick={text ? clear : onClose}>
+            <Icon name="close" />
+          </button>
+        )}
         {!mobile && <kbd className="cmd-kbd-hint">Shift ×3</kbd>}
       </div>
       {(showSuggestions || showActivePrefix) && (

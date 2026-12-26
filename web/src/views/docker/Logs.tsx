@@ -125,6 +125,9 @@ export function Logs({ item }: { item: Container }) {
                 /^(\d{4}-\d\d-\d\dT(\d\d:\d\d:\d\d(?:\.\d{1,3})?)\S*)\s+\[?(info|warn|debug|error|fatal|panic|trace|err)\]?\s+(.+)$/i.exec(
                   line,
                 )
+              const body = match?.[4] ?? line
+              const prefix = `[${item.name}] `
+              const text = match && body.startsWith(prefix) ? body.slice(prefix.length) : body
               const level = { critical: 'err', warning: 'warn', success: 'info', subtle: 'debug' }[tone]
               return (
                 <span key={index} className={`dk-log-row ${match ? '' : 'is-raw'}`}>
@@ -136,7 +139,7 @@ export function Logs({ item }: { item: Container }) {
                       <span className={`dk-log-level is-${level} mono`}>{match[3].toUpperCase()}</span>
                     </span>
                   )}
-                  <span className={`dk-log-msg mono ${tone}`}>{match ? match[4] : line}</span>
+                  <span className={`dk-log-msg mono ${tone}`} title={line}>{text}</span>
                 </span>
               )
             })}

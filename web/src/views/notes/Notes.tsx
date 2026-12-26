@@ -1,3 +1,5 @@
+import { HostNoteLines } from './HostNoteLines'
+import { HostNoteHeader } from './HostNoteHeader'
 import { useEffect, useState } from 'react'
 import { message, query, RequestError, segment, send } from '../../api/client'
 import { useAction, useMobile, useRemote } from '../../api/hooks'
@@ -10,16 +12,18 @@ import { android, offline, type OfflineData } from '../../platform/native'
 import { boot, navigate, notify, updateCache, useApp, useProfile, useRevision, useServers } from '../../stores/app'
 import { NoteForm } from './NoteForm'
 import './notes.css'
+import './host-note-card.css'
 
 interface NoteListProps {
   items: Note[]
   hosts: Host[]
   serverId?: string
   noteId?: string
+  desktopHost?: boolean
   writable?: boolean
   reload?: () => void
 }
-function NoteList({ items, hosts, serverId, noteId, writable, reload }: NoteListProps) {
+function NoteList({ items, hosts, serverId, noteId, desktopHost, writable, reload }: NoteListProps) {
   const [search, setSearch] = useState('')
   const [category, filter] = useState('')
   const [host, choose] = useState(serverId ?? '')
@@ -78,69 +82,95 @@ function NoteList({ items, hosts, serverId, noteId, writable, reload }: NoteList
     filter('')
     choose(serverId ?? '')
   }
-  return (
-    <div className="stack notes">
-      <div className="spread">
-        <h3>
-          {serverId ? '主机备忘' : '全部备忘'} · {filtered.length}
-        </h3>
-        {writable && (
-          <Button variant="primary" icon="edit_note" disabled={!hosts.length} onClick={() => setEdit('new')}>
-            写备忘
-          </Button>
-        )}
-      </div>
-      {(!!list.length || !!search || !!category || (!!host && !serverId)) && (
-        <div className="note-filter">
-          <Field
-            label="搜索备忘"
-            value={search}
-            onValue={setSearch}
-            type="search"
-            placeholder="标题、分类或正文"
-            autoComplete="off"
-          />
-          {!serverId && (
-            <Select label="主机" value={host} onValue={choose}>
-              <option value="">全部主机</option>
-              {hosts.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </Select>
-          )}
-          <Select label="分类" value={category} onValue={filter}>
-            <option value="">全部分类</option>
-            {categories.map((value) => (
-              <option key={value}>{value}</option>
+  const filters = (
+    (!serverId || !!list.length || !!search || !!category) && (
+      <div className="note-filter">
+        <Field
+          label="搜索备忘"
+          value={search}
+          onValue={setSearch}
+          type="search"
+          placeholder="标题、分类或正文"
+          autoComplete="off"
+        />
+        {!serverId && (
+          <Select label="主机" value={host} onValue={choose}>
+            <option value="">全部主机</option>
+            {hosts.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
             ))}
           </Select>
+        )}
+        <Select label="分类" value={category} onValue={filter}>
+          <option value="">全部分类</option>
+          {categories.map((value) => (
+            <option key={value}>{value}</option>
+          ))}
+        </Select>
+      </div>
+    )
+  )
+  return (
+    <div className={`stack notes${serverId ? ' host-notes' : ''}`}>
+      {serverId ? (
+        <HostNoteHeader
+          name={hosts.find(item => item.id === serverId)?.name || '本机'}
+          count={filtered.length}
+          desktop={!!desktopHost}
+          create={writable && hosts.length ? () => setEdit('new') : undefined}
+        />
+      ) : (
+        <div className="spread">
+          <h3>全部备忘 · {filtered.length}</h3>
+          {writable && (
+            <Button variant="primary" icon="edit_note" disabled={!hosts.length} onClick={() => setEdit('new')}>
+              写备忘
+            </Button>
+          )}
         </div>
       )}
+      {!serverId && filters}
       <ErrorText text={action.error} />
       {filtered.map((note) => (
-        <article className="card note" key={note.id} id={`note-${note.id}`}>
-          <div className="inline">
+        <article className={serverId ? `nc-card note${desktopHost ? '' : ' is-mobile'}` : 'card note'} key={note.id} id={`note-${note.id}`}>
+          <div className={serverId ? 'nc-head' : 'inline'}>
             <button
               type="button"
-              className="inline grow note-title"
+              className={serverId ? 'nc-title-group grow' : 'inline grow note-title'}
               aria-expanded={open === note.id}
               onClick={() => expand(open === note.id ? undefined : note.id)}
             >
-              <Icon name={note.pinned ? 'push_pin' : 'description'} />
-              <span className="grow break">
-                <strong>{note.title}</strong>
-                <span className="note-meta">
-                  {!serverId && `${hosts.find((item) => item.id === note.serverId)?.name || note.serverId} · `}
-                  {note.category || '未分类'} · {time(note.updatedAt, true)}
+              {serverId ? <>
+                <span className={`status-pill ${/密码|密钥|凭证/.test(note.category || '') ? 'warn' : 'neutral'}`}>{note.category || '未分类'}</span>
+                {note.pinned && <Icon name="push_pin" />}
+                <span className="nc-title break">{note.title}</span>
+              </> : <>
+                <Icon name={note.pinned ? 'push_pin' : 'description'} />
+                <span className="grow break">
+                  <strong>{note.title}</strong>
+                  <span className="note-meta">
+                    {hosts.find((item) => item.id === note.serverId)?.name || note.serverId} ·{' '}
+                    {note.category || '未分类'} · {time(note.updatedAt, true)}
+                  </span>
                 </span>
-              </span>
-              <Icon name={open === note.id ? 'expand_less' : 'expand_more'} />
+                <Icon name={open === note.id ? 'expand_less' : 'expand_more'} />
+              </>}
             </button>
             <Copy value={note.content} label={`复制备忘 ${note.title}`} />
           </div>
+          {serverId && open !== note.id && (
+            <HostNoteLines key={`${note.id}-${note.version}`} content={note.content} onExpand={() => expand(note.id)} />
+          )}
           {open === note.id && <pre>{note.content}</pre>}
+          {serverId && <div className="nc-foot">
+            <span className="mono">{time(note.updatedAt, true)}</span>
+            <button type="button" className="nc-text-btn" aria-expanded={open === note.id}
+              onClick={() => expand(open === note.id ? undefined : note.id)}>
+              <Icon name={open === note.id ? 'visibility_off' : 'visibility'} />{open === note.id ? '隐藏正文' : '查看正文'}
+            </button>
+          </div>}
           {writable && open === note.id && (
             <div className="actions">
               <IconButton icon="delete" label="删除备忘" onClick={() => remove(note)} />
@@ -159,6 +189,7 @@ function NoteList({ items, hosts, serverId, noteId, writable, reload }: NoteList
           {!!list.length && <Button onClick={clear}>清空筛选</Button>}
         </Empty>
       )}
+      {serverId && filters}
       {edit && (
         <NoteForm
           hosts={hosts}
@@ -205,6 +236,7 @@ export function Notes({ serverId, noteId }: { serverId?: string; noteId?: string
           items={notes.data}
           hosts={hosts}
           noteId={noteId}
+          desktopHost={!mobile && !!serverId}
           serverId={serverId}
           writable={can(user, 'notes:all')}
           reload={notes.reload}

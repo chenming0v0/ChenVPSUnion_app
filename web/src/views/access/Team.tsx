@@ -89,6 +89,7 @@ export function MemberDetail({
 }) {
   const [editing, edit] = useState(false)
   const [confirm, setConfirm] = useState<'暂停' | '恢复' | '移除' | null>(null)
+  const mobile = useMobile()
   const self = useProfile().user.id === member.id
   const owner = member.role === 'Owner'
   async function changeStatus() {
@@ -104,7 +105,7 @@ export function MemberDetail({
       icon="person"
       title="成员权限详情（只读）"
       heading="成员详情"
-      subtitle={`${member.name} · ${member.role}`}
+      subtitle={`${member.name} · ${mobile ? member.role : roleInfo[member.role].label}`}
       onClose={onClose}
     >
       <MemberReadout member={member} group={groupName(groups, member.groupId)} total={total} />
@@ -189,7 +190,7 @@ export function Team({ desktopQuery, clearSearch }: { desktopQuery: string; clea
   )
   if (mobile && sort === 'name') filtered.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'))
   if (mobile && sort === 'hosts') filtered.sort((a, b) => b.hostCount - a.hostCount)
-  if (mobile && sort === 'role') {
+  if (!mobile || !sort || sort === 'role') {
     const rank = { Owner: 4, Admin: 3, Member: 2, Viewer: 1 }
     filtered.sort((a, b) => rank[b.role] - rank[a.role])
   }

@@ -80,6 +80,8 @@ func (e *Engine) changeContainer(ctx context.Context, op protocol.Action) error 
 		_, err = e.cli.ContainerStart(ctx, op.ID, client.ContainerStartOptions{})
 	case "stop":
 		_, err = e.cli.ContainerStop(ctx, op.ID, client.ContainerStopOptions{})
+	case "kill":
+		_, err = e.cli.ContainerKill(ctx, op.ID, client.ContainerKillOptions{Signal: "SIGKILL"})
 	case "restart":
 		_, err = e.cli.ContainerRestart(ctx, op.ID, client.ContainerRestartOptions{})
 	case "pause":

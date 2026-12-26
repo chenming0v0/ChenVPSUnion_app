@@ -1,5 +1,7 @@
 import { createPortal } from 'react-dom'
 import { useLayoutEffect } from 'react'
+import '../styles/mobile-subpage.css'
+import { useModels } from '../views/models/ModelContext'
 import { MobileConnections } from '../views/terminal/MobileConnections'
 import { useDockerControls } from '../views/docker/mobile-controls'
 
@@ -298,7 +300,7 @@ export function TopBar({
       }
       autoComplete="off"
       spellCheck={false}
-      placeholder={mobile ? '拼音 / 简拼搜索主机、Docker、备忘...' : '拼音 / 简拼搜索主机、IP、Docker、备忘...'}
+      placeholder={mobile ? '搜索主机、Docker、备忘...' : '搜索主机、Docker、备忘（支持拼音 / 简拼 / @ssh @docker @s-d）...'}
       value={pageSearch ? pageQuery : undefined}
       key={pageSearch ? 'docker' : 'global'}
       onClick={() => {
@@ -372,6 +374,10 @@ type MobileHeaderProps = Omit<HeaderProps, 'mobile' | 'search' | 'onPageQuery' |
   children: React.ReactNode
 }
 
+function isManagementPage(page: Page) {
+  return page === 'models' || page === 'providers' || page === 'logs' || page === 'team' || page === 'tokens'
+}
+
 function MobileHeader({
   addServer,
   filter,
@@ -388,8 +394,13 @@ function MobileHeader({
   const status = useApp((state) => state.status)
   const count = useTerminal((state) => state.tabs.filter((tab) => tab.status === 'open').length)
   const terminal = page === 'terminal'
+  const subpage = isManagementPage(page)
+  const { providers, add } = useModels()
+  const providerId = useApp(state => state.target.providerId)
+  const detail = page === 'providers' && providers.find(p => p.id === providerId)
   const docker = useDockerControls()
   const dockerList = page === 'docker' && !!docker.category
+  const dockerSearch = dockerList || (page === 'docker' && !!docker.query)
   const label = ['Docker 管理', docker.category, docker.filter].filter(Boolean).join(' · ')
   const [connecting, connect] = useState(false)
   const hasTabs = useTerminal((state) => state.tabs.length > 0)
@@ -404,23 +415,40 @@ function MobileHeader({
   useLayoutEffect(() => {
     const from = previous.current
     previous.current = page
-    if (page !== from && terminal)
-      setAnimation(from === 'agent' ? 'bash-entering bash-from-agent' : 'bash-entering')
-    else if (from === 'terminal' && page !== 'agent') setAnimation('bash-leaving')
-    else setAnimation('')
-    const timer = setTimeout(() => setAnimation(''), terminal ? 940 : 580)
+    const fromSubpage = isManagementPage(from)
+    let transition = ''
+    let duration = 0
+    if (subpage && !fromSubpage) {
+      transition = 'subpage-entering'
+      duration = 820
+    } else if (page !== from && terminal) {
+      transition = 'bash-entering'
+      if (from === 'agent') transition += ' bash-from-agent'
+      if (fromSubpage) transition += ' bash-from-subpage'
+      duration = 940
+    } else if (fromSubpage && !subpage && page !== 'agent') {
+      transition = 'subpage-leaving'
+      duration = 660
+    } else if (from === 'terminal' && page !== 'agent' && !terminal) {
+      transition = 'bash-leaving'
+      duration = 580
+    }
+    setAnimation(transition)
+    if (!transition) return
+    const timer = setTimeout(() => setAnimation(''), duration)
     return () => clearTimeout(timer)
-  }, [page, terminal])
+  }, [page, terminal, subpage])
   const pending = refreshing || status === 'connecting'
   return (
     <>
       <header
         ref={header}
-        className={`m-search-wrap ${terminal ? 'bash-mode' : ''} ${animation}`}
+        className={`m-search-wrap ${terminal ? 'bash-mode' : subpage ? 'subpage-mode' : ''} ${animation}`}
         hidden={page === 'agent'}
       >
         <div className="m-search-bar">
-          <div className="m-search-main" inert={terminal}>
+          <div className="m-search-pill-bg" />
+          <div className="m-search-main" inert={terminal || subpage}>
             {dockerList ? (
               <button
                 className={`m-menu-trigger${docker.filter ? ' has-filter' : ''}`}
@@ -446,14 +474,14 @@ function MobileHeader({
             ) : (
               <Icon name="search" />
             )}
-            {dockerList ? (
+            {dockerSearch ? (
               <input
                 type="text"
                 role="searchbox"
                 aria-label="搜索 Docker"
                 autoComplete="off"
                 spellCheck={false}
-                placeholder={`${docker.filter ? `${docker.filter} · ` : ''}搜索${docker.category}...`}
+                placeholder={`${docker.filter ? `${docker.filter} · ` : ''}搜索${docker.category || '容器'}...`}
                 value={docker.query}
                 onChange={(event) => useDockerControls.setState({ query: event.target.value })}
               />
@@ -473,7 +501,7 @@ function MobileHeader({
             ) : (
               children
             )}
-            {dockerList && !!docker.query && (
+            {dockerSearch && !!docker.query && (
               <button
                 className="search-clear-btn sm"
                 aria-label="清空输入"
@@ -492,6 +520,12 @@ function MobileHeader({
             <span className="m-bash-title-text">终端会话</span>
             <span className="m-bash-title-badge">{count} 活跃</span>
           </div>
+          <div className="m-sub-header-title" inert={!subpage} aria-hidden={!subpage}>
+            <md-icon-button type="button" aria-label="返回" onClick={() => navigate(detail ? 'providers' : 'more')}>
+              <Icon name="arrow_back" />
+            </md-icon-button>
+            <span className="m-sub-header-text" id="mobileSubHeaderText">{detail && detail.name}</span>
+          </div>
           <div className="m-search-trailing">
             <md-icon-button
               id="mobileCloudBtn"
@@ -504,6 +538,7 @@ function MobileHeader({
               </md-icon>
             </md-icon-button>
             <AccountTrigger mobile addServer={addServer} refresh={refresh} />
+            {page === 'providers' && !detail && <md-icon-button type="button" aria-label="添加提供商" onClick={() => add(true)}><Icon name="add" /></md-icon-button>}
           </div>
         </div>
         <div className="m-bash-split-slot" inert={!terminal}>

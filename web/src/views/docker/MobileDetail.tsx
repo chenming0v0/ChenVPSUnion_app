@@ -3,7 +3,7 @@ import { can } from '../../api/permissions'
 import type { Container, Server } from '../../api/types'
 import { Panel, Secret } from '../../components/Common'
 import { bytes, time } from '../../components/format'
-import { Icon, Select } from '../../components/md'
+import { Icon } from '../../components/md'
 import { navigate, useProfile } from '../../stores/app'
 import { openTab, useTerminal } from '../../stores/terminal'
 import { Logs } from './Logs'
@@ -156,7 +156,7 @@ function Overview({ item, host }: Pick<Props, 'item' | 'host'>) {
   )
 }
 function Exec({ item, host }: Pick<Props, 'item' | 'host'>) {
-  const [shell, select] = useState('/bin/sh')
+  const shell = '/bin/sh'
   const sessions = useTerminal((state) => state.tabs).filter(
     (tab) => tab.hostId === host.id && tab.path.startsWith(`docker/${encodeURIComponent(item.id)}/exec?`),
   )
@@ -204,10 +204,6 @@ function Exec({ item, host }: Pick<Props, 'item' | 'host'>) {
           {running && <md-icon className="dk-term-card-go">chevron_right</md-icon>}
         </span>
       </button>
-      <Select label="容器 Shell" value={shell} onValue={select}>
-        <option>/bin/sh</option>
-        <option>/bin/bash</option>
-      </Select>
     </div>
   )
 }

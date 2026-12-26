@@ -375,6 +375,8 @@
   width: 14px;
   background: var(--md-sys-color-primary);
 }
+.bt-telemetry .bt-disk-card.is-unavailable { gap: 7px; }
+.bt-telemetry.is-mobile .bt-disk-card.is-unavailable { gap: 6px; }
 .disk-empty-track {
   width: 100%;
   height: 4px;

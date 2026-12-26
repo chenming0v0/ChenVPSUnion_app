@@ -29,10 +29,11 @@
 .dk-card .dk-name, .dk-card .dk-image-name { overflow-wrap: anywhere; }
 .dk-image-name + .dk-host-line { margin-top: 4px; }
 .dk-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.dk-creation .field { font-size: 13px; }
-.dk-creation .field input, .dk-creation select { height: 56px; border-radius: 14px; }
 .desktop-docker select.dk-subbar-hint { width: auto; padding: 0; min-height: 0; border: 0; background: transparent; appearance: none; }
 .desktop-docker .dk-meta-row > span:not(.dk-k) { overflow-wrap: anywhere; }
 .desktop-docker .dk-tags { min-width: 0; overflow-wrap: anywhere; }
+.dk-creation .dk-network-allocation { padding-block: 12px 17px; }
+.dk-network-allocation dt { font-size: 12px; line-height: 1.35; color: var(--muted); }
+.dk-network-allocation dd { margin: 5px 0 0; font-size: 15px; line-height: 1.48; }
 
 }

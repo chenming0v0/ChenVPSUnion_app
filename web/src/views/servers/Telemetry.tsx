@@ -12,9 +12,9 @@ export const serverStatus = {
   'ssh-only': ['纯 SSH', 'neutral'],
 }
 export const live = (server: Server) => (server.status === 'online' ? server.metrics : undefined)
-export function Status({ server }: { server: Server }) {
+export function Status({ server, detail }: { server: Server; detail?: boolean }) {
   const [label, tone] = serverStatus[server.mode === 'ssh' ? 'ssh-only' : server.status]
-  return <span className={`status-pill ${tone}`}>{label}</span>
+  return <span className={`status-pill ${tone}`}>{detail && server.mode === 'agent' && server.status === 'online' ? '在线运行' : label}</span>
 }
 export function Sampling({ server }: { server: Server }) {
   return (

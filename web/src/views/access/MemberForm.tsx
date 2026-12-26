@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { segment, send } from '../../api/client'
+import { useMobile } from '../../api/hooks'
 import { canGrant, permissions } from '../../api/permissions'
 import type { Group, Role, User } from '../../api/types'
 import { Tag, Confirm, Panel } from '../../components/Common'
@@ -45,6 +46,13 @@ export function MemberForm({ member: initialMember, groups, total, onClose, save
   const [codes, setCodes] = useState(member?.permissions ?? preset('Viewer'))
   const [preview, setPreview] = useState(false)
   const hosts = useServers()
+  const creatingDesktop = !useMobile() && !member
+  const [unassigned, setUnassigned] = useState(false)
+  function chooseScope(scope: 'all' | 'list' | 'none') {
+    setAll(scope === 'all')
+    setUnassigned(scope === 'none')
+    if (scope === 'none') setIds([])
+  }
   const selected = all ? [] : ids
   const count = all ? total : selected.length
   const patch: Partial<User> = {}
@@ -96,8 +104,49 @@ export function MemberForm({ member: initialMember, groups, total, onClose, save
     saved()
     notify(member ? '已更新成员权限' : '已创建成员账号')
   }
+  const passwordField = (
+    <Password
+      label="初始密码"
+      required
+      minLength={12}
+      value={password}
+      onValue={setPassword}
+      hint={creatingDesktop ? undefined : '至少 12 个字符'}
+      placeholder={creatingDesktop ? '至少 12 个字符' : undefined}
+      autoComplete="new-password"
+    />
+  )
+  const roleFields = (
+    <>
+      <Select label={creatingDesktop ? '所属工作组' : '工作组'} required value={group} onValue={setGroup}>
+        <option value="" disabled>
+          选择工作组
+        </option>
+        {groups.map((item) => (
+          <option key={item.id} value={item.id}>
+            {item.name}
+          </option>
+        ))}
+      </Select>
+      <Select
+        label="团队角色"
+        value={role}
+        onValue={(value) => {
+          setRole(value as Role)
+          if (!member) setCodes(preset(value as Role))
+        }}
+      >
+        {(['Viewer', 'Member', 'Admin'] as const).map((key) => (
+          <option key={key} value={key}>
+            {!creatingDesktop && `${key} · `}{roleInfo[key].label}
+          </option>
+        ))}
+      </Select>
+    </>
+  )
   return (
     <Panel
+      className={member ? 'member-edit' : 'member-create'}
       icon={member ? 'manage_accounts' : 'person_add'}
       title={member ? '编辑成员权限' : '创建成员账号'}
       subtitle={member ? `${member.name} · 仅提交修改项` : '创建后立即生效，初始主机默认为空'}
@@ -117,9 +166,11 @@ export function MemberForm({ member: initialMember, groups, total, onClose, save
               1. 成员信息、工作组与角色
             </div>
             <div className="fields">
-              <Field data-focus="" label="昵称" required pattern=".*\S.*" value={name} onValue={setName} />
+              <Field data-focus={creatingDesktop ? undefined : ''} label={creatingDesktop ? '成员昵称' : '昵称'}
+                placeholder={creatingDesktop ? '如：小陈' : undefined} required pattern=".*\S.*" value={name} onValue={setName} />
               <Field
-                label="邮箱"
+                label={creatingDesktop ? '登录邮箱' : '邮箱'}
+                placeholder={creatingDesktop ? '输入邮箱地址' : undefined}
                 type="email"
                 required
                 value={email}
@@ -127,77 +178,66 @@ export function MemberForm({ member: initialMember, groups, total, onClose, save
                 onValue={setEmail}
                 autoComplete="off"
               />
-              {!member && (
-                <div className="span">
-                  <Password
-                    label="初始密码"
-                    required
-                    minLength={12}
-                    value={password}
-                    onValue={setPassword}
-                    hint="至少 12 个字符"
-                    autoComplete="new-password"
-                  />
-                </div>
-              )}
-              <Select label="工作组" required value={group} onValue={setGroup}>
-                <option value="" disabled>
-                  选择工作组
-                </option>
-                {groups.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </Select>
-              <Select
-                label="团队角色"
-                value={role}
-                onValue={(value) => {
-                  setRole(value as Role)
-                  if (!member) setCodes(preset(value as Role))
-                }}
-              >
-                {(['Viewer', 'Member', 'Admin'] as const).map((key) => (
-                  <option key={key} value={key}>
-                    {key} · {roleInfo[key].label}
-                  </option>
-                ))}
-              </Select>
+              {!member && !creatingDesktop && <div className="span">{passwordField}</div>}
+              {!creatingDesktop && roleFields}
             </div>
-            <p className="cf-hint">{roleInfo[role].description} 实际权限以下方勾选为准。</p>
+            {!creatingDesktop && <p className="cf-hint">{roleInfo[role].description} 实际权限以下方勾选为准。</p>}
           </section>
-          <section className="cf-section">
-            <div className="cf-section-head">
-              <Icon name="dns" />
-              2. 主机范围 · {count} / {total} 台
-            </div>
+          {creatingDesktop && (
+            <section className="cf-section grant-role">
+              {roleFields}
+              <p className="cf-hint">{roleInfo[role].description}</p>
+            </section>
+          )}
+          {creatingDesktop && <h3 className="grant-title">主机范围</h3>}
+          <section className={creatingDesktop ? 'cf-section grant-hosts' : 'cf-section'}>
+            {!creatingDesktop && (
+              <div className="cf-section-head">
+                <Icon name="dns" />
+                2. 主机范围 · {count} / {total} 台
+              </div>
+            )}
             <div className="pills">
-              <Tag active={!all} onClick={() => setAll(false)}>
+              <Tag active={!all && !(creatingDesktop && unassigned)} onClick={() => chooseScope('list')}>
                 指定主机
               </Tag>
               <Tag
                 active={all}
                 disabled={user.role !== 'Owner' && !user.includeFutureHosts}
-                onClick={() => setAll(true)}
+                onClick={() => chooseScope('all')}
               >
-                全部主机（含今后新增）
+                {creatingDesktop ? `全部主机 ${total}` : '全部主机（含今后新增）'}
               </Tag>
+              {creatingDesktop && (
+                <Tag active={!all && unassigned} onClick={() => chooseScope('none')}>暂不分配</Tag>
+              )}
             </div>
             {all ? (
               <p className="notice">当前全部 {total} 台及今后新增主机均自动授权。</p>
             ) : (
               <>
-                <HostPicker selected={ids} onChange={setIds} />
-                <p className={ids.length ? 'cf-hint' : 'warning'}>
-                  {ids.length ? '仅限指定名单，不含今后新增主机。' : '当前未选择主机，保存后无主机访问权限（0 台）。'}
+                {!(creatingDesktop && unassigned) && (
+                  <HostPicker compact={creatingDesktop} reveal={!!name.trim() && !!email.trim()} selected={ids} onChange={setIds} />
+                )}
+                <p className={count ? 'cf-hint' : 'warning'}>
+                  {count ? '仅限指定名单，不含今后新增主机。' : '当前未选择主机，保存后无主机访问权限（0 台）。'}
                 </p>
               </>
             )}
           </section>
-          <section className="cf-section">
-            <PermissionPicker selected={codes} onChange={setCodes} />
-          </section>
+          {creatingDesktop ? (
+            <>
+              <div className="grant-password">{passwordField}</div>
+              <details className="grant-permissions">
+                <summary>操作权限 · {codes.length} 项</summary>
+                <PermissionPicker selected={codes} onChange={setCodes} />
+              </details>
+            </>
+          ) : (
+            <section className="cf-section">
+              <PermissionPicker selected={codes} onChange={setCodes} />
+            </section>
+          )}
         </div>
         <footer className="actions">
           <Button variant="text" onClick={onClose}>

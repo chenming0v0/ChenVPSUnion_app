@@ -6,8 +6,9 @@ import { Confirm, Copy, Panel } from '../../../components/Common'
 import { bytes, searchText, time } from '../../../components/format'
 import { Button, Icon } from '../../../components/md'
 import { notify, useProfile, useApp } from '../../../stores/app'
-import { identity, modules, runAction, type ResourceKind, type HostDocker } from '../data'
-import { Batch, Values } from '../MobileSettings'
+import { identity, modules, resourceSize, runAction, type ResourceKind, type HostDocker } from '../data'
+import { Values } from '../MobileSettings'
+import { BatchMirrors } from './BatchMirrors'
 import { Mirrors } from '../Mirrors'
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -146,7 +147,7 @@ export function ResourceCards({ kind, items, hosts, query, reload }: Resources) 
                       </span>
                     </Row>
                     <Row label="大小">
-                      <span className="mono">{bytes(item.size).replace('iB', 'B')}</span>
+                      <span className="mono">{resourceSize(item.size, true)}</span>
                     </Row>
                   </>
                 ) : networks ? (
@@ -166,7 +167,7 @@ export function ResourceCards({ kind, items, hosts, query, reload }: Resources) 
                     <Row label="驱动">
                       <span>
                         {item.driver}
-                        {item.size != null && ` · ${bytes(item.size).replace('iB', 'B')}`}
+                        {item.size != null && ` · ${resourceSize(item.size, false)}`}
                       </span>
                     </Row>
                     <Row label="挂载点">
@@ -371,7 +372,7 @@ export function HostSettings({ hosts, records, single, select, query, reload }: 
             </div>
           ))}
       </div>
-      {batch && <Batch hosts={active.map((row) => row.host)} close={() => setBatch(false)} reload={reload} />}
+      {batch && editable && <BatchMirrors rows={active} close={() => setBatch(false)} reload={reload} />}
       {current?.data && (
         <Panel title="配置加速源" onClose={() => edit('')}>
           <div className="panel-body">

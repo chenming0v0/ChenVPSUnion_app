@@ -375,3 +375,7 @@
 }
 
 }
+.desktop-docker .dk-filter-pill.is-alert {
+  border-color: rgba(242, 184, 181, 0.35);
+  color: var(--md-sys-color-error);
+}

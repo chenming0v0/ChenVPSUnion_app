@@ -17,6 +17,9 @@ import type { AccountPage } from './MobileAccount'
 import { AccountAvatar } from './AccountAvatar'
 import './mobile-manage.css'
 
+const roleOrder = { Owner: 0, Admin: 1, Member: 2, Viewer: 3 }
+export const byMemberRole = (a: User, b: User) => roleOrder[a.role] - roleOrder[b.role]
+
 interface Navigation {
   open: (page: AccountPage) => void
   close: () => void
@@ -87,16 +90,18 @@ export default function MobileManage({ open, close }: Navigation) {
           <Ripple /><Icon name="groups" />
           <span>团队成员{members.data && `（${members.data.items.length} 人）`}</span>
           <span className="m-acc-avatar-stack">
-            {members.data?.items.slice(0, 4).map(member => (
-              <span key={member.id} className="m-acc-stack-dot"><AccountAvatar user={member} /></span>
+            {members.data?.items.slice().sort(byMemberRole).slice(0, 4).map(member => (
+              <span key={member.id} className="m-acc-stack-dot" data-role={member.role}><AccountAvatar user={member} /></span>
             ))}
           </span>
         </button>}
-        {(admin || token) && <div className="m-acc-menu-group">
+        <div className="m-acc-menu-group">
+          {item('models', 'purple', 'auto_awesome', '默认模型', '设置各个功能的默认模型')}
+          {item('providers', 'purple', 'psychology', '提供商', '配置 AI 提供商')}
           {admin && item('team', 'purple', 'admin_panel_settings', '团队与主机权限分配',
             `成员管理、分配主机节点、当前可见 ${hosts.length}/${members.data?.totalHosts ?? '—'} 台`)}
           {token && item('tokens', 'purple', 'vpn_key', 'API Token 与访问凭证', `${tokenText}、启停与新建`)}
-        </div>}
+        </div>
         <div className="m-acc-menu-group">
           {item('profile', 'green', 'badge', '个人信息', `修改头像、姓名、邮箱、电话与工作组（${user.role}）`)}
         </div>
@@ -185,7 +190,7 @@ function Overview({ open, close, query }: Navigation & { query: string }) {
     </button>
   }
   const matches = (text: string) => searchText(query, text)
-  const people = items.filter(item => searchText(query, item.name, item.email, item.role, '成员'))
+  const people = items.filter(item => searchText(query, item.name, item.email, item.role, '成员')).sort(byMemberRole)
   const invite = matches('创建 邀请 新成员')
   const manageWg = matches('工作组 管理 分组 重命名')
   const quota = matches('集群可见主机配额 权限 节点')
@@ -207,7 +212,7 @@ function Overview({ open, close, query }: Navigation & { query: string }) {
       {people.map(item => <button className="m-acc-seg-item" key={item.id} data-action="m-acc-open-member"
         data-user={item.id} onClick={() => select(item.id)}>
         <Ripple />
-        <span className="m-acc-member-avatar"><AccountAvatar user={item} /></span>
+        <span className="m-acc-member-avatar" data-role={item.role}><AccountAvatar user={item} /></span>
         <div className="m-acc-seg-body">
           <div className="m-acc-seg-title">{item.name}</div>
           <div className="m-acc-seg-val muted">{roles[item.role]}{item.status === 'paused' && ' · 已暂停'}</div>

@@ -9,7 +9,7 @@ import { serverStatus } from '../servers/Telemetry'
 import './docker.css'
 import './mobile-docker.css'
 import { Containers } from './Containers'
-import { identity, useDocker, type Module } from './data'
+import { identity, resourceOrder, useDocker, type Module } from './data'
 import { useDockerControls } from './mobile-controls'
 import { Filters, statuses, statusOf, type FilterOption } from './MobileParts'
 import { MobileResources, MobileRegistries } from './MobileResources'
@@ -55,7 +55,7 @@ export default function Docker() {
   const available = agents.flatMap(
     (host) => records.find((record) => record.serverId === host.id)?.data ?? [],
   )
-  const items = available.flatMap((data) => data.containers)
+  const items = resourceOrder(available.flatMap((data) => data.containers), !!serverId)
   const detail = inspect ? items.find((item) => identity(item) === inspect) : undefined
   const tabs: [Module, string, string, number | null][] = [
     ['containers', active ? '容器' : '全集群容器', 'deployed_code', items.length],
@@ -88,6 +88,7 @@ export default function Docker() {
     section === 'containers' && status ? (options.find((option) => option[0] === status)?.[1] ?? '') : ''
   const online = agents.filter((host) => host.status === 'online')
   const offline = agents.filter((host) => host.status !== 'online')
+  const searching = section === 'containers' && !!query.trim()
   const pull = section === 'images' && can(user, 'docker:pull')
   const creatable = section === 'containers' || section === 'networks' || section === 'volumes'
   const primary =
@@ -108,12 +109,23 @@ export default function Docker() {
     if (!node || !menu) return
     node.showModal()
     node.querySelector('.m-menu-body')?.scrollTo(0, 0)
-    if (hostPicker.current?.open) hostPicker.current.querySelector('summary')?.focus({ preventScroll: true })
+    const picker = hostPicker.current
+    if (picker?.open) {
+      picker.querySelector('summary')?.focus({ preventScroll: true })
+      picker.querySelector('.dk-host-strip')?.scrollTo(0, 0)
+      picker.querySelector('.dk-host-pill.active')?.scrollIntoView({ block: 'nearest' })
+    }
     return () => {
       node.close()
       if (hostPicker.current) hostPicker.current.open = false
     }
   }, [menu])
+  useLayoutEffect(() => {
+    if (!inspect) return
+    return useDockerControls.subscribe((next, previous) => {
+      if (next.query !== previous.query) open('')
+    })
+  }, [inspect])
   useLayoutEffect(() => {
     root.current?.closest('.m-scroller')?.scrollTo(0, 0)
   }, [section, query, status, serverId, detail?.id, grid])
@@ -133,6 +145,14 @@ export default function Docker() {
     open('')
     closeMenu()
   }
+  const offlineNotice = !registry && !detail && !settings && !!offline.length && (
+    <details className="docker-unavailable">
+      <summary>{offline.length} 台探针暂未上线</summary>
+      {offline.map((host) => (
+        <p key={host.id}>{host.name}</p>
+      ))}
+    </details>
+  )
   return (
     <section ref={root} className="m-docker">
       <dialog
@@ -246,6 +266,7 @@ export default function Docker() {
                 </div>
               </div>
             )}
+            {searching && offlineNotice}
           </div>
         </section>
       </dialog>
@@ -323,20 +344,13 @@ export default function Docker() {
           kind={section}
           filter={resourceFilter}
           setFilter={setResourceFilter}
-          items={available.flatMap((data) => data[section])}
+          items={resourceOrder(available.flatMap((data) => data[section]), !!serverId)}
           hosts={hosts}
           reload={reload}
           loading={loading}
         />
       )}
-      {!registry && !detail && !settings && !!offline.length && (
-        <details className="docker-unavailable">
-          <summary>{offline.length} 台探针暂未上线</summary>
-          {offline.map((host) => (
-            <p key={host.id}>{host.name}</p>
-          ))}
-        </details>
-      )}
+      {!searching && offlineNotice}
       {primary && !detail && (
         <div className="m-fab-slot m-dk-fab">
           <md-fab variant="primary" aria-label={primary} onClick={() => create(true)}>

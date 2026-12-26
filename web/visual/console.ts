@@ -27,11 +27,16 @@ export const desk: Flow = async ({ page: p, ref, shot, frames }) => {
   await expect(hero.locator('.globe-canvas-wrap')).toBeHidden()
   const firstHost = p.locator('.surface-card.clickable .server-name-text').first()
   await expect(firstHost).toBeVisible()
+  await expect(hero).toContainText('已点亮 13 个国家/地区')
+  const regions = p.locator('.globe-region-card')
+  await expect(regions).toHaveCount(14)
+  await expect(regions.filter({ hasText: '中国香港' })).toContainText('3/3')
+  await expect(regions.filter({ hasText: '日本' })).toContainText('1/2')
   await shot(21)
 
   const drawer = ref ? '#desktopCreateDrawer' : 'dialog.server-onboard'
   await frames([47, 48, 49], () => p.locator(ref ? '.drawer-cta' : '.sidebar .add-host').click(), drawer)
-  await expect(p.locator(drawer)).toContainText('接入新主机节点')
+  await expect(p.locator(drawer).locator('.m3-sheet-title, .d-create-head-title').first()).toHaveText('接入主机')
   await shot(27)
   await hostForm(p.locator(drawer), ref, shot, 122)
   await dismiss(drawer)
@@ -68,7 +73,7 @@ export const desk: Flow = async ({ page: p, ref, shot, frames }) => {
   else await p.getByRole('button', { name: '创建成员账号', exact: true }).click()
   const form = ref ? '#desktopCreateDrawer' : 'dialog.drawer'
   await visible(form)
-  await expect(p.locator(form)).toContainText('创建成员账号')
+  await expect(p.locator(form)).toContainText(ref ? '创建成员' : '创建成员账号')
   await shot(33)
   await dismiss(form)
   await p.locator(ref ? 'tr' : '.member-card').filter({hasText:'阿哲 · 运维'}).locator(ref ? '[data-action="team-open-member-detail"]' : '.member-info').first().click()
@@ -88,7 +93,7 @@ export const desk: Flow = async ({ page: p, ref, shot, frames }) => {
   if (ref) await p.locator('#desktopContentSheet [data-action="open-new-token"]').click()
   else await p.getByRole('button', { name: '签发新 Token', exact: true }).click()
   await visible(form)
-  await expect(p.locator(form)).toContainText(ref ? '签发 API Token' : '签发新 Token')
+  await expect(p.locator(form)).toContainText(ref ? '新建访问令牌' : '签发新 Token')
   await shot(36)
   await dismiss(form)
 
@@ -169,7 +174,7 @@ export const phone: Flow = async ({ page: p, ref, shot, frames, reset }) => {
     [85, 'API Tokens & 权限范围', '令牌管理', '.m-token-card'],
   ] as const) {
     await more.filter({ hasText: link }).click()
-    if (ref) await expect(p.locator('#mobileContentArea .m-sub-title')).toContainText(title)
+    if (ref) await expect(p.locator('#mobileSubHeaderText')).toContainText(title)
     else await expect(p.locator(list).first()).toBeVisible()
     await shot(id)
     await tab('更多').click()

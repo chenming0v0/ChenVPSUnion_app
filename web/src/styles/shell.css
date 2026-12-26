@@ -29,7 +29,8 @@
   .page { animation: none; }
   .page-title h1 { line-height: 1.5; }
   .top-search { transition: opacity .18s ease, transform .2s var(--spring), background .18s ease; }
-  .top-search input[type=search] { font: 14px var(--md-ref-typeface-plain); }
+  .top-search input[type=search] { min-height: 0; font: 14px Arial, sans-serif; padding: 1px 2px; }
+  .sidebar nav button { font: 500 14px Arial, sans-serif; }
   .content { scrollbar-width: none; }
   .shell:not(:has(.terminal-mode)) { display: grid; height: 100dvh; overflow-y: auto; scrollbar-width: none; grid-template-rows: auto; }
   .shell:not(:has(.terminal-mode)) .sidebar { position: sticky; top: 0; max-height: 100dvh; }
@@ -37,7 +38,6 @@
   .shell:not(:has(.terminal-mode)) .content { flex: 1 0 auto; overflow: visible; }
   .page-title p { margin-top: 2px; }
   .sidebar nav + nav::before { margin-inline: 16px; }
-  .top-search input[type=search] { padding-inline: 2px; }
   .top-search .kbd { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.09); color: rgba(255,255,255,.45); }
   .term-top { border: 1px solid #ffffff0f; background: var(--md-sys-color-surface-container-low); padding-inline: 10px; gap: 8px; animation: dBashBarIn .18s var(--spring); }
 }

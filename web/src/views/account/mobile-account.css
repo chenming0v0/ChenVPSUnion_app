@@ -7,23 +7,31 @@ dialog.m-account-sheet {
   max-width: none;
   max-height: none;
   border: 0;
-  background: #131314;
+  background: var(--md-sys-color-background);
   color: #e3e3e3;
   padding: env(safe-area-inset-top) 0 0;
   overflow: hidden;
-  animation: mSheetUp .22s cubic-bezier(.2,0,0,1);
 }
 .m-account-sheet[open] {display: flex; flex-direction: column;}
 .m-account-sheet .m-acc-scroll {padding-bottom: calc(28px + env(safe-area-inset-bottom)); overscroll-behavior: contain;}
 .m-account-sheet .m-acc-row {font-size:14.5px;font-weight:500;line-height:18px;}
 .m-account-sheet .m-acc-row .m-acc-hero-email {line-height:17px;font-weight:400;}
 .m-account-sheet .m-acc-row .g-avatar-trigger {touch-action:pan-y;cursor:pointer;}
+/* 原型中这些操作行沿用原生按钮字体，正文与等宽字段各自继承页面字体。 */
+.m-account-sheet button:is(.m-acc-row, .m-acc-manage-bar, .m-acc-text-link, .m-acc-team-strip, .m-acc-menu-item, .m-acc-seg-item) {
+  font-family: Arial, sans-serif;
+}
+.m-account-sheet :is(.m-acc-manage-bar, .m-acc-text-link, .m-acc-team-strip) { line-height: normal; }
+.m-account-sheet .m-acc-member-avatar md-icon { font-size: 20px; }
 .m-acc-row [data-role="Admin"] {background:linear-gradient(135deg,#38bdf8,#2fd67b);}
-.m-acc-row [data-role="Admin"] .g-avatar-inner {background:linear-gradient(135deg,#0ea5e9,#10b981);}
+.m-acc-row [data-role="Admin"] .g-avatar-inner,
+.m-account-sheet :is(.m-acc-member-avatar, .m-acc-stack-dot)[data-role="Admin"] {background:linear-gradient(135deg,#0ea5e9,#10b981);}
 .m-acc-row [data-role="Member"] {background:linear-gradient(135deg,#f5b942,#f97316);}
-.m-acc-row [data-role="Member"] .g-avatar-inner {background:linear-gradient(135deg,#f59e0b,#ef4444);}
+.m-acc-row [data-role="Member"] .g-avatar-inner,
+.m-account-sheet :is(.m-acc-member-avatar, .m-acc-stack-dot)[data-role="Member"] {background:linear-gradient(135deg,#f59e0b,#ef4444);}
 .m-acc-row [data-role="Viewer"] {background:linear-gradient(135deg,#94a3b8,#64748b);}
-.m-acc-row [data-role="Viewer"] .g-avatar-inner {background:linear-gradient(135deg,#475569,#334155);}
+.m-acc-row [data-role="Viewer"] .g-avatar-inner,
+.m-account-sheet :is(.m-acc-member-avatar, .m-acc-stack-dot)[data-role="Viewer"] {background:linear-gradient(135deg,#475569,#334155);}
 .m-account-sheet .m-acc-storage-actions {flex-wrap:wrap;}
 .m-account-sheet .m-acc-storage-sub {overflow-wrap:anywhere;}
 .m-account-sheet .m-acc-footer-links {flex-wrap:wrap;}
@@ -45,8 +53,10 @@ dialog.m-account-sheet {
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
-  background: #131314;
-  z-index: 2;
+  background: var(--md-sys-color-background);
+  position: relative;
+  z-index: 4;
+  overflow: visible;
 }
 .m-acc-topbar.switcher {
   justify-content: flex-end;
@@ -112,22 +122,27 @@ dialog.m-account-sheet {
 .m-acc-card-group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  border-radius: 26px;
+  gap: 0;
+  border-radius: 24px;
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
   overflow: hidden;
   flex-shrink: 0;
 }
 
 .m-acc-hero {
-  background: #1e1f20;
+  background: transparent;
   padding: 16px 14px 16px 16px;
   display: flex;
   align-items: center;
   gap: 14px;
 }
 .m-acc-hero.standalone {
-  border-radius: 26px;
-  background: #222326;
+  border-radius: 24px;
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
 }
 
 .m-acc-avatar-edit {
@@ -167,11 +182,12 @@ dialog.m-account-sheet {
 /* 第二层：账号管理主页（原版高颜值暗色大圆角 + 彩色圆标分组） */
 .m-acc-team-strip {
   width: 100%;
-  background: #222326;
-  border: none;
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
   border-radius: 24px;
   padding: 14px 16px;
-  color: #e3e3e3;
+  color: var(--md-sys-color-on-surface);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -180,7 +196,9 @@ dialog.m-account-sheet {
   overflow: hidden;
   flex-shrink: 0;
 }
-.m-acc-team-strip:active { background: #2c2e33; }
+.m-acc-team-strip:active {
+  background: var(--md-sys-color-surface-container-high);
+}
 .m-acc-avatar-stack {
   margin-left: auto;
   display: flex;
@@ -190,7 +208,7 @@ dialog.m-account-sheet {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  border: 2px solid #222326;
+  border: 2px solid var(--md-sys-color-surface-container);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -205,26 +223,35 @@ dialog.m-account-sheet {
 .m-acc-menu-group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
   border-radius: 24px;
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
   overflow: hidden;
   flex-shrink: 0;
 }
+.m-acc-model-info,
 .m-acc-menu-item {
   width: 100%;
-  background: #222326;
+  background: transparent;
   border: none;
   padding: 14px 16px;
   display: flex;
   align-items: center;
   gap: 14px;
   text-align: left;
-  color: #e3e3e3;
-  cursor: pointer;
+  color: var(--md-sys-color-on-surface);
   position: relative;
   overflow: hidden;
 }
-.m-acc-menu-item:active { background: #2c2e33; }
+.m-acc-menu-item { cursor: pointer; }
+.m-acc-menu-group > * + .m-acc-menu-item {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+.m-acc-menu-item:active {
+  background: rgba(255, 255, 255, 0.05);
+}
 .m-acc-circle-ico {
   width: 38px;
   height: 38px;
@@ -258,7 +285,7 @@ dialog.m-account-sheet {
   height: 54px;
   padding: 0 12px 0 4px;
   gap: 2px;
-  background: #131314;
+  background: var(--md-sys-color-background);
   transition: border-color 0.16s ease;
   border-bottom: 1px solid transparent;
 }
@@ -285,6 +312,10 @@ dialog.m-account-sheet {
   gap: 2px;
   flex-shrink: 0;
 }
+.m-acc-topbar-avatar,
+.m-acc-topbar-icon-btn {
+  font: 13.3333px Arial, sans-serif;
+}
 .m-acc-topbar-icon-btn {
   width: 36px;
   height: 36px;
@@ -304,8 +335,8 @@ dialog.m-account-sheet {
   font-size: 20px;
 }
 .m-acc-topbar-avatar {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   padding: 2px;
   border-radius: 50%;
   border: none;
@@ -315,6 +346,8 @@ dialog.m-account-sheet {
   justify-content: center;
   margin-left: 4px;
   flex-shrink: 0;
+  transform-origin: center;
+  transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.2s;
 }
 .m-acc-topbar-avatar-in {
   width: 100%;
@@ -408,45 +441,56 @@ dialog.m-account-sheet {
   line-height: 1.45;
 }
 
-/* 分段圆角列表卡片（严格贴合 Android 16 / M3 Expressive 外大圆角 24px、内项 4px、2px 间距） */
+/* 同一组的圆角和边框由容器绘制。 */
 .m-acc-seg-group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
+  background: var(--md-sys-color-surface-container);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+  border-radius: 24px;
+  overflow: hidden;
   flex-shrink: 0;
 }
 .m-acc-seg-item {
   width: 100%;
-  background: #222326;
+  background: transparent;
   border: none;
-  border-radius: 4px;
+  border-radius: 0;
   padding: 14px 16px;
   display: flex;
   align-items: center;
   gap: 14px;
   text-align: left;
-  color: #e3e3e3;
+  color: var(--md-sys-color-on-surface);
   cursor: pointer;
   position: relative;
   overflow: hidden;
   transition: background 0.14s ease;
 }
-.m-acc-seg-item:first-child {
-  border-top-left-radius: 24px;
-  border-top-right-radius: 24px;
+.m-acc-seg-item[data-action="m-acc-sync-inline"] {
+  gap: 8px;
+  padding-inline: 14px;
 }
-.m-acc-seg-item:last-child {
-  border-bottom-left-radius: 24px;
-  border-bottom-right-radius: 24px;
+.m-acc-seg-item + .m-acc-seg-item::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.06);
+  pointer-events: none;
 }
 .m-acc-seg-item:active {
-  background: #2c2e33;
+  background: rgba(255, 255, 255, 0.05);
 }
 .m-acc-seg-item.static {
   cursor: default;
 }
 .m-acc-seg-item.static:active {
-  background: #222326;
+  background: transparent;
 }
 .m-acc-seg-ico {
   width: 24px;
@@ -487,6 +531,7 @@ dialog.m-account-sheet {
   line-height: 1.45;
   word-break: break-word;
 }
+.m-acc-seg-val.mono { font-size: 12.5px; }
 .m-acc-seg-val.muted {
   color: #9aa0a6;
 }
@@ -501,6 +546,7 @@ dialog.m-account-sheet {
   font-size: 18px;
 }
 .m-acc-count-pill {
+  line-height: normal;
   min-width: 28px;
   height: 26px;
   padding: 0 9px;

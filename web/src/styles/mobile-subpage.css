@@ -1,0 +1,414 @@
+@media (prefers-reduced-motion: no-preference) {
+  .m-search-wrap.subpage-entering .m-search-pill-bg {
+    animation: mSubPillOut 0.76s linear both;
+    will-change: transform, opacity, box-shadow;
+  }
+  .m-search-wrap.subpage-entering .m-search-main {
+    animation: mSubSearchMainOut 0.76s linear both;
+    will-change: transform, opacity;
+  }
+  .m-search-wrap.subpage-entering #mobileCloudBtn {
+    animation: mCloudHoldToSub 0.76s linear both;
+    will-change: transform;
+  }
+  .m-search-wrap.subpage-entering #mobileAvatarTrigger {
+    animation: mAvatarHoldToSub 0.76s linear both;
+    will-change: transform;
+  }
+  .m-search-wrap.subpage-entering .m-sub-header-title {
+    animation: mSubTitleReveal 0.76s linear both;
+    will-change: transform, opacity;
+  }
+  .m-search-wrap.subpage-entering + .m-scroller #mobileContentArea {
+    animation: mSubBodyEnter 0.76s linear both;
+    will-change: transform, opacity;
+  }
+  .m-search-wrap.subpage-entering + .m-scroller .m3-m-mgmt-shell > * {
+    animation: mSubCardRipple 0.56s linear both;
+    will-change: transform, opacity;
+  }
+  .m-search-wrap.subpage-entering + .m-scroller .m3-m-mgmt-shell > :nth-child(2) { animation-delay: 0.04s; }
+  .m-search-wrap.subpage-entering + .m-scroller .m3-m-mgmt-shell > :nth-child(3) { animation-delay: 0.08s; }
+  .m-search-wrap.subpage-entering + .m-scroller .m3-m-mgmt-shell > :nth-child(4) { animation-delay: 0.12s; }
+  .m-search-wrap.subpage-entering + .m-scroller .m3-m-mgmt-shell > :nth-child(n+5) { animation-delay: 0.15s; }
+  .m-search-wrap.subpage-leaving .m-search-pill-bg {
+    animation: mSubPillReturn 0.62s linear both;
+    will-change: transform, opacity, box-shadow;
+  }
+  .m-search-wrap.subpage-leaving .m-search-main {
+    animation: mSubSearchMainIn 0.62s linear both;
+    will-change: transform, opacity;
+  }
+  .m-search-wrap.subpage-leaving #mobileCloudBtn {
+    animation: mCloudMergeFromSub 0.62s linear both;
+    will-change: transform;
+  }
+  .m-search-wrap.subpage-leaving #mobileAvatarTrigger {
+    animation: mAvatarMergeFromSub 0.62s linear both;
+    will-change: transform;
+  }
+  .m-search-wrap.subpage-leaving .m-sub-header-title {
+    animation: mSubTitleHide 0.62s linear both;
+    will-change: transform, opacity;
+  }
+  .m-search-wrap.subpage-leaving + .m-scroller #mobileContentArea {
+    animation: mSubBodyReturn 0.56s linear both;
+    will-change: transform, opacity;
+  }
+  .m-search-wrap.bash-entering.bash-from-subpage .m-search-main {
+    animation: none;
+    opacity: 0;
+  }
+  .m-search-wrap.bash-entering.bash-from-subpage .m-sub-header-title {
+    animation: mSubTitleHide 0.34s linear both;
+  }
+  .m-search-wrap.bash-entering.bash-from-subpage .m-bash-cmd-bar {
+    animation: mBashPillPopFromSub 0.56s linear both;
+  }
+  .m-search-wrap.bash-entering.bash-from-subpage #mobileCloudBtn,
+  .m-search-wrap.bash-entering.bash-from-subpage #mobileAvatarTrigger {
+    animation: none;
+  }
+}
+
+@keyframes mBashPillPopFromSub {
+  0%, 14% {
+    opacity: 0;
+    transform: translateY(-20px) scale(0.95);
+    animation-timing-function: cubic-bezier(0.16, 0.9, 0.24, 1);
+  }
+  64% {
+    opacity: 1;
+    transform: translateY(5px) scale(1.01, 0.982);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.42, 1);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(-1.5px) scale(0.997, 1.005);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+/* 更多子页：整条搜索药丸保持全宽先微压卡一下，再丝滑直冲顶边离场（与返回落回完全逆运动） */
+@keyframes mSubPillOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    background-color: var(--md-sys-color-surface-container-high);
+    animation-timing-function: cubic-bezier(0.36, 0, 0.24, 1);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(5px) scale(1.01, 0.968);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+    background-color: var(--md-sys-color-surface-container-highest);
+    animation-timing-function: cubic-bezier(0.52, 0, 0.82, 0.28);
+  }
+  32% {
+    opacity: 1;
+    transform: translateY(-14px) scale(0.988, 1.04);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4);
+    background-color: var(--md-sys-color-surface-container-highest);
+    animation-timing-function: cubic-bezier(0.24, 0.86, 0.32, 1);
+  }
+  62% {
+    opacity: 0;
+    transform: translateY(-74px) scale(0.955, 0.9);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    background-color: var(--md-sys-color-surface-container-high);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-74px) scale(0.955, 0.9);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    background-color: var(--md-sys-color-surface-container-high);
+  }
+}
+
+@keyframes mSubSearchMainOut {
+  0% {
+    opacity: 1;
+    transform: translate(10px, 0) scale(1, 1);
+    animation-timing-function: cubic-bezier(0.36, 0, 0.24, 1);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(10px, 5px) scale(1.01, 0.968);
+    animation-timing-function: cubic-bezier(0.52, 0, 0.82, 0.28);
+  }
+  32% {
+    opacity: 0.92;
+    transform: translate(10px, -14px) scale(0.988, 1.04);
+    animation-timing-function: cubic-bezier(0.24, 0.86, 0.32, 1);
+  }
+  58% {
+    opacity: 0;
+    transform: translate(10px, -74px) scale(0.955, 0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(10px, -74px) scale(0.955, 0.9);
+  }
+}
+
+@keyframes mCloudHoldToSub {
+  0% {
+    transform: translate(-6px, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.36, 0, 0.24, 1);
+  }
+  16% {
+    transform: translate(-6px, 2px) scale(0.965);
+    animation-timing-function: cubic-bezier(0.16, 0.92, 0.26, 1);
+  }
+  36% {
+    transform: translate(-1px, -8.5px) scale(1.13);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.3, 1);
+  }
+  60% {
+    transform: translate(0.5px, 3px) scale(0.94);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  80% {
+    transform: translate(0, -1.5px) scale(1.03);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes mAvatarHoldToSub {
+  0% {
+    transform: translate(-6px, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.36, 0, 0.24, 1);
+  }
+  20% {
+    transform: translate(-6px, 2.5px) scale(0.965);
+    animation-timing-function: cubic-bezier(0.16, 0.92, 0.26, 1);
+  }
+  40% {
+    transform: translate(1.5px, -10px) scale(1.14);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.28, 1);
+  }
+  64% {
+    transform: translate(0, 3.5px) scale(0.93);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
+  }
+  84% {
+    transform: translate(0, -1.8px) scale(1.035);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+}
+
+@keyframes mSubTitleReveal {
+  0%, 32% {
+    opacity: 0;
+    transform: translate(-10px, calc(-50% + 14px)) scale(0.94);
+    animation-timing-function: cubic-bezier(0.16, 0.92, 0.24, 1);
+  }
+  64% {
+    opacity: 1;
+    transform: translate(2px, calc(-50% - 2.5px)) scale(1.015);
+    animation-timing-function: cubic-bezier(0.28, 0, 0.42, 1);
+  }
+  82% {
+    opacity: 1;
+    transform: translate(-0.5px, calc(-50% + 1px)) scale(0.997);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, -50%) scale(1);
+  }
+}
+
+@keyframes mSubBodyEnter {
+  0%, 22% {
+    opacity: 0;
+    transform: translateY(36px) scale(0.975);
+    animation-timing-function: cubic-bezier(0.16, 0.9, 0.24, 1);
+  }
+  66% {
+    opacity: 1;
+    transform: translateY(-4.5px) scale(1.006);
+    animation-timing-function: cubic-bezier(0.28, 0, 0.42, 1);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(1.5px) scale(0.999);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mSubCardRipple {
+  0%, 16% {
+    opacity: 0;
+    transform: translateY(20px) scale(0.968);
+    animation-timing-function: cubic-bezier(0.16, 0.9, 0.24, 1);
+  }
+  66% {
+    opacity: 1;
+    transform: translateY(-2.5px) scale(1.006);
+    animation-timing-function: cubic-bezier(0.28, 0, 0.42, 1);
+  }
+  86% {
+    opacity: 1;
+    transform: translateY(0.8px) scale(0.999);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 更多子页关闭：整条搜索药丸保持全宽自顶部弹性落回并重新包裹云同步与头像 */
+@keyframes mSubPillReturn {
+  0%, 10% {
+    opacity: 0;
+    transform: translateY(-74px) scale(0.955, 0.9);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    background-color: var(--md-sys-color-surface-container-highest);
+    animation-timing-function: cubic-bezier(0.16, 0.88, 0.24, 1);
+  }
+  26% {
+    opacity: 1;
+    transform: translateY(-24px) scale(0.988, 1.04);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.4);
+    background-color: var(--md-sys-color-surface-container-highest);
+    animation-timing-function: cubic-bezier(0.16, 0.92, 0.24, 1);
+  }
+  56% {
+    opacity: 1;
+    transform: translateY(6px) scale(1.01, 0.968);
+    box-shadow: 0 7px 18px rgba(0, 0, 0, 0.28);
+    background-color: var(--md-sys-color-surface-container-highest);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.42, 1);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(-2.2px) scale(0.996, 1.01);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+    background-color: var(--md-sys-color-surface-container-high);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+    box-shadow: 0 0 0 rgba(0, 0, 0, 0);
+    background-color: var(--md-sys-color-surface-container-high);
+  }
+}
+
+@keyframes mSubSearchMainIn {
+  0%, 12% {
+    opacity: 0;
+    transform: translate(10px, -74px) scale(0.955, 0.9);
+    animation-timing-function: cubic-bezier(0.16, 0.88, 0.24, 1);
+  }
+  28% {
+    opacity: 1;
+    transform: translate(10px, -22px) scale(0.988, 1.04);
+    animation-timing-function: cubic-bezier(0.16, 0.92, 0.24, 1);
+  }
+  56% {
+    opacity: 1;
+    transform: translate(10px, 6px) scale(1.01, 0.968);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.42, 1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate(10px, -2.2px) scale(0.996, 1.01);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(10px, 0) scale(1, 1);
+  }
+}
+
+@keyframes mCloudMergeFromSub {
+  0%, 22% {
+    transform: translate(0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.2, 1);
+  }
+  56% {
+    transform: translate(-6.5px, 3.5px) scale(0.93);
+    animation-timing-function: cubic-bezier(0.24, 0.9, 0.34, 1);
+  }
+  78% {
+    transform: translate(-5.8px, -1.8px) scale(1.035);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    transform: translate(-6px, 0) scale(1);
+  }
+}
+
+@keyframes mAvatarMergeFromSub {
+  0%, 26% {
+    transform: translate(0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.2, 1);
+  }
+  60% {
+    transform: translate(-6.5px, 4px) scale(0.92);
+    animation-timing-function: cubic-bezier(0.24, 0.9, 0.34, 1);
+  }
+  82% {
+    transform: translate(-5.8px, -2px) scale(1.04);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    transform: translate(-6px, 0) scale(1);
+  }
+}
+
+@keyframes mSubTitleHide {
+  0% {
+    opacity: 1;
+    transform: translate(0, -50%) scale(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  34% {
+    opacity: 0;
+    transform: translate(-10px, calc(-50% + 10px)) scale(0.94);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-10px, calc(-50% + 10px)) scale(0.94);
+  }
+}
+
+@keyframes mSubBodyReturn {
+  0% {
+    opacity: 0.2;
+    transform: translateY(-22px) scale(0.98);
+    animation-timing-function: cubic-bezier(0.18, 0.9, 0.26, 1);
+  }
+  64% {
+    opacity: 1;
+    transform: translateY(3px) scale(1.004);
+    animation-timing-function: cubic-bezier(0.28, 0, 0.42, 1);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(-1px) scale(0.999);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

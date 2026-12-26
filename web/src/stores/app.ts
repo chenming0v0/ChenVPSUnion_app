@@ -18,8 +18,8 @@ import { clearCache, syncNotes } from '../platform/snapshot'
 
 export type Stage = 'loading' | 'configure' | 'offline' | 'error' | 'setup' | 'created' | 'login' | 'ready'
 export type Page =
-  'servers' | 'docker' | 'terminal' | 'team' | 'tokens' | 'notes' | 'logs' | 'settings' | 'agent' | 'more'
-export type Target = { serverId?: string; containerId?: string; noteId?: string }
+  'servers' | 'docker' | 'terminal' | 'team' | 'tokens' | 'notes' | 'logs' | 'settings' | 'agent' | 'more' | 'models' | 'providers'
+export type Target = { providerId?: string; settingsTab?: 'ai' | 'ai-routing'; serverId?: string; containerId?: string; noteId?: string }
 interface AppState {
   stage: Stage
   profile: Profile | null

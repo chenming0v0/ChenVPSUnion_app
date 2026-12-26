@@ -1,52 +1,41 @@
 import { useState } from 'react'
 import { segment, send } from '../../api/client'
-import { useMobile, useRemote } from '../../api/hooks'
+import { useAction, useMobile } from '../../api/hooks'
 import { can } from '../../api/permissions'
-import type { DockerInfo, Server } from '../../api/types'
-import { AsyncState, Confirm, Copy, Empty } from '../../components/Common'
+import type { Server } from '../../api/types'
+import { Confirm, Copy } from '../../components/Common'
 import { bytes, duration } from '../../components/format'
 import { Button, Icon, IconButton } from '../../components/md'
-import { loadServers, navigate, notify, useProfile, useRevision } from '../../stores/app'
+import { loadServers, navigate, notify, useApp, useProfile } from '../../stores/app'
 import { hasSsh, openTab } from '../../stores/terminal'
 import { Audit } from '../account/Audit'
 import { Notes } from '../notes/Notes'
-import { live, Sampling, Status, Telemetry, Traffic } from './Telemetry'
+import { countryName } from './regions'
+import { live, Sampling, serverStatus, Status } from './Telemetry'
+import { MobileHostHeading, MobileMetrics } from './MobileMetrics'
+import { DesktopMetrics } from './DesktopMetrics'
 import { Installation } from './ServerForm'
+import { HostContainers } from './HostContainers'
 
-function HostContainers({ host }: { host: Server }) {
-  const result = useRemote<DockerInfo>(
-    host.status === 'online' ? `/docker/${segment(host.id)}` : null,
-    useRevision(),
+function ProbeCheck({ mobile, host }: { mobile: boolean; host: Server }) {
+  const action = useAction()
+  async function check() {
+    await loadServers()
+    const { serverError, servers } = useApp.getState()
+    const current = servers.find(item => item.id === host.id)
+    if (serverError) notify(serverError)
+    else if (current?.status === 'pending') notify('尚未收到有效采样，请检查探针安装和网络连接')
+    else if (current) notify(`${current.name} · ${serverStatus[current.status][0]}`)
+  }
+  const button = (
+    <button type="button" className={mobile ? 'm-sd-mini-btn' : 'm3-tool-btn tonal'}
+      disabled={action.busy} onClick={() => void action.run(check)}>
+      <Icon name="sensors" />{action.busy ? '检测中…' : '检测连接'}
+    </button>
   )
-  return (
-    <section className="card stack">
-      <div className="spread">
-        <h3>Docker 容器</h3>
-        <Button variant="text" onClick={() => navigate('docker', { serverId: host.id })}>
-          查看全部
-        </Button>
-      </div>
-      {host.status !== 'online' ? (
-        <p className="muted">探针上线后可查看容器</p>
-      ) : (
-        <AsyncState value={result} />
-      )}
-      {result.data && !result.data.containers?.length && <Empty title="暂无容器" icon="deployed_code" />}
-      {result.data?.containers?.map((container) => (
-        <button
-          key={container.id}
-          className="list-action"
-          onClick={() => navigate('docker', { serverId: host.id, containerId: container.id })}
-        >
-          <Icon name="deployed_code" />
-          <span className="grow break">{container.name}</span>
-          <code>{container.status}</code>
-          <Icon name="chevron_right" />
-        </button>
-      ))}
-    </section>
-  )
+  return mobile ? <div className="m-sd-probe-bar"><span>节点尚未收到探针采样</span>{button}</div> : button
 }
+
 export function ServerDetail({ host, noteId }: { host: Server; noteId?: string }) {
   const { user } = useProfile()
   const [confirm, show] = useState(false)
@@ -60,6 +49,7 @@ export function ServerDetail({ host, noteId }: { host: Server; noteId?: string }
   }
   const mobile = useMobile()
   const metrics = live(host)
+  const terminal = hasSsh(host) && can(user, 'bash:exec') ? () => openTab(host) : undefined
   const back = () => navigate('servers')
   async function remove() {
     await send(`/servers/${segment(host.id)}`, {}, 'DELETE')
@@ -70,94 +60,44 @@ export function ServerDetail({ host, noteId }: { host: Server; noteId?: string }
   }
   return (
     <section className="page server-details">
-      <div className="spread">
+      <div className={mobile ? 'm-sd-topbar' : 'spread'}>
         {mobile ? (
-          <Button variant="text" icon="arrow_back" onClick={back}>
-            返回列表
-          </Button>
+          <MobileHostHeading host={host} back={back} terminal={terminal} />
         ) : (
-          <div className="inline grow">
+          <div className="inline grow sd-heading">
             <IconButton icon="arrow_back" label="返回" onClick={back} />
             <div className="grow">
               <div className="pills">
                 <h2 className="ellipsis">{host.name}</h2>
-                <Status server={host} />
+                <Status server={host} detail />
+                {host.region && <span className="status-pill neutral" title={host.region}>{countryName(host)}</span>}
               </div>
-              <p className="mono muted">
-                {host.username && `ssh ${host.username}@`}
-                {host.ip} -p {host.port} · {host.region || '未设置地区'}
-              </p>
+              <div className="inline">
+                <span className="sd-address mono">
+                  <span className="ellipsis">{host.username ? `ssh ${host.username}@${host.ip} -p ${host.port}` : `${host.ip}:${host.port}`}</span>
+                  <Copy label="复制主机地址" value={host.ip} />
+                </span>
+                <small className="subtle ellipsis">{host.provider || host.region || '未设置地区'}</small>
+              </div>
             </div>
           </div>
         )}
-        <div className="row">
-          {!mobile && <Copy label="复制主机地址" value={host.ip} />}
-          {hasSsh(host) && can(user, 'bash:exec') && (
-            <Button
-              variant={mobile ? 'tonal' : 'primary'}
-              icon={mobile ? undefined : 'terminal'}
-              onClick={() => openTab(host)}
-            >
-              {mobile ? 'Bash' : '打开 Bash 终端'}
-            </Button>
-          )}
-        </div>
+        {!mobile && (
+          <div className="row">
+            {host.status === 'pending' && <ProbeCheck host={host} mobile={false} />}
+            {host.username && <Copy label="复制 SSH" value={`ssh ${host.username}@${host.ip} -p ${host.port}`} />}
+            {terminal && <Button variant="primary" icon="terminal" onClick={terminal}>打开终端</Button>}
+          </div>
+        )}
       </div>
+      {mobile && host.status === 'pending' && <ProbeCheck host={host} mobile />}
       <div className="detail-grid">
         <div className="stack">
-          <section className={mobile ? 'm-card' : 'surface-card'}>
-            {mobile ? (
-              <>
-                <div className="pills">
-                  <h3>{host.name}</h3>
-                  <Status server={host} />
-                </div>
-                <p className="mono muted">
-                  {host.username && `${host.username}@`}
-                  {host.ip} -p {host.port} · {host.region || '未设置地区'}
-                </p>
-              </>
-            ) : (
-              <h3>实时探针状态</h3>
-            )}
-            {host.mode === 'agent' && (
-              <>
-                {!metrics && (
-                  <div className="notice">
-                    <Icon name="cloud_off" />
-                    <Sampling server={host} />
-                  </div>
-                )}
-                <Telemetry server={host} />
-              </>
-            )}
-            {mobile ? (
-              <div className="mobile-spec">
-                系统：{metrics?.os || '未知'} · 内核 {metrics?.kernel || '未知'}
-                <br />
-                配置：{metrics?.cpuModel || '未知'} · 到期 {host.expireDate || '未填写'}
-                <br />
-                网络：
-                <Traffic server={host} />
-              </div>
-            ) : (
-              <div className="spec-grid">
-                {Object.entries({
-                  系统及发行版: metrics?.os,
-                  内核版本: metrics?.kernel,
-                  处理器型号: metrics?.cpuModel,
-                  '运行时长 / 到期': `${metrics ? duration(metrics.uptime) : '—'} / ${host.expireDate || '—'}`,
-                  实时网络吞吐: <Traffic server={host} />,
-                  地理位置: `${host.region || '未设置地区'} ${host.lat != null ? `(${host.lat}°, ${host.lng}°)` : ''}`,
-                }).map(([name, value]) => (
-                  <div key={name}>
-                    <small>{name}</small>
-                    <div>{value || '—'}</div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
+          {mobile ? (
+            <MobileMetrics key={host.id} host={host} data={metrics} />
+          ) : (
+            <DesktopMetrics key={host.id} host={host} />
+          )}
           {(host.tag || host.osLabel || host.cpuCores || host.cpuModel || host.memTotal || host.diskTotal) && (
             <section className={mobile ? 'm-card' : 'surface-card'}>
               <h3>接入档案（手动填写）</h3>
@@ -176,16 +116,15 @@ export function ServerDetail({ host, noteId }: { host: Server; noteId?: string }
               <Notes serverId={host.id} noteId={noteId} />
             </div>
           )}
-          {mobile && host.mode === 'agent' && can(user, 'docker:read') && <HostContainers host={host} />}
+          {mobile && host.mode === 'agent' && can(user, 'docker:read') && <HostContainers host={host} mobile />}
           {can(user, 'audit:read') && (
             <div className={mobile ? 'm-card' : 'surface-card'}>
-              <Audit serverId={host.id} />
+              <Audit key={mobile ? undefined : host.id} serverId={host.id} />
             </div>
           )}
         </div>
       </div>
       <div className="row">
-        {mobile && <Copy label="复制主机地址" value={host.ip} />}
         {metrics && <Sampling server={host} />}
         {host.provider && <span>{host.provider}</span>}
         {metrics && (

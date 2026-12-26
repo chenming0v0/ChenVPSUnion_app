@@ -242,7 +242,7 @@ export function MobileSettings({ hosts, records, single, select, reload }: Props
                   )}
                 </div>
                 <div className="dk-card dk-settings-span">
-                  <h4>
+                  <h4 title={`${host.name} (${host.ip})`}>
                     本机基本信息 · {host.name} ({host.ip})
                   </h4>
                   <div className="dk-info-list">

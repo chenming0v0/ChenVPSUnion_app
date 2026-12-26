@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useRemote } from '../../api/hooks'
 import { can, canAddServer } from '../../api/permissions'
@@ -7,12 +7,15 @@ import { Confirm, ErrorText, Panel } from '../../components/Common'
 import { Button, Icon, Ripple } from '../../components/md'
 import { logout, navigate, useApp, useProfile, useRevision, useServers } from '../../stores/app'
 import { AccountAvatar } from './AccountAvatar'
-import MobileManage, { ManagedPage } from './MobileManage'
+import MobileManage, { byMemberRole, ManagedPage } from './MobileManage'
+import { MobileModelAccess } from './MobileModelAccess'
 import MobilePersonal from './MobilePersonal'
 import './mobile-account.css'
+import './mobile-account-motion.css'
 
 export { AccountAvatar }
 const titles = {
+  providers: '提供商', models: '默认模型',
   switcher: '账号菜单', manage: '账号管理', overview: '团队群组', team: '团队与权限', tokens: '令牌管理',
   profile: '个人信息', security: '安全性与登录', logs: '操作日志', sync: '设备与云同步',
 }
@@ -20,9 +23,17 @@ export type AccountPage = keyof typeof titles
 type Actions = { close: () => void; addServer: () => void; refresh: () => void }
 type Open = (page: AccountPage) => void
 
+const pageDepth = { providers: 2, models: 2, switcher: 0, manage: 1, overview: 2, profile: 2, security: 2, sync: 2, team: 3, tokens: 3, logs: 3 }
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
 export default function MobileAccount(props: Actions) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const [page, open] = useState<AccountPage>('switcher')
+  const [page, setPage] = useState<AccountPage>('switcher')
+  const [outgoing, setOutgoing] = useState<AccountPage>()
+  const [phase, setPhase] = useState(() => reducedMotion() ? '' : 'sheet-entering')
+  const returning = outgoing && pageDepth[page] < pageDepth[outgoing]
+  const closing = phase === 'sheet-leaving'
+  const [providerId, detail] = useState<string>()
   const [expanded, expand] = useState(true)
   const toast = useApp((s) => s.toast)
   useLayoutEffect(() => {
@@ -33,15 +44,68 @@ export default function MobileAccount(props: Actions) {
   useLayoutEffect(() => {
     dialog.current?.focus({ preventScroll: true })
   }, [page])
+  const finishSheet = useEffectEvent(() => {
+    if (closing) props.close()
+    else setPhase('')
+  })
+  useLayoutEffect(() => {
+    if (!phase) return
+    const timer = window.setTimeout(() => finishSheet(), closing ? 310 : 440)
+    return () => window.clearTimeout(timer)
+  }, [phase, closing])
+  useLayoutEffect(() => {
+    if (!outgoing) return
+    const timer = window.setTimeout(() => setOutgoing(undefined), returning ? 490 : 880)
+    return () => window.clearTimeout(timer)
+  }, [outgoing, returning])
+  function open(next: AccountPage) {
+    if (next === page || closing) return
+    setOutgoing(reducedMotion() ? undefined : page)
+    if (next === 'providers') detail(undefined)
+    setPage(next)
+  }
+  function dismiss() {
+    if (reducedMotion()) props.close()
+    else {
+      setOutgoing(undefined)
+      setPhase('sheet-leaving')
+    }
+  }
   function back() {
-    if (page === 'switcher') props.close()
+    if (closing) return
+    if (page === 'switcher') dismiss()
+    else if (page === 'providers' && providerId) detail(undefined)
     else if (page === 'manage') open('switcher')
     else open(page === 'logs' ? 'security' : 'manage')
   }
+  function layer(current: AccountPage, exiting: boolean) {
+    let motion = ''
+    if (outgoing) {
+      if (exiting) motion = returning ? 'is-pop-out' : 'is-push-out'
+      else if (returning) motion = 'is-back-in'
+      else motion = current === 'manage' ? 'is-manage-in' : 'is-sub-in'
+    }
+    return (
+      <div key={current} className={`${exiting ? 'm-acc-exit-layer' : 'm-acc-page-layer'} ${motion}`}
+        inert={exiting || closing} aria-hidden={exiting || closing}>
+        {current === 'switcher' ? (
+          <Switcher {...props} dismiss={dismiss} open={open} expanded={expanded} toggle={() => expand(!expanded)} />
+        ) : current === 'manage' ? (
+          <MobileManage open={open} close={dismiss} />
+        ) : current === 'models' || current === 'providers' ? (
+          <MobileModelAccess page={current} providerId={providerId} detail={detail} back={back} switchAccount={() => open('switcher')} />
+        ) : current === 'team' || current === 'tokens' || current === 'logs' ? (
+          <ManagedPage page={current} open={open} close={props.close} query="" />
+        ) : (
+          <Subpage exiting={exiting} page={current} open={open} close={props.close} />
+        )}
+      </div>
+    )
+  }
   return createPortal(
-    <dialog ref={dialog} id="mobileAccountSheet" className="m-account-sheet open" aria-label={titles[page]}
+    <dialog ref={dialog} id="mobileAccountSheet" className={`m-account-sheet open ${phase}`} aria-label={titles[page]}
       onKeyDown={(event) => {
-        // Handle repeated Escape presses before the browser's non-cancelable close request.
+        // 连续按下 Esc 时逐层返回，避免浏览器直接关闭整个对话框。
         if (event.key !== 'Escape' || event.defaultPrevented || (event.target as Element).closest('dialog') !== event.currentTarget) return
         event.preventDefault()
         if (!event.repeat) back()
@@ -54,21 +118,15 @@ export default function MobileAccount(props: Actions) {
       onClose={(event) => {
         if (event.target === event.currentTarget && !event.currentTarget.open) props.close()
       }}>
-      {page === 'switcher' ? (
-        <Switcher {...props} open={open} expanded={expanded} toggle={() => expand(!expanded)} />
-      ) : page === 'manage' ? (
-        <MobileManage open={open} close={props.close} />
-      ) : page === 'team' || page === 'tokens' || page === 'logs' ? (
-        <ManagedPage key={page} page={page} open={open} close={props.close} query="" />
-      ) : (
-        <Subpage key={page} page={page} open={open} close={props.close} />
-      )}
+      {outgoing && layer(outgoing, true)}
+      {layer(page, false)}
       {toast && <div className="toast" role="status">{toast}</div>}
     </dialog>, document.body,
   )
 }
 
-function Switcher({ close, addServer, refresh, open, expanded, toggle }: Actions & {
+function Switcher({ close, dismiss, addServer, refresh, open, expanded, toggle }: Actions & {
+  dismiss: () => void
   open: Open; expanded: boolean; toggle: () => void
 }) {
   const { user, siteTitle } = useProfile()
@@ -77,14 +135,14 @@ function Switcher({ close, addServer, refresh, open, expanded, toggle }: Actions
   const [signOut, setSignOut] = useState(false)
   const admin = can(user, 'team:admin')
   const members = useRemote<AccessList<User>>(admin ? '/members' : null, useRevision())
-  const others = members.data?.items.filter((u) => u.id !== user.id && u.status === 'active') ?? []
+  const others = members.data?.items.filter((u) => u.id !== user.id && u.status === 'active').sort(byMemberRole) ?? []
   const previous = accounts.filter((email) => email !== user.email && !members.data?.items.some((u) => u.email === email))
   const visible = useServers().length
   const total = members.data?.totalHosts ?? (user.role === 'Owner' ? visible : undefined)
   const percent = total ? Math.min(100, Math.round(100 * visible / total)) : 0
   return <>
     <div className="m-acc-topbar switcher">
-      <md-icon-button type="button" data-action="close-mobile-account" title="关闭" aria-label="关闭" onClick={close}>
+      <md-icon-button type="button" data-action="close-mobile-account" title="关闭" aria-label="关闭" onClick={dismiss}>
         <Icon name="close" />
       </md-icon-button>
     </div>
@@ -164,7 +222,8 @@ const footer = {
   help: ['帮助', '获取帮助', '如遇同步异常，请在「关联的设备与云同步」手动同步，或联系管理员检查操作日志。'],
   about: ['关于', '关于辰林统一服务器管理', 'ChenVPSUnion · 跨平台服务器与 Docker 集群统一控制台（Web / Android 手机端）。'],
 }
-function Subpage({ page, open, close }: {
+function Subpage({ page, exiting, open, close }: {
+  exiting: boolean
   page: 'overview' | 'profile' | 'security' | 'sync'; open: Open; close: () => void
 }) {
   const { user } = useProfile()
@@ -181,11 +240,11 @@ function Subpage({ page, open, close }: {
     setInfo(['知道了', `关于「${topic}」`, 'ChenVPSUnion 为自托管多端服务器管理平台。团队和登录设置由当前实例管理，操作权限受团队角色及主机授权范围限制。'])
   }
   return <>
-    <div className={`m-acc-topbar subpage${scrolled ? ' scrolled' : ''}`} id="mAccSubTopbar">
+    <div className={`m-acc-topbar subpage${scrolled ? ' scrolled' : ''}`} id={exiting ? undefined : 'mAccSubTopbar'}>
       <md-icon-button type="button" data-action="m-acc-open-page" data-page="manage" title="返回" aria-label="返回" onClick={() => open('manage')}>
         <Icon name="arrow_back" />
       </md-icon-button>
-      <span className="m-acc-topbar-brand" id="mAccSubTopbarBrand">{scrolled ? titles[page] : <>辰林 <span className="sub">账号</span></>}</span>
+      <span className="m-acc-topbar-brand" id={exiting ? undefined : 'mAccSubTopbarBrand'}>{scrolled ? titles[page] : <>辰林 <span className="sub">账号</span></>}</span>
       <div className="m-acc-topbar-actions">
         <button className="m-acc-topbar-icon-btn" data-action="m-acc-show-help" title="帮助" onClick={() => help(titles[page])}><Icon name="help_outline" /></button>
         <button className="m-acc-topbar-icon-btn" data-action="m-acc-toggle-search" title="搜索账号设置" aria-expanded={query !== null} onClick={toggle}><Icon name="search" /></button>
@@ -194,10 +253,10 @@ function Subpage({ page, open, close }: {
         </button>
       </div>
     </div>
-    <div className="m-acc-scroll" id="mAccSubScroll" ref={scroll} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 44)}>
+    <div className="m-acc-scroll" id={exiting ? undefined : 'mAccSubScroll'} ref={scroll} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 44)}>
       {query !== null && <div className="m-acc-search-strip">
         <Icon name="search" />
-        <input ref={input} autoFocus id="mAccSearchInput" data-action="m-acc-search-input" value={query}
+        <input ref={input} autoFocus id={exiting ? undefined : 'mAccSearchInput'} data-action="m-acc-search-input" value={query}
           aria-label="筛选当前页面设置项" placeholder="筛选当前页面设置项..." onChange={(e) => search(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); toggle() } }} />
         {query && <button className="m-acc-topbar-icon-btn" data-action="m-acc-clear-search" title="清空" onClick={() => { search(''); input.current?.focus() }}><Icon name="close" /></button>}

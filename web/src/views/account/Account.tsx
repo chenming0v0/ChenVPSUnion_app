@@ -21,6 +21,8 @@ export const routes = {
   settings: { title: '系统设置', icon: 'settings', permission: '' },
   notes: { title: '备忘录与密码本', icon: 'description', permission: 'notes:read' },
   agent: { title: 'Agent', icon: 'smart_toy', permission: '' },
+  models: { title: '默认模型', icon: 'auto_awesome', permission: '' },
+  providers: { title: '提供商', icon: 'psychology', permission: '' },
   more: { title: '更多', icon: 'grid_view', permission: '' },
 } satisfies Record<Page, { title: string; icon: string; permission: string }>
 

@@ -1,0 +1,529 @@
+.m-prov-adv-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 4px;
+}
+.m-prov-adv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 2px;
+}
+.m-prov-adv-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--md-sys-color-primary);
+}
+.m-prov-adv-add-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.m-prov-adv-add-btn md-icon { font-size: 20px; width: 20px; height: 20px; }
+.m-prov-adv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.m-prov-header-card {
+  padding: 10px 12px;
+}
+.m-prov-header-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-prov-header-row .tf-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+}
+.m-prov-header-del {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--md-sys-color-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.m-prov-header-del md-icon { font-size: 16px; width: 16px; height: 16px; }
+
+.m-prov-model-card.is-clickable {
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.m-prov-model-card.is-clickable:active {
+  background: var(--md-sys-color-surface-container-high);
+}
+.m-medit-backdrop {
+  background: rgba(0, 0, 0, 0.72);
+  padding-top: 34px;
+}
+.m-medit-sheet {
+  height: 100%;
+  max-height: 100%;
+  background: #14171d;
+  border-radius: 26px 26px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 14px 16px 20px;
+  gap: 14px;
+}
+.m-medit-topbar {
+  display: grid;
+  grid-template-columns: 36px 1fr 36px;
+  align-items: center;
+}
+.m-medit-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.m-medit-close:active { background: rgba(255, 255, 255, 0.08); }
+.m-medit-close md-icon { font-size: 22px; width: 22px; height: 22px; }
+.m-medit-title {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+.m-medit-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.m-medit-tab {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 0;
+  background: #272b34;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-radius 0.14s ease;
+}
+.m-medit-tab md-icon { font-size: 17px; width: 17px; height: 17px; }
+.m-medit-tab.active {
+  border-radius: 12px;
+  background: #b5cffc;
+  color: #112340;
+  font-weight: 600;
+}
+.m-medit-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.m-medit-basic,
+.m-medit-adv,
+.m-medit-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 6px;
+}
+.m-medit-outlined {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 8px;
+  padding: 13px 14px 11px;
+  background: transparent;
+  transition: border-color 0.14s ease;
+}
+.m-medit-outlined:focus-within {
+  border-color: var(--md-sys-color-primary);
+}
+.m-medit-outlined.is-readonly {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.m-medit-outlined-lbl {
+  position: absolute;
+  top: -8px;
+  left: 11px;
+  padding: 0 5px;
+  background: #14171d;
+  font-size: 11px;
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.2;
+}
+.m-medit-outlined.is-readonly .m-medit-outlined-lbl {
+  color: var(--md-sys-color-outline);
+}
+.m-medit-outlined-inp {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-size: 14px;
+  font-family: inherit;
+}
+.m-medit-outlined.is-readonly .m-medit-outlined-inp {
+  color: var(--md-sys-color-outline);
+}
+.m-medit-group {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.m-medit-group-lbl {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.m-medit-seg {
+  display: grid;
+  gap: 4px;
+}
+.m-medit-seg.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.m-medit-seg.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.m-medit-seg-btn {
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: #23262e;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 13.5px;
+  font-weight: 500;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-radius 0.14s ease;
+}
+.m-medit-seg-btn:first-child { border-radius: 22px 8px 8px 22px; }
+.m-medit-seg-btn:last-child { border-radius: 8px 22px 22px 8px; }
+.m-medit-seg-btn.active {
+  border-radius: 999px;
+  background: #b5cffc;
+  color: #112340;
+  font-weight: 600;
+}
+.m-medit-seg-btn md-icon { font-size: 16px; width: 16px; height: 16px; }
+.m-medit-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.m-medit-sec-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--md-sys-color-on-surface);
+}
+.m-medit-sec-title.is-lg { font-size: 15px; }
+.m-medit-sec-desc {
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  line-height: 1.5;
+}
+.m-medit-primary-full {
+  width: 100%;
+  height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: #b5cffc;
+  color: #112340;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.m-medit-primary-full md-icon { font-size: 18px; width: 18px; height: 18px; }
+.m-medit-override-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 12px 12px;
+  border-radius: 16px;
+  background: #1c1f26;
+}
+.m-medit-override-box .m-medit-outlined-lbl {
+  background: #1c1f26;
+}
+.m-medit-override-rm {
+  align-self: flex-end;
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-error);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.m-medit-kv-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.m-medit-tools-group {
+  margin-top: 2px;
+}
+.m-medit-tool-row {
+  padding: 14px 16px;
+}
+.m-medit-tool-copy {
+  flex: 1;
+  min-width: 0;
+}
+.m-medit-tool-title {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+.m-medit-tool-sub {
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-top: 2px;
+}
+.m-medit-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 6px;
+}
+.m-medit-cancel-btn {
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #b5cffc;
+  font-size: 13.5px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+}
+.m-medit-save-btn {
+  height: 40px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #b5cffc;
+  color: #112340;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.m-medit-ovr-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #1d2027;
+  border: 1px solid rgba(168, 199, 250, 0.24);
+  cursor: pointer;
+}
+.m-medit-ovr-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.m-medit-ovr-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.m-medit-ovr-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(181, 207, 252, 0.18);
+  color: #b5cffc;
+  font-size: 11px;
+  font-weight: 600;
+}
+.m-medit-ovr-name {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+.m-medit-ovr-url {
+  font-size: 11.5px;
+  color: var(--md-sys-color-on-surface-variant);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.m-ovr-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 85;
+  background: rgba(0, 0, 0, 0.56);
+  display: flex;
+  align-items: flex-end;
+  padding-top: 56px;
+}
+.m-ovr-sheet {
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  background: #13151b;
+  border-radius: 26px 26px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 10px 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.72);
+}
+.m-ovr-title {
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+  padding: 2px 2px 0;
+}
+.m-ovr-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 2px;
+}
+.m-ovr-seg-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.m-ovr-type-card {
+  padding: 12px;
+  background: #20232b;
+  border-radius: 20px 20px 6px 6px;
+}
+.m-ovr-type-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.m-ovr-type-btn {
+  height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: #14171e;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 13.5px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-radius 0.14s ease;
+}
+.m-ovr-type-btn:first-child { border-radius: 22px 8px 8px 22px; }
+.m-ovr-type-btn:last-child { border-radius: 8px 22px 22px 8px; }
+.m-ovr-type-btn.active {
+  border-radius: 999px;
+  background: #b5cffc;
+  color: #112340;
+  font-weight: 600;
+}
+.m-ovr-switch-card {
+  min-height: 54px;
+  padding: 11px 16px;
+  background: #20232b;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.m-ovr-seg-group > .m-ovr-switch-card:first-child { border-radius: 20px 20px 6px 6px; }
+.m-ovr-seg-group > .m-ovr-switch-card:last-child { border-radius: 6px 6px 20px 20px; }
+.m-ovr-seg-group.is-single > .m-ovr-switch-card { border-radius: 20px; }
+.m-ovr-switch-lbl {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+.m-ovr-field-card {
+  padding: 13px 14px 14px;
+  background: #20232b;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.m-ovr-seg-group > .m-ovr-field-card:first-child { border-radius: 20px 20px 6px 6px; }
+.m-ovr-seg-group > .m-ovr-field-card:last-child { border-radius: 6px 6px 20px 20px; }
+.m-ovr-field-lbl {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--md-sys-color-on-surface);
+}
+.m-ovr-input-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: transparent;
+}
+.m-ovr-input-box:focus-within { border-color: var(--md-sys-color-primary); }
+.m-ovr-input-box.is-key { min-height: 54px; }
+.m-ovr-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  font-size: 13.5px;
+  font-family: inherit;
+}
+.m-ovr-inline-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.m-ovr-inline-btn:active { background: rgba(255, 255, 255, 0.08); }
+.m-ovr-inline-btn md-icon { font-size: 19px; width: 19px; height: 19px; }

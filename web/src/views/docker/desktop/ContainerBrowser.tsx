@@ -9,8 +9,9 @@ import { scoreContainer } from '../../../components/search-helpers'
 import { Icon } from '../../../components/md'
 import { notify, useApp, useProfile } from '../../../stores/app'
 import { ContainerStatus } from '../ContainerDetail'
-import { identity, operations, runAction, states, type Operation } from '../data'
-import { ContainerRow, statusOf } from './ContainerRow'
+import { ContainerMenu, OperationNotice, containerActions, icons, runContainerAction } from '../ContainerMenu'
+import { identity, operations, states, type Operation } from '../data'
+import { ContainerRow } from './ContainerRow'
 import { Inspector, type DetailTab } from './Inspector'
 
 const filters = {
@@ -20,14 +21,6 @@ const filters = {
   restarting: { label: '重启告警', tone: 'warn' },
   stopped: states.stopped,
   exited: states.exited,
-}
-const icons = {
-  start: 'play_circle',
-  stop: 'pause_circle',
-  restart: 'restart_alt',
-  pause: 'pause',
-  unpause: 'play_arrow',
-  remove: 'delete',
 }
 interface Props {
   hosts: Server[]
@@ -104,17 +97,9 @@ export function ContainerBrowser({
       document.removeEventListener('keydown', escape)
     }
   }, [menu])
-  function actionsFor(list: Container[]) {
-    if (!list.length) return []
-    return (Object.keys(operations) as Operation[]).filter(
-      (action) =>
-        (all || (restart && action === 'restart')) &&
-        list.every((item) => (statusOf(item).actions as Operation[]).includes(action)),
-    )
-  }
   function prepare(action: Operation, entries: Container[]) {
     show('')
-    if (actionsFor(entries).includes(action)) setPlan({ action, items: entries })
+    if (containerActions(user, entries).includes(action)) setPlan({ action, items: entries })
   }
   async function execute() {
     if (!plan) return
@@ -123,9 +108,9 @@ export function ContainerBrowser({
       if (useApp.getState().profile?.user.id !== user.id) return
       const current = (inspect ? items : visible).find((entry) => identity(entry) === identity(item))
       try {
-        if (!current || current.status !== item.status || !actionsFor([current]).includes(plan.action))
+        if (!current || current.status !== item.status || !containerActions(user, [current]).includes(plan.action))
           throw new Error('容器状态已变更，请刷新核对')
-        await runAction(item.serverId, 'containers', item.id, plan.action)
+        await runContainerAction(item, plan.action)
       } catch (error) {
         errors.push(`${byHost.get(item.serverId)?.name} / ${item.name} · ${message(error)}`)
       }
@@ -133,7 +118,13 @@ export function ContainerBrowser({
     select([])
     setPlan(undefined)
     report(errors)
-    if (!errors.length) notify(`已${operations[plan.action]} ${plan.items.length} 个容器`)
+    if (!errors.length) {
+      notify(`已${operations[plan.action]} ${plan.items.length} 个容器`)
+      if (detail && plan.action === 'remove') {
+        open('')
+        closeInitial()
+      }
+    }
     reload()
   }
   function menuFor(item: Container, actions: Operation[]) {
@@ -142,51 +133,12 @@ export function ContainerBrowser({
       open(identity(item))
       show('')
     }
-    return (
-      <div className="dk-action-menu">
-        {all && (
-          <button className="dk-menu-item accent" onClick={() => visit('exec')}>
-            <Icon name="terminal" />
-            <span>进入终端 (Exec)</span>
-          </button>
-        )}
-        {actions
-          .filter((action) => action !== 'remove')
-          .map((action) => (
-            <button
-              key={action}
-              className={`dk-menu-item ${['pause', 'stop'].includes(action) ? 'warn' : 'ok'}`}
-              onClick={() => prepare(action, [item])}
-            >
-              <Icon name={icons[action]} />
-              <span>{operations[action]}</span>
-            </button>
-          ))}
-        {actions.length > 0 && <div className="dk-menu-divider" />}
-        <button className="dk-menu-item" onClick={() => visit('logs')}>
-          <Icon name="description" />
-          <span>查看日志</span>
-        </button>
-        <button className="dk-menu-item" onClick={() => visit('overview')}>
-          <Icon name="search" />
-          <span>查看详情</span>
-        </button>
-        {actions.includes('remove') && (
-          <>
-            <div className="dk-menu-divider" />
-            <button className="dk-menu-item danger" onClick={() => prepare('remove', [item])}>
-              <Icon name="delete" />
-              删除容器
-            </button>
-          </>
-        )}
-      </div>
-    )
+    return <ContainerMenu actions={actions} prepare={(op) => prepare(op, [item])} view={visit} />
   }
-  const bulk = actionsFor(checked)
+  const bulk = containerActions(user, checked, true)
   const rows = visible.map((item) => {
     const key = identity(item)
-    const actions = actionsFor([item])
+    const actions = containerActions(user, [item])
     return (
       <ContainerRow
         key={key}
@@ -219,7 +171,7 @@ export function ContainerBrowser({
             open('')
             closeInitial()
           }}
-          actions={actionsFor([detail])}
+          actions={containerActions(user, [detail])}
           prepare={(action) => prepare(action, [detail])}
         />
       ) : (
@@ -322,8 +274,9 @@ export function ContainerBrowser({
           confirm={`确认${operations[plan.action]}`}
           onClose={() => setPlan(undefined)}
           onConfirm={execute}
-          danger={['stop', 'remove', 'restart'].includes(plan.action)}
+          danger={['stop', 'kill', 'remove', 'restart'].includes(plan.action)}
         >
+          <OperationNotice action={plan.action} items={plan.items} />
           {plan.items.map((item) => (
             <div key={identity(item)} className="spread">
               <div className="grow">

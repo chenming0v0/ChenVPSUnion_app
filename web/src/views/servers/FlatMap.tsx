@@ -103,7 +103,7 @@ export default function FlatMap({ points, region, onSelect, onFailure }: MapProp
             itemStyle: {
               color: item.color,
               shadowBlur: 12,
-              shadowColor: item.online === item.total ? 'rgba(110,224,154,.75)' : 'rgba(245,185,66,.75)',
+              shadowColor: `${item.color}bf`,
             },
           })),
         },

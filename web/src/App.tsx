@@ -1,4 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ModelContext } from './views/models/ModelContext'
+import { Providers } from './views/models/Providers'
+import { MobileRouting } from './views/models/Routing'
 import { message } from './api/client'
 import type { Server } from './api/types'
 import { useMobile } from './api/hooks'
@@ -66,7 +69,7 @@ function Shell() {
   }, [siteTitle])
   useEffect(() => () => resetTerminal(), [])
   useEffect(() => {
-    if (!mobile && (page === 'more' || page === 'agent')) navigate('servers')
+    if (!mobile && (page === 'more' || page === 'agent' || page === 'providers' || page === 'models')) navigate('servers')
   }, [mobile, page])
   async function refresh() {
     if (refreshing) return
@@ -111,6 +114,10 @@ function Shell() {
         ) : (
           <DesktopDocker query={pageQuery} key={JSON.stringify(target)} />
         )
+      case 'models':
+        return <MobileRouting />
+      case 'providers':
+        return <Providers mobile detail={target.providerId} open={providerId => navigate('providers', { providerId })} back={() => navigate('providers')} />
       case 'more':
         return <MobileMore />
       case 'agent':
@@ -221,7 +228,7 @@ export function App() {
   if (stage !== 'ready' || !profile) return <Auth />
   return (
     <>
-      <Shell key={scopeKey(profile.user)} />
+      <ModelContext key={scopeKey(profile.user)}><Shell /></ModelContext>
       {toast && (
         <div className="toast" role="status">
           {toast}

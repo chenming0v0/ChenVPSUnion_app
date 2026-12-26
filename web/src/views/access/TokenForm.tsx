@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react'
 import { send } from '../../api/client'
+import { useMobile } from '../../api/hooks'
 import { can } from '../../api/permissions'
 import type { Token, User } from '../../api/types'
-import { Confirm, Panel } from '../../components/Common'
+import { Confirm, Panel, Tag } from '../../components/Common'
 import { Button, Field, Icon, Select, Submit } from '../../components/md'
-import { useProfile } from '../../stores/app'
+import { useProfile, useServers } from '../../stores/app'
 import { HostList, HostPicker, PermissionList, PermissionPicker } from './Scope'
 
 function nextWeek() {
@@ -21,6 +22,8 @@ export function TokenForm({
   saved: (secret: string) => void
 }) {
   const profile = useProfile()
+  const desktop = !useMobile()
+  const hosts = useServers()
   const readOnly = ['server:read', 'docker:read'].filter((code) => can(profile.user, code))
   const [name, setName] = useState('')
   const [owner, setOwner] = useState(profile.user.name)
@@ -30,11 +33,16 @@ export function TokenForm({
   const [task, setTask] = useState('')
   const [expires, setExpires] = useState(nextWeek)
   const [ids, setIds] = useState<string[]>([])
+  const allSelected = !!hosts.length && hosts.length === ids.length && hosts.every((host) => ids.includes(host.id))
   const [scopes, setScopes] = useState<string[]>([])
   const [preview, review] = useState(false)
   const [submitted, validate] = useState(false)
   const invalidDate = !expires || Date.parse(expires) <= Date.now()
   const form = useRef<HTMLFormElement>(null)
+  function selectHosts() {
+    if (allSelected) setIds([])
+    form.current?.querySelector<HTMLInputElement>('.grant-search input')?.focus()
+  }
   function check() {
     validate(true)
     if (!ids.length || !scopes.length) {
@@ -68,6 +76,7 @@ export function TokenForm({
   return (
     <Panel
       icon="vpn_key"
+      className="token-create"
       title="签发新 Token"
       subtitle="默认空选主机与操作权限，按需最小授权"
       onClose={onClose}
@@ -90,7 +99,7 @@ export function TokenForm({
             <div className="stack preset">
               <Button
                 variant="outline"
-                icon="timer"
+                icon={desktop ? 'bolt' : 'timer'}
                 disabled={!readOnly.length}
                 onClick={() => {
                   setScopes(readOnly)
@@ -99,7 +108,16 @@ export function TokenForm({
               >
                 短期只读监控（7 天）
               </Button>
-              <small className="cf-hint">预设仅授予主机与 Docker 查看权限，主机按下方名单授权。</small>
+              {desktop ? (
+                <Button variant="outline" disabled={!ids.length && !scopes.length} onClick={() => {
+                  setScopes([])
+                  setIds([])
+                }}>
+                  清空选择
+                </Button>
+              ) : (
+                <small className="cf-hint">预设仅授予主机与 Docker 查看权限，主机按下方名单授权。</small>
+              )}
             </div>
           </section>
           <section className="cf-section">
@@ -108,9 +126,10 @@ export function TokenForm({
               基本信息与归属
             </div>
             <div className="fields">
-              <Field data-focus="" label="Token 名称" value={name} onValue={setName} required pattern=".*\S.*" />
+              <Field data-focus={desktop ? undefined : ''} label="Token 名称" placeholder={desktop ? '如：巡检只读令牌' : undefined} value={name} onValue={setName} required pattern=".*\S.*" />
               <Field
                 label="负责人"
+                name={desktop ? 'owner' : undefined}
                 value={owner}
                 onValue={(value) => {
                   setOwner(value)
@@ -137,7 +156,7 @@ export function TokenForm({
                   ))}
                 </Select>
               </div>
-              <Field label="用途" required value={purpose} onValue={setPurpose} pattern=".*\S.*" />
+              <Field label="用途" name={desktop ? 'purpose' : undefined} placeholder={desktop ? '如：定时采集或自动部署' : undefined} required value={purpose} onValue={setPurpose} pattern=".*\S.*" />
               <Field label="关联任务（选填）" value={task} onValue={setTask} />
               <div className="span">
                 <Field
@@ -151,22 +170,38 @@ export function TokenForm({
               </div>
             </div>
           </section>
-          <section className="cf-section">
-            <div className="cf-section-head">
-              <Icon name="dns" />
-              授权主机范围（必选 · 初始为空）
-            </div>
+          {desktop && <h3 className="grant-title">授权主机</h3>}
+          <section className={desktop ? 'cf-section grant-hosts' : 'cf-section'}>
+            {desktop ? (
+              <div className="pills">
+                <Tag active={!allSelected} onClick={selectHosts}>
+                  指定主机{ids.length > 0 && !allSelected && ` ${ids.length}`}
+                </Tag>
+                <Tag active={allSelected} disabled={!hosts.length} onClick={() => setIds(hosts.map((host) => host.id))}>
+                  全部主机 {hosts.length}
+                </Tag>
+              </div>
+            ) : (
+              <div className="cf-section-head">
+                <Icon name="dns" />
+                授权主机范围（必选 · 初始为空）
+              </div>
+            )}
             <HostPicker
+              compact={desktop}
               selected={ids}
               onChange={setIds}
               error={submitted && !ids.length ? '请至少选择一台授权主机' : ''}
             />
           </section>
-          <section className="cf-section">
-            <div className="cf-section-head">
-              <Icon name="shield" />
-              操作权限 Scopes（必选 · 初始不含变更操作）
-            </div>
+          {desktop && <h3 className="grant-title">允许操作</h3>}
+          <section className={desktop ? 'cf-section grant-scopes' : 'cf-section'}>
+            {!desktop && (
+              <div className="cf-section-head">
+                <Icon name="shield" />
+                操作权限 Scopes（必选 · 初始不含变更操作）
+              </div>
+            )}
             <PermissionPicker
               token
               selected={scopes}

@@ -1,10 +1,12 @@
 import { useContext } from 'react'
 import { AccessNavigation } from './AccessNavigation'
+import { useMobile } from '../../api/hooks'
 import { can, permissions } from '../../api/permissions'
 import type { User } from '../../api/types'
 import { Button, Icon } from '../../components/md'
 import { navigate, useProfile, useServers } from '../../stores/app'
 import { serverStatus } from '../servers/Telemetry'
+import { AccountAvatar } from '../account/AccountAvatar'
 import { roleInfo } from './MemberForm'
 import './member-detail.css'
 
@@ -68,6 +70,7 @@ export function MemberReadout({ member, group, total }: { member: User; group: s
   const owner = member.role === 'Owner'
   const paused = member.status === 'paused'
   const role = roleInfo[member.role]
+  const mobile = useMobile()
   const codes = owner ? Object.keys(permissions) : member.permissions ?? []
   const tokens = member.automations ?? []
   return (
@@ -75,13 +78,15 @@ export function MemberReadout({ member, group, total }: { member: User; group: s
       <div className="inline member-identity">
         <span className="member-portrait" data-role={member.role} aria-hidden="true">
           <span className="g-avatar-inner">
-            {owner ? <img className="avatar-img" src="/assets/avatar-owner.png" alt="" /> : Array.from(member.name)[0]}
+            {mobile ? (
+              owner ? <img className="avatar-img" src="/assets/avatar-owner.png" alt="" /> : Array.from(member.name)[0]
+            ) : <AccountAvatar user={member} />}
           </span>
         </span>
         <div className="grow">
           <div className="row">
             <h3>{member.name}</h3>
-            <span className={`status-pill ${owner ? 'primary' : member.role === 'Admin' ? 'ok' : 'neutral'}`}>{member.role}</span>
+            <span className={`status-pill ${owner ? 'primary' : member.role === 'Admin' ? 'ok' : 'neutral'}`}>{mobile ? member.role : role.label}</span>
             <span className={`status-pill ${paused ? 'err' : 'ok'}`}>{paused ? '已暂停' : '正常'}</span>
             {member.id === user.id && <small className="accent">当前登录</small>}
           </div>
@@ -95,7 +100,7 @@ export function MemberReadout({ member, group, total }: { member: User; group: s
       )}
       <dl>
         <dt>所属工作组</dt><dd>{group}</dd>
-        <dt>团队角色</dt><dd>{member.role} · {role.label}</dd>
+        <dt>团队角色</dt><dd>{mobile && `${member.role} · `}{role.label}</dd>
         <dt>两步验证</dt><dd>{member.twoFactorEnabled ? '已启用' : '未启用'}</dd>
       </dl>
       <hr />

@@ -1,0 +1,50 @@
+@media (min-width: 1024px) {
+  .panel.drawer .dk-pull-settings {
+    font-size: 12.5px;
+    color: var(--muted);
+    .inline { color: var(--primary); gap: 8px; }
+    h3, select { color: inherit; font-size: 13px; font-weight: 600; }
+    select { min-height: 22px; padding: 0; border: none; background: transparent; }
+    option { color: var(--fg); background: var(--panel); }
+    md-icon { font-size: 17px; }
+    md-filled-tonal-button {
+      --md-filled-tonal-button-container-shape: 14px;
+      --md-filled-tonal-button-container-height: 44px;
+      --md-filled-tonal-button-container-color: #2b303b;
+      --md-filled-tonal-button-label-text-color: var(--primary);
+    }
+  }
+  .panel.drawer.dk-batch-mirrors {
+    .cf-section { font-size: 12.5px; color: var(--muted); padding-bottom: 26px; }
+    .cf-section h3 { font-size: 12px; color: var(--md-sys-color-outline); }
+    .dk-mirror-targets { gap: 14px; padding-bottom: 28px; }
+    .dk-mirror-targets input { color-scheme: light; }
+    .dk-mirror-targets .check { font-size: 13px; }
+    .dk-mirror-hosts {
+      height: 164px;
+      overflow: auto;
+      overscroll-behavior: contain;
+      padding: 4px;
+      border-radius: 16px;
+      border: 1px solid #ffffff0e;
+      background: var(--md-sys-color-surface-container-low);
+    }
+    .dk-mirror-hosts .check { padding: 3px 12px; min-height: 46px; color: var(--fg); border-radius: 12px; }
+    .dk-mirror-hosts .check + .check { border-top: 1px solid #ffffff0e; }
+    .dk-mirror-hosts .check:is(:hover, :has(:checked)) { background: #a8c7fa14; }
+    .dk-mirror-hosts small { display: block; color: var(--muted); }
+    .pills { gap: 3px; padding: 3px; border-radius: 24px; border: 1px solid #ffffff13; background: var(--md-sys-color-surface-container-low); }
+    .pills .tag { flex: 1; height: 35px; border: 0; border-radius: 24px; }
+    .pills .tag[aria-pressed=true] { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+    .dk-mirror-addresses label { display: grid; gap: 8px; color: var(--subtle); }
+    .dk-mirror-addresses textarea, .dk-mirror-preview pre { padding: 12px; color: var(--fg); background: var(--md-sys-color-surface-container-lowest); border-radius: 12px; font: 13px/1.6 var(--font-mono); }
+    .dk-mirror-addresses textarea { min-height: 90px; border-color: var(--md-sys-color-outline); }
+    textarea::placeholder { color: #ffffff61; }
+    .dk-mirror-preview .spread { min-height: 44px; color: var(--md-sys-color-outline); }
+    .dk-mirror-preview .icon-button { width: auto; font-size: 12px; }
+    .dk-mirror-preview .icon-button::after { content: attr(aria-label); }
+    .dk-mirror-preview p { color: var(--subtle); margin: 0 4px; }
+    .dk-mirror-preview details { margin: 14px 0 2px; color: var(--primary); }
+    .dk-mirror-preview details p { margin-top: 10px; }
+  }
+}

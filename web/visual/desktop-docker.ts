@@ -35,7 +35,9 @@ export const desktopDocker: Flow = async ({ page: p, ref, shot, frames }) => {
 
   const more = grid.locator('.dk-more-btn')
   await more.click()
-  await expect(grid.locator('.dk-action-menu')).toContainText('查看详情')
+  await expect(grid.locator('.dk-menu-item span')).toHaveText([
+    '进入终端 (Exec)', '停止', '重启', '强制停止', '暂停', '查看日志', '查看详情', '删除容器',
+  ])
   await shot(1)
   await more.click()
   await expect(main.locator('.dk-action-menu')).toBeHidden()
@@ -90,11 +92,11 @@ export const desktopDocker: Flow = async ({ page: p, ref, shot, frames }) => {
   // Open each form from its own resource tab, inspect the heading, and dismiss without submitting.
   const drawer = p.locator(ref ? '#desktopCreateBackdrop.open #desktopCreateDrawer' : 'dialog.panel[open]')
   const forms = [
-    ['全集群容器', '创建容器', '创建新 Docker 容器'],
-    ['全集群镜像', '拉取镜像', '拉取 Docker 镜像'],
-    ['全集群网络', '新建网络', ref ? '新建 Docker 网络' : '新建网络'],
+    ['全集群容器', '创建容器', ref ? '新建容器' : '创建新 Docker 容器'],
+    ['全集群镜像', '拉取镜像', ref ? '拉取镜像' : '拉取 Docker 镜像'],
+    ['全集群网络', '新建网络', '新建网络'],
     ['仓库地址簿', '添加仓库', ref ? '添加镜像仓库' : '添加仓库'],
-    ['全集群存储卷', '新建存储卷', ref ? '新建本地存储卷' : '新建存储卷'],
+    ['全集群存储卷', '新建存储卷', '新建存储卷'],
     ['全集群 Docker 状态', '批量配置加速源', '批量配置加速源'],
   ]
   const titleSel = '.d-create-head-title, .m3-sheet-title'
@@ -104,7 +106,7 @@ export const desktopDocker: Flow = async ({ page: p, ref, shot, frames }) => {
     await expect(drawer.locator(titleSel)).toHaveText(title)
     await expect(drawer).toBeInViewport()
     await shot(15 + i)
-    if (ref) await drawer.locator('md-icon-button[data-action="close-create-form"]').click()
+    if (ref) await drawer.locator('[data-action="close-create-form"]').first().click()
     else await p.keyboard.press('Escape')
     await expect(drawer).toBeHidden()
   }

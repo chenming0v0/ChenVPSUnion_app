@@ -116,6 +116,67 @@
     animation: cmdPopIn .15s cubic-bezier(.2,.8,.2,1);
   }
   .panel.palette::backdrop { background: rgba(6,8,12,.58); backdrop-filter: blur(5px); animation: cmdFadeIn .14s ease-out; }
+  /* 原生对话框负责焦点和遮罩，内层独立执行位移或缩放。 */
+  .panel:is(.search-palette, .drawer:has(.cf-section)) {
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+    overscroll-behavior: contain;
+  }
+  .panel:is(.search-palette, .drawer:has(.cf-section))::backdrop {
+    background: transparent;
+    backdrop-filter: none;
+    animation: none;
+  }
+  .panel.drawer:has(.cf-section) {
+    overflow: clip;
+    background: rgba(8, 10, 14, .6);
+    backdrop-filter: blur(4px);
+    transition: opacity 260ms cubic-bezier(.05, .7, .1, 1);
+  }
+  .panel.drawer:has(.cf-section) > .panel-inner {
+    width: min(520px, calc(100vw - 48px));
+    margin-left: auto;
+    overflow: hidden;
+    background: var(--md-sys-color-background);
+    border-left: 1px solid #ffffff14;
+    border-radius: 24px 0 0 24px;
+    box-shadow: -16px 0 44px rgba(0, 0, 0, .56);
+    /* 保留横向过渡的轴向关键帧，避免构建压缩改写变换函数。 */
+    --drawer-open: translateX(0);
+    --drawer-closed: translateX(100%);
+    transform: var(--drawer-open);
+    transition: transform 300ms cubic-bezier(.05, .7, .1, 1);
+  }
+  @starting-style {
+    .panel.drawer:has(.cf-section) { opacity: 0; }
+    .panel.drawer:has(.cf-section) > .panel-inner { transform: var(--drawer-closed); }
+  }
+  .panel.palette.search-palette {
+    padding: min(13vh, 110px) 16px 24px;
+    background: rgba(6, 8, 12, .58);
+    backdrop-filter: blur(5px);
+    animation: cmdFadeIn .14s ease-out;
+  }
+  .search-palette > .panel-inner {
+    margin-inline: auto;
+    width: min(620px, 100%);
+    height: auto;
+    max-height: 100%;
+    overflow: hidden;
+    background: #17191e;
+    border: 1px solid #ffffff1c;
+    border-radius: 16px;
+    box-shadow: 0 26px 70px #000000b8, 0 0 0 1px #ffffff08 inset;
+    animation: cmdPopIn .15s cubic-bezier(.2, .8, .2, 1);
+  }
   .panel.terminal-picker {
     margin-top: min(116px,13vh);
     max-height: min(580px,calc(100vh - 180px));

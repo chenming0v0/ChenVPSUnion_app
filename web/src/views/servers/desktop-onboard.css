@@ -1,0 +1,137 @@
+@media (min-width: 1024px) {
+  .panel.drawer.server-onboard {
+    .cf-mode { padding: 16px; gap: 10px; }
+    .cf-mode .cf-section-head {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .cf-agent-grid {
+      gap: 3px;
+      padding: 3px;
+      border-radius: 99px;
+      background: var(--md-sys-color-surface-container-low);
+      border: 1px solid rgb(255 255 255 / 7.5%);
+    }
+    .cf-agent-card, .cf-auth-tab { line-height: normal; overflow: hidden; white-space: nowrap; }
+    .cf-agent-card {
+      height: 35px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 99px;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      color: var(--muted);
+      transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+    }
+    .cf-agent-card-top { color: inherit; font-size: 13px; font-weight: 500; }
+    .cf-agent-card-top md-icon, .cf-agent-card-desc, .cf-auth-tab md-icon { display: none; }
+    .cf-agent-card:hover { color: var(--fg); }
+    .cf-agent-card.active {
+      background: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-on-primary-container);
+      box-shadow: 0 2px 8px rgb(8 66 160 / 34%);
+    }
+    .cf-agent-card.active .cf-agent-card-top { font-weight: 600; }
+    .cf-hint { padding: 0 4px; font-size: 12.5px; color: var(--muted); opacity: .85; }
+    .cf-impact-box {
+      display: flex;
+      flex-direction: column-reverse;
+      border: 0;
+      border-top: 1px solid #ffffff12;
+      border-radius: 0;
+      padding: 13px 0 2px 4px;
+      gap: 2px;
+      position: relative;
+      background: transparent;
+      line-height: 1.4;
+      font-size: 12px;
+      color: var(--md-sys-color-outline);
+    }
+    .cf-impact-box .toggle {
+      display: block;
+      min-height: 0;
+      padding-right: 56px;
+      color: var(--fg);
+      font-size: 14.5px;
+      line-height: 1.5;
+      font-weight: 500;
+    }
+    .cf-impact-box p { padding-right: 56px; }
+    .cf-impact-box md-switch { position: absolute; top: 17px; right: -4px; transform: scale(.85, .8125); }
+    .cf-connection .cf-grid-2 > .field { align-self: start; }
+    .cf-credentials { padding: 6px 0; gap: 0; }
+    .cf-credentials:disabled { opacity: .72; }
+    .cf-credentials > .field, .cf-credentials > div:has(.password-field) { margin-bottom: 10px; }
+    .cf-auth-tabs {
+      border-bottom: 1px solid #ffffff14;
+      border-radius: 0;
+      background: transparent;
+      padding: 0 12px;
+      gap: 4px;
+    }
+    .cf-auth-tab {
+      height: 42px;
+      border-radius: 10px 10px 0 0;
+      font-size: 13.5px;
+      transition: background .18s ease, color .18s ease;
+    }
+    .cf-auth-tab:hover { background: #ffffff08; }
+    .cf-auth-tab.active { color: var(--primary); background: transparent; font-weight: 600; }
+    .cf-auth-tab.active::after {
+      content: '';
+      position: absolute;
+      inset: auto 20% -1px;
+      height: 2.5px;
+      border-radius: 3px 3px 0 0;
+      background: var(--primary);
+    }
+    .cf-section .field > span { font-size: 12px; background: transparent; }
+    .cf-section .field textarea { min-height: 52px; }
+    .cf-section:has([name=fingerprint]) {
+      background: transparent;
+      box-shadow: none;
+      border: none;
+      .field > span { color: var(--primary); opacity: 1; }
+      .field::after { background: var(--md-sys-color-outline-variant); }
+      .field:focus-within::after { background: var(--primary); }
+    }
+    .field :is(input, textarea):placeholder-shown:not(:focus)::placeholder { opacity: 1; }
+    .cf-collapsible-summary {
+      padding: 15px 18px 15px 20px;
+      gap: 12px;
+      border-radius: 23px;
+      color: var(--fg);
+      font-size: 14.5px;
+    }
+    .cf-collapsible-summary:hover { background: #ffffff09; }
+    .cf-extra-summary > span { margin-left: auto; font-weight: 400; color: var(--md-sys-color-outline); font-size: 12px; }
+    .cf-extra-summary md-icon { --md-icon-size: 19px; color: var(--md-sys-color-outline); transition: transform .2s var(--spring); }
+    details[open] .cf-extra-summary md-icon { transform: rotate(180deg); color: var(--primary); }
+    .cf-collapsible-body {
+      gap: 0;
+      padding: 2px 0 8px;
+      border-top: 1px solid #ffffff12;
+    }
+    .cf-collapsible-body .cf-section:has(.field) {
+      padding: 0;
+      border: 0;
+      box-shadow: none;
+      background: transparent;
+    }
+    .cf-collapsible-body .field:has([name=region]) {
+      flex-direction: row;
+      align-items: center;
+      min-height: 52px;
+      gap: 16px;
+    }
+    .cf-collapsible-body .field:has([name=region]) > span { flex-shrink: 0; font-size: 14px; color: var(--fg); }
+    .cf-collapsible-body [name=region] { text-align: right; color: var(--primary); }
+    .cf-collapsible-body .cf-section-head { display: none; }
+    .cf-collapsible-body .cf-grid-2 > .field { margin: 0; }
+    .cf-collapsible-body .cf-section { gap: 0; }
+  }
+}

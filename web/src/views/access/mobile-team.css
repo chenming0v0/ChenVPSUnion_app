@@ -3,9 +3,9 @@
   padding-bottom: 0;
 }
 
-.mobile-team .m-team-card {
-  padding: 10px 12px;
-  gap: 2px;
+.mobile-team .m3-kv-card.m-team-card > .m3-kv-check {
+  left: 14px;
+  top: 21px;
 }
 
 .team-card-details {

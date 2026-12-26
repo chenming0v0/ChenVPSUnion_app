@@ -16,6 +16,7 @@ export function statusOf(item: Container) {
   return item.restarting ? 'restarting' : item.status
 }
 export function runtime(item: Container) {
+  if (item.restarting) return item.restartCount == null ? '重启中' : `重启 ${item.restartCount} 次`
   const running = item.status === 'running' || item.status === 'paused'
   const stamp = running ? item.startedAt : item.finishedAt
   if (!stamp || stamp.startsWith('0001-')) return item.status === 'exited' ? `退出码 ${item.exitCode}` : ''
@@ -23,18 +24,19 @@ export function runtime(item: Container) {
   if (!Number.isFinite(minutes)) return ''
   const duration =
     minutes >= 1440
-      ? `${Math.floor(minutes / 1440)}天`
+      ? `${Math.floor(minutes / 1440)}d`
       : minutes >= 60
-        ? `${Math.floor(minutes / 60)}小时`
-        : `${minutes}分钟`
+        ? `${Math.floor(minutes / 60)}h`
+        : `${minutes}m`
   return running ? duration : `${duration}前`
 }
 function memory(value?: number) {
   return bytes(value).replace('iB', 'B').replace(' ', '')
 }
 export function metrics(item: Container, host: Server, detail = false) {
-  const cpu = item.status === 'running' ? item.cpu : undefined
-  const mem = item.status === 'running' ? item.mem : undefined
+  const sampled = item.status === 'running' || item.restarting
+  const cpu = sampled ? item.cpu : undefined
+  const mem = sampled ? item.mem : undefined
   const total = host.metrics?.memTotal || item.memLimit
   const ratio = mem != null && total ? Math.min(100, (mem / total) * 100) : undefined
   const pct = ratio == null ? '—' : ratio > 0 && ratio < 0.5 ? '<1%' : `${Math.round(ratio)}%`

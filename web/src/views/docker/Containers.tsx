@@ -8,19 +8,11 @@ import { parseQuery } from '../../components/search-engine'
 import { scoreContainer } from '../../components/search-helpers'
 import { Icon } from '../../components/md'
 import { notify, useApp, useProfile } from '../../stores/app'
-import { identity, operations, runAction, type Operation } from './data'
+import { ContainerMenu, OperationNotice, containerActions, extraActions, icons, runContainerAction, tones } from './ContainerMenu'
+import { identity, operations, type Operation } from './data'
 import { Meter, metrics, runtime, splitImage, statuses, statusOf } from './MobileParts'
 import { MobileDetail, type DetailTab } from './MobileDetail'
 
-const icons = {
-  start: 'play_circle',
-  stop: 'pause_circle',
-  restart: 'restart_alt',
-  unpause: 'play_arrow',
-  pause: 'pause',
-  remove: 'delete',
-}
-const tones = { start: 'ok', stop: 'warn', restart: 'ok', unpause: 'ok', pause: 'warn', remove: 'danger' }
 function Ports({ values }: { values: string[] }) {
   const row = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(values.length)
@@ -72,68 +64,6 @@ function Ports({ values }: { values: string[] }) {
       >
         +{values.length - visible}
       </span>
-    </div>
-  )
-}
-function Menu({
-  actions,
-  prepare,
-  view,
-  detail,
-}: {
-  actions: Operation[]
-  prepare: (op: Operation) => void
-  view: (tab: DetailTab) => void
-  detail: boolean
-}) {
-  const { user } = useProfile()
-  const ref = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    const menu = ref.current!
-    const rect = menu.getBoundingClientRect()
-    if (rect.bottom > window.innerHeight - 90) {
-      const row = menu.parentElement!.getBoundingClientRect()
-      if (row.top - rect.height > 64) menu.classList.add('above')
-      else menu.scrollIntoView({ block: 'center' })
-    }
-  }, [])
-  return (
-    <div ref={ref} className={`dk-action-menu${detail ? ' dk-detail-menu' : ''}`}>
-      {!detail && can(user, 'docker:all') && (
-        <button className="dk-menu-item accent" onClick={() => view('exec')}>
-          <Icon name="terminal" />
-          <span>进入终端 (Exec)</span>
-        </button>
-      )}
-      {actions
-        .filter((op) => op !== 'remove')
-        .map((op) => (
-          <button key={op} className={`dk-menu-item ${tones[op]}`} onClick={() => prepare(op)}>
-            <Icon name={icons[op]} />
-            <span>
-              {op === 'unpause' ? '恢复运行' : detail && op === 'pause' ? '暂停容器' : operations[op]}
-            </span>
-          </button>
-        ))}
-      {!detail && (
-        <>
-          {!!actions.length && <div className="dk-menu-divider" />}
-          <button className="dk-menu-item" onClick={() => view('logs')}>
-            <Icon name="description" />
-            查看日志
-          </button>
-          <button className="dk-menu-item" onClick={() => view('overview')}>
-            <Icon name="search" />
-            查看详情
-          </button>
-        </>
-      )}
-      {actions.includes('remove') && (
-        <button className="dk-menu-item danger" onClick={() => prepare('remove')}>
-          <Icon name="delete" />
-          删除容器
-        </button>
-      )}
     </div>
   )
 }
@@ -191,14 +121,6 @@ export function Containers({ items, hosts, search, status, grid, reload, detail,
       document.removeEventListener('keydown', escape)
     }
   }, [menu])
-  function actionsFor(list: Container[]) {
-    return (['stop', 'start', 'restart', 'pause', 'unpause', 'remove'] as Operation[]).filter(
-      (action) =>
-        (all || (restart && action === 'restart')) &&
-        list.length &&
-        list.every((item) => (statuses[statusOf(item)].actions as Operation[]).includes(action)),
-    )
-  }
   function prepare(action: Operation, entries: Container[]) {
     show('')
     setPlan({ action, items: entries })
@@ -210,9 +132,9 @@ export function Containers({ items, hosts, search, status, grid, reload, detail,
       if (useApp.getState().profile?.user.id !== user.id) return
       const current = (detail ? [detail] : visible).find((entry) => identity(entry) === identity(item))
       try {
-        if (!current || statusOf(current) !== statusOf(item) || !actionsFor([current]).includes(plan.action))
+        if (!current || statusOf(current) !== statusOf(item) || !containerActions(user, [current]).includes(plan.action))
           throw new Error('主机或容器状态已变化，请刷新核对')
-        await runAction(item.serverId, 'containers', item.id, plan.action)
+        await runContainerAction(item, plan.action)
       } catch (error) {
         errors.push(`${byId.get(item.serverId)?.name} / ${item.name} · ${message(error)}`)
       }
@@ -234,19 +156,18 @@ export function Containers({ items, hosts, search, status, grid, reload, detail,
   function menuFor(item: Container, actions: Operation[]) {
     return (
       menu === identity(item) && (
-        <Menu
+        <ContainerMenu mobile
           actions={actions}
-          detail={!!detail}
           prepare={(op) => prepare(op, [item])}
-          view={(next) => view(item, next)}
+          view={detail ? undefined : (next) => view(item, next)}
         />
       )
     )
   }
-  const bulk = actionsFor(checked)
+  const bulk = containerActions(user, checked, true)
   const allSelected = checked.length === visible.length
-  const detailActions = detail ? actionsFor([detail]) : []
-  const extra = detailActions.filter((op) => ['pause', 'unpause', 'remove'].includes(op))
+  const detailActions = detail ? containerActions(user, [detail]) : []
+  const extra = extraActions(detailActions)
   return (
     <>
       {detail ? (
@@ -462,7 +383,7 @@ export function Containers({ items, hosts, search, status, grid, reload, detail,
                       <div className="dk-col-act">{more}</div>
                     </>
                   )}
-                  {menuFor(item, actionsFor([item]))}
+                  {menuFor(item, containerActions(user, [item]))}
                 </article>
               )
             })}
@@ -475,8 +396,9 @@ export function Containers({ items, hosts, search, status, grid, reload, detail,
           confirm={`确认${operations[plan.action]}`}
           onClose={() => setPlan(undefined)}
           onConfirm={execute}
-          danger={['stop', 'remove', 'restart'].includes(plan.action)}
+          danger={['stop', 'kill', 'remove', 'restart'].includes(plan.action)}
         >
+          <OperationNotice action={plan.action} items={plan.items} />
           {plan.items.map((item) => (
             <div key={identity(item)}>
               <h4>{item.name}</h4>

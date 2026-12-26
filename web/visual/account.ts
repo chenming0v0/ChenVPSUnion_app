@@ -3,33 +3,33 @@ import type { Flow } from './flow'
 
 // Scroll through the live form. Leave both credentials and the SSH fingerprint blank.
 export async function hostForm(form: Locator, ref: boolean, shot: (id:number) => Promise<void>, start: number) {
-  const password = form.locator(ref ? '#srvSshPwdField input' : 'input[type="password"]')
-  const host = form.locator(ref ? '#srvNameField input' : 'input[name="name"]')
+  const password = form.locator(ref ? '#srvSshPwdField' : 'input[type="password"]')
+  const host = form.locator(ref ? '#srvNameField' : 'input[name="name"]')
   await host.fill('东京测试节点')
-  await form.locator('.cf-auth-tab[data-mode="password"]').click()
+  await form.locator(ref ? '#srvAuthTabs [data-mode="password"]' : '.cf-auth-tab[data-mode="password"]').click()
   await expect(password).toBeVisible()
   await shot(start)
-  const probe = form.locator('.cf-agent-card[data-mode="agent"]')
+  const probe = form.locator(ref ? '#srvAgentTabs [data-mode="agent"]' : '.cf-agent-card[data-mode="agent"]')
   await probe.click()
   if (ref) await expect(form.locator('#srvAgentImpactBox')).toBeVisible()
   else await expect(probe).toHaveClass(/active/)
   await shot(start + 1)
   await form.locator('summary').press('Enter')
-  await expect(form.locator('details.cf-collapsible')).toHaveAttribute('open','')
-  const tag = form.locator(ref ? '#srvTagField input' : '[name="tag"]')
+  await expect(form.locator(ref ? 'details.tf-details' : 'details.cf-collapsible')).toHaveAttribute('open','')
+  const tag = form.locator(ref ? '#srvTagField' : '[name="tag"]')
   await tag.fill('东京')
   await expect(tag).toHaveValue('东京')
   await shot(start + 2)
-  const note = form.locator(ref ? '#srvNoteField textarea' : '[name="initialNote"]')
+  const note = form.locator(ref ? '#srvNoteField' : '[name="initialNote"]')
   await note.fill('巡检：确认节点与到期时间')
   await expect(note).toHaveValue('巡检：确认节点与到期时间')
   // In the reference, flex layout collapses the open details pane to its borders.
   // Test the note value separately, not as another copy of the same screenshot.
-  const ssh = form.locator('.cf-agent-card[data-mode="ssh-only"]')
+  const ssh = form.locator(ref ? '#srvAgentTabs [data-mode="ssh-only"]' : '.cf-agent-card[data-mode="ssh-only"]')
   await ssh.click()
   await expect(ssh).toHaveClass(/active/)
   await expect(password).toBeVisible()
-  await form.locator('.cf-auth-tab[data-mode="key"]').click()
+  await form.locator(ref ? '#srvAuthTabs [data-mode="key"]' : '.cf-auth-tab[data-mode="key"]').click()
   await expect(password).toBeHidden()
   await expect(host).toHaveValue('东京测试节点')
   await host.focus()
@@ -57,7 +57,7 @@ export const account: Flow = async ({ page, ref, shot }) => {
   await expect(strip).toContainText(/团队成员（\d+ 人）/)
   await expect(sheet).toContainText(/已签发 \d+ 枚/)
   await expect(sheet).toContainText(/已记录 \d+ 条/)
-  await expect(sheet.locator('.m-acc-menu-item')).toHaveCount(6)
+  await expect(sheet.locator('.m-acc-menu-item')).toHaveCount(8)
   await shot(108)
   for (const [id, link, title] of [
     [109, '团队成员', '团队群组'], [110, '团队与主机权限分配', '团队与权限'],
@@ -69,6 +69,13 @@ export const account: Flow = async ({ page, ref, shot }) => {
     await expect(sheet.locator('.m-acc-title,.m-acc-page-h1').filter({hasText:title}).first()).toBeAttached()
     if ([110,111,114].includes(id)) await expect(sheet.locator('.m3-kv-card,.m-team-card,.m-token-card').first()).toBeVisible()
     else await expect(sheet.locator('.m-acc-seg-item').first()).toBeVisible()
+    // 子页动画结束后还有一段退场层保留时间，等两端都卸载旧页再采集静态画面。
+    await expect(sheet.locator('.m-acc-exit-layer')).toHaveCount(0)
+    if (id === 115 && !ref) {
+      const title = sheet.locator('.m-acc-seg-item[data-action="m-acc-sync-inline"] .m-acc-seg-title').first()
+      await expect(title).toContainText('个会话')
+      expect(await title.evaluate(el => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight))).toBeLessThan(1.1)
+    }
     await shot(id)
     if (id === 112) {
       await sheet.locator('.m-acc-topbar [title="搜索账号设置"], .m-acc-topbar [aria-label="搜索账号设置"]').first().click()
@@ -88,7 +95,7 @@ export const account: Flow = async ({ page, ref, shot }) => {
       await expect(scanOverlay).toBeHidden()
     }
     await back.click()
-    if (id === 114) {
+    if (!ref && id === 114) {
       await expect(sheet.locator('.m-acc-page-h1')).toContainText('安全性与登录')
       await back.click()
     }
@@ -99,7 +106,7 @@ export const account: Flow = async ({ page, ref, shot }) => {
   await sheet.getByText('接入更多主机', {exact:true}).click()
   await expect(sheet).toBeHidden()
   const form = ref ? page.locator('#mobileCreateBackdrop.open #mobileCreateDrawer') : page.getByRole('dialog', { name: '接入主机' })
-  await expect(form.locator('.d-create-head-title, .m3-sheet-title')).toHaveText('接入新主机节点')
+  await expect(form.locator('.d-create-head-title, .m3-sheet-title')).toHaveText('接入主机')
   if (ref) {
     await expect(form.locator('[data-mode="key"]')).toHaveClass(/active/)
     await expect(form.locator('[data-mode="ssh-only"]')).toHaveClass(/active/)

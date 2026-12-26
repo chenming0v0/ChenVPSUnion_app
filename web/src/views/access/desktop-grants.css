@@ -1,0 +1,65 @@
+@media (min-width: 1024px) {
+  .panel.drawer:is(.member-create, .token-create) {
+    .grant-title { font-size: 12px; line-height: 16px; color: var(--subtle); margin: 2px 8px -2px; }
+    .grant-role .field:last-of-type::after { display: none; }
+    .cf-section.grant-role .field:last-of-type { padding-bottom: 2px; min-height: 39px; }
+    .cf-section.grant-role:has(.field) > .cf-hint { margin: -6px 20px 12px; font-size: 11.5px; color: var(--md-sys-color-outline); }
+    .grant-hosts.cf-section { padding: 16px; gap: 16px; }
+    .grant-hosts > p { margin: -6px 4px 0; font-size: 12px; }
+    .grant-hosts .pills { padding: 3px; border: 1px solid #ffffff13; }
+    .grant-hosts .tag { border: 0; border-radius: 99px; }
+    .grant-hosts .tag[aria-pressed=true] {
+      background: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-on-primary-container);
+      font-weight: 600;
+      box-shadow: 0 2px 8px #0842a057;
+    }
+    .grant-picker .grant-search { gap: 0; border-radius: 14px; background: var(--md-sys-color-surface-container-low); border: 1px solid #ffffff14; }
+    .grant-search:focus-within { border-color: var(--primary); }
+    .grant-search input[type=search] { border: 0; box-shadow: none; min-height: 42px; font-size: 13px; }
+    .grant-search input::placeholder { color: #c4c6d066; }
+    .grant-search button { display: grid; place-items: center; color: var(--subtle); width: 44px; height: 42px; }
+    .grant-search md-icon { font-size: 17px; }
+    .grant-picker h3 { font-size: 13px; }
+    .grant-password .field { flex-direction: row; align-items: center; gap: 16px; min-height: 52px; }
+    .grant-password .field > span { font-size: 14px; color: var(--fg); }
+    .grant-password input { flex: 1; }
+    .grant-password .icon-button { top: 6px; }
+    .grant-permissions { padding: 0 20px; }
+    .grant-permissions summary { font-size: 14px; padding: 6px 0; cursor: pointer; color: var(--primary); }
+    .grant-permissions .picker { margin-top: 12px; }
+  }
+  .panel.drawer.token-create {
+    .cf-section .preset { gap: 8px; }
+    .preset md-outlined-button {
+      --md-outlined-button-container-height: 32px;
+      --md-outlined-button-label-text-size: 12px;
+      --md-outlined-button-outline-color: #a8c7fa45;
+      --md-outlined-button-leading-space: 14px;
+      --md-outlined-button-trailing-space: 14px;
+      border-radius: 999px;
+      background: #a8c7fa1c;
+    }
+    .preset md-outlined-button:last-child { background: var(--panel); }
+    .cf-section > .fields { display: grid; grid-template-columns: 42% 58%; }
+    .fields > .field, .fields > .span { grid-column: 1 / -1; }
+    .fields > .field:has(input[name=owner]) { grid-column: 1; padding-block: 4px; }
+    .fields > .field:has(input[name=purpose]) { flex-direction: row; align-items: center; gap: 14px; min-height: 52px; padding-block: 6px; }
+    .fields > .field:has(input[name=purpose]) > span { font-size: 14px; color: var(--fg); }
+    .fields input[name=purpose] { flex: 1; text-align: right; }
+    .fields > .span:has(select) { grid-column: 2; display: grid; }
+    .fields .field:has(select) { padding-block: 4px; flex-direction: column; align-items: stretch; justify-content: center; gap: 3px; }
+    .fields .field:has(select) > span { font-size: 12px; color: var(--muted); }
+    .fields .field select { text-align: left; width: 100%; text-overflow: ellipsis; font-size: 14px; flex: 0 0 auto; }
+    .fields .field:has(select)::after { display: block; }
+    .fields .field:has(input[type=datetime-local]) { min-height: 52px; flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; }
+    .fields .field input[type=datetime-local] { flex: 1; color: var(--primary); text-align: right; }
+    .fields .field:has(input[type=datetime-local])::after { display: none; }
+    .grant-scopes.cf-section { padding: 6px 20px; }
+    .grant-scopes .picker > .spread { order: 1; }
+    .grant-scopes .permission-grid { grid-template-columns: 1fr; gap: 0; }
+    .grant-scopes .check { flex-direction: row-reverse; justify-content: space-between; min-height: 52px; border: 0; border-radius: 0; padding: 0; font-weight: 500; font-size: 14px; }
+    .grant-scopes .check + .check { border-top: 1px solid #ffffff0f; }
+    .grant-scopes .check code { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 10px; font-size: 10.5px; color: var(--muted); background: var(--raised); }
+  }
+}

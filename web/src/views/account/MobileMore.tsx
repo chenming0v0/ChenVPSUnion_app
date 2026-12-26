@@ -3,7 +3,7 @@ import '@material/web/list/list-item.js'
 import '@material/web/divider/divider.js'
 import { Fragment } from 'react'
 import { useAction, useRemote } from '../../api/hooks'
-import type { AccessList, AuditEntry, Token, User } from '../../api/types'
+import type { AccessList, AuditEntry, User } from '../../api/types'
 import { ErrorText } from '../../components/Common'
 import { Icon } from '../../components/md'
 import { navigate, refreshAll, useRevision, type Page } from '../../stores/app'
@@ -13,7 +13,7 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'md-list': HTMLAttributes<HTMLElement>
-      'md-list-item': HTMLAttributes<HTMLElement> & { type: 'button'; disabled?: boolean; key?: string }
+      'md-list-item': HTMLAttributes<HTMLElement> & { type: 'button' | 'text'; disabled?: boolean; key?: string }
       'md-divider': HTMLAttributes<HTMLElement> & { inset?: boolean }
     }
   }
@@ -22,11 +22,12 @@ export default function MobileMore() {
   const allowed = useAllowed()
   const revision = useRevision()
   const members = useRemote<AccessList<User>>(allowed('team') ? '/members' : null, revision).data?.items
-  const tokens = useRemote<AccessList<Token>>(allowed('tokens') ? '/tokens' : null, revision).data?.items
   const audit = useRemote<AuditEntry[]>(allowed('logs') ? '/audit' : null, revision).data
   const action = useAction()
   const suspended = members?.filter((user) => user.status === 'paused').length
   const links: [Page, string, string, string][] = [
+    ['models', 'auto_awesome', '默认模型', '设置各个功能的默认模型'],
+    ['providers', 'psychology', '提供商', '配置 AI 提供商'],
     [
       'team',
       'groups',
@@ -35,14 +36,7 @@ export default function MobileMore() {
         ? `共 ${members.length} 名成员${suspended ? ` · ${suspended} 已暂停` : ''} · 与账号管理复用同一视图`
         : '管理成员与主机范围',
     ],
-    [
-      'tokens',
-      'key',
-      'API Tokens & 权限范围',
-      tokens
-        ? `共 ${tokens.length} 枚（${tokens.filter((token) => token.status === 'active').length} 运行中）· 负责人/范围/暂停/吊销`
-        : '负责人/范围/暂停/吊销',
-    ],
+    ['tokens', 'key', 'API Tokens & 权限范围', '签发的权限API Key'],
     ['logs', 'history', '操作日志 (Logs)', audit ? `已审计 ${audit.length} 条记录` : '查看审计记录'],
     ['more', 'cloud_sync', '立即云同步', action.busy ? '正在同步…' : '刷新主机与账号数据'],
   ]

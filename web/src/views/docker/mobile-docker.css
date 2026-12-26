@@ -380,7 +380,7 @@
 }
 :where(.m-docker) .dk-name {
   font-size: 14.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--md-sys-color-on-surface);
   white-space: nowrap;
   overflow: hidden;
@@ -813,6 +813,7 @@
 :where(.m-docker) .m-menu-hosts .dk-host-strip {
   flex-direction: column;
   overflow: hidden auto;
+  overflow-anchor: none;
   max-height: 240px;
   gap: 3px;
   padding: 0 6px 6px;
@@ -929,7 +930,6 @@
 :where(.m-docker) .dk-settings-grid { grid-template-columns: minmax(0, 1fr); }
 :where(.m-docker) .dk-settings-grid .dk-card { overflow-wrap: anywhere; }
 
-:where(.m-docker) .m-menu-body .dk-subtab.active { border-color: transparent; background: var(--active); color: var(--md-sys-color-on-secondary-container); }
 :where(.m-docker) .m-menu-body .dk-toolbar .dk-filter-row { grid-template-columns: 1fr 1fr; }
 :where(.m-docker) .m-dk-resource summary { color: inherit; }
 :where(.m-docker) .dk-scope-btn, :where(.m-docker) .dk-filter-pill, :where(.m-docker) .dk-more-btn, :where(.m-docker) .dk-menu-item, :where(.m-docker) .dk-batch-btn, :where(.m-docker) .dk-batch-clear { font-family: Arial; line-height: normal; }
@@ -942,6 +942,8 @@
 .m-docker:has(.m-dk-fab) { padding-bottom: 68px; }
 :where(.m-docker) .dk-host-line > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 :where(.m-docker) .dk-host-line .dk-sep { flex: none; }
+.m-docker .dk-list-row .dk-host-line > :first-child { flex: none; max-width: 44%; }
+.m-docker .dk-list-row .dk-host-line .mono:not(:last-child) { flex: none; max-width: 36%; }
 
 .m-docker .dk-card-check { flex: none; }
 .m-docker .dk-card { min-width: 0; }
@@ -952,7 +954,14 @@
   --md-outlined-button-container-height: 44px;
   --md-filled-tonal-button-container-height: 44px;
 }
-.m-docker .dk-settings-span h4 { font-size: 15px; font-weight: 500; margin: 0 0 12px; }
+.m-docker .dk-settings-span h4 {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 0 0 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .m-docker .dk-settings-grid strong, .m-docker .m-dk-shared strong { font-weight: bold; }
 .m-docker .dk-batch-actions small { grid-column: span 2; }
 .m-docker .dk-meta-panel, .m-docker .dk-metrics-foot { cursor: pointer; }

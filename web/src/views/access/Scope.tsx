@@ -10,6 +10,7 @@ import { scoreServer } from '../../components/search-helpers'
 import { useProfile, useServers } from '../../stores/app'
 import './access.css'
 import './desktop-access.css'
+import './desktop-grants.css'
 
 export function hostName(hosts: Host[], id: string) {
   return hosts.find((host) => host.id === id)?.name ?? id
@@ -54,7 +55,13 @@ interface PickerProps {
   onChange: (selected: string[]) => void
   error?: string
 }
-export function HostPicker({ selected, onChange, error }: PickerProps) {
+interface HostPickerProps extends PickerProps {
+  compact?: boolean
+  reveal?: boolean
+}
+export function HostPicker({ selected, onChange, error, compact, reveal = false }: HostPickerProps) {
+  const [open, setOpen] = useState<boolean>()
+  const expanded = !compact || !!error || (open ?? reveal)
   const hosts = useServers()
   const [q, search] = useState('')
   const parsed = useMemo(() => parseQuery(q), [q])
@@ -67,8 +74,22 @@ export function HostPicker({ selected, onChange, error }: PickerProps) {
   }, [hosts, parsed])
   const hidden = selected.filter((id) => !hosts.some((host) => host.id === id))
   return (
-    <section className="stack picker" data-testid="host-picker">
-      <div className="spread">
+    <section className={compact ? 'stack picker grant-picker' : 'stack picker'} data-testid="host-picker">
+      {compact && (
+        <div className="inline grant-search">
+          <input type="search" aria-label="搜索主机" placeholder="搜索主机名称或地址" value={q}
+            onFocus={() => setOpen(true)}
+            onChange={(event) => {
+              search(event.target.value)
+              setOpen(true)
+            }} />
+          <button type="button" aria-label={expanded ? '收起主机列表' : '展开主机列表'} aria-expanded={expanded}
+            disabled={!!error} onClick={() => setOpen(!expanded)}>
+            <Icon name={expanded ? 'expand_less' : 'expand_more'} />
+          </button>
+        </div>
+      )}
+      <div className="spread" hidden={!expanded}>
         <h3>授权主机 · 已选 {selected.length} 台</h3>
         <div className="inline">
           <Button
@@ -83,15 +104,15 @@ export function HostPicker({ selected, onChange, error }: PickerProps) {
           </Button>
         </div>
       </div>
-      <input
+      {!compact && <input
         type="search"
         aria-label="搜索主机"
         placeholder="按主机名、IP 或地区搜索"
         value={q}
         onChange={(event) => search(event.target.value)}
-      />
+      />}
       <ErrorText text={error} />
-      <div className="picker-list">
+      <div className="picker-list" hidden={!expanded}>
         {matches.map((host) => (
           <label key={host.id} className="check">
             <input

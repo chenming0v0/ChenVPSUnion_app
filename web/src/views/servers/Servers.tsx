@@ -8,17 +8,16 @@ import { Button, Icon, IconButton } from '../../components/md'
 import { loadServers, navigate, useApp, useProfile, useServers } from '../../stores/app'
 import { openTab } from '../../stores/terminal'
 import { MapCard } from './MapCard'
-import { regionName } from './regions'
+import { countryName, regionName } from './regions'
 import { ServerDetail } from './ServerDetail'
 import { Sampling, Status, Telemetry } from './Telemetry'
-import { bytes } from '../../components/format'
+import { speed } from '../../components/format'
 import './servers.css'
 import './overview.css'
 
 function HostCard({ host }: { host: Server }) {
   const shell = can(useProfile().user, 'bash:exec') && !!host.username
   const metrics = host.metrics
-  const speed = (value?: number) => (value == null ? '—' : `${bytes(value).replace('iB', 'B')}/s`)
   return (
     <article
       className={`surface-card clickable host-card ${metrics ? '' : 'is-offline'}`}
@@ -164,7 +163,7 @@ export function Servers({
       />
     )
   const filtered = hosts.filter(
-    (host) => (!region || regionName(host) === region) && (!status || host.status === status),
+    (host) => (!region || countryName(host) === region) && (!status || host.status === status),
   )
   const monitored = filtered.filter((host) => host.mode === 'agent')
   const direct = filtered.filter((host) => host.mode === 'ssh')

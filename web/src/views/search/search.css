@@ -320,9 +320,21 @@
 }
 
 .search-palette .panel-head { display:none; }
-.search-palette .cmd-palette-head input[type=text] { min-height:0; font:inherit; font-size:15px; padding:1px 2px; }
+.search-palette .cmd-palette-head input[type=text] { min-height:0; font:inherit; font-size:15px; line-height:normal; padding:1px 2px; }
+.search-palette .cmd-palette-head .cmd-search-ico { color: var(--md-sys-color-outline); }
+.search-palette .cmd-clear-btn md-icon { color: inherit; }
+.search-palette #search-results > div + div .cmd-group-title { margin-top: 6px; }
 .search-palette .cmd-item { line-height:normal; }
-.search-palette .cmd-filter-tabs button { min-height:0; padding:4px 10px; font-size:12px; border:none; border-radius:8px; }
-.search-palette .cmd-filter-tabs button[aria-pressed=true] { background:#ffffff1f; color:var(--fg); }
-.search-palette footer { padding:10px 14px; }
+.search-palette .cmd-filter-tabs button {
+  min-height: 0;
+  padding: 4px 10px;
+  font-size: 12px;
+  line-height: 17px;
+  border: none;
+  border-radius: 8px;
+  color: #ffffff80;
+}
+.search-palette .cmd-filter-tabs button[aria-pressed=true] { background: #ffffff1f; }
+.search-palette .cmd-filter-tabs button:is(:hover, [aria-pressed=true]) { color: var(--fg); }
+.search-palette footer { padding:8px 12px; }
 }

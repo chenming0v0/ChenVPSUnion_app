@@ -1,3 +1,4 @@
+import { DefaultHost } from './DefaultHost'
 import { useEffect, useRef, useState } from 'react'
 import { message, send } from '../../api/client'
 import { useAction, useMobile } from '../../api/hooks'
@@ -9,6 +10,8 @@ import { android, nativeWrite, offline, serverOrigin, type CacheStatus } from '.
 import { clearCache, syncNotes } from '../../platform/snapshot'
 import { configure, navigate, notify, refreshAll, useApp, useProfile, useRevision, useServers } from '../../stores/app'
 import { openTab } from '../../stores/terminal'
+import { Providers } from '../models/Providers'
+import { Routing } from '../models/Routing'
 import { DeviceSessions, TwoFactor } from './Security'
 
 function AndroidSettings() {
@@ -111,14 +114,16 @@ function AndroidSettings() {
   )
 }
 
-type SettingsTabId = 'hosts' | 'terminal' | 'display' | 'security' | 'sync'
+type SettingsTabId = 'ai' | 'ai-routing' | 'hosts' | 'terminal' | 'display' | 'security' | 'sync'
 
 const settingsTabs: { id: SettingsTabId; icon: string; label: string }[] = [
   { id: 'hosts', icon: 'dns', label: '默认宿主机' },
   { id: 'terminal', icon: 'terminal', label: '终端偏好' },
+  { id: 'ai', icon: 'hub', label: '模型供应商' },
+  { id: 'ai-routing', icon: 'auto_awesome', label: '模型分工' },
   { id: 'display', icon: 'tune', label: '界面与显示' },
   { id: 'security', icon: 'shield', label: '安全与登录' },
-  { id: 'sync', icon: 'hub', label: '同步与接入' },
+  { id: 'sync', icon: 'cloud_sync', label: '同步与接入' },
 ]
 
 function SettingsTabs({ active, onSelect }: { active: SettingsTabId; onSelect: (id: SettingsTabId) => void }) {
@@ -195,7 +200,7 @@ export function Settings({ addServer }: { addServer: () => void }) {
   const { user, settings } = useProfile()
   const allServers = useServers()
   const servers = can(user, 'bash:exec') ? allServers : []
-  const [tab, setTab] = useState<SettingsTabId>('hosts')
+  const [tab, setTab] = useState<SettingsTabId>(useApp.getState().target.settingsTab || 'hosts')
   const [hostQuery, setHostQuery] = useState('')
   const [defaultServerId, choose] = useState(settings.defaultServerId || '')
   const [autoOpen, setAuto] = useState(settings.autoOpen)
@@ -231,7 +236,7 @@ export function Settings({ addServer }: { addServer: () => void }) {
     notify('系统设置已保存')
   }
   const primary = servers.find((host) => host.id === defaultServerId) ?? servers[0]
-  const filteredServers = servers.filter((host) => searchText(hostQuery, host.name, host.ip, host.region, host.username))
+  const filteredServers = servers.filter((host) => searchText(hostQuery, host.name, host.ip, host.region, host.username, host.provider, host.tag || ''))
 
   function toggleCompactList() {
     const next = !compactList
@@ -269,7 +274,11 @@ export function Settings({ addServer }: { addServer: () => void }) {
 
       <SettingsTabs active={tab} onSelect={setTab} />
 
-      <form
+      {tab === 'ai' || tab === 'ai-routing' ? (
+        <div className="d-settings-grid">
+          {tab === 'ai' ? <Providers /> : <Routing manage={() => setTab('ai')} />}
+        </div>
+      ) : <form
         className="d-settings-grid"
         onSubmit={(event) => {
           event.preventDefault()
@@ -278,6 +287,13 @@ export function Settings({ addServer }: { addServer: () => void }) {
       >
         {tab === 'hosts' && (
           <section className="m3-settings-card">
+            {!mobile ? <>
+              <DefaultHost primary={primary} hosts={filteredServers} count={servers.length}
+                search={hostQuery} filter={setHostQuery} busy={action.busy}
+                choose={id => choose(id === defaultServerId ? '' : id)} add={canAddServer(user) ? addServer : undefined} />
+              {(changed || action.busy) && <div className="m3-settings-foot"><span className="m3-settings-field-help">更改尚未保存</span><Submit busy={action.busy}>保存设置</Submit></div>}
+              <ErrorText text={action.error} />
+            </> : <>
             <div className="m3-settings-section-head">
               <div>
                 <h3 className="m3-settings-section-title">
@@ -307,6 +323,7 @@ export function Settings({ addServer }: { addServer: () => void }) {
             <div className="d-settings-host-list">
               {filteredServers.map((host) => {
                 const selected = host.id === primary?.id
+                const address = `${host.username || 'root'}@${host.ip}:${host.port} · ${host.region}`
                 return (
                   <button
                     key={host.id}
@@ -322,9 +339,7 @@ export function Settings({ addServer }: { addServer: () => void }) {
                         <span className="ellipsis">{host.name}</span>
                         {selected && <span className="d-term-default-badge">默认宿主机</span>}
                       </div>
-                      <div className="mono">
-                        {host.username || 'root'}@{host.ip}:{host.port} · {host.region}
-                      </div>
+                      <div className="mono">{address}</div>
                     </div>
                     <Icon name={selected ? 'radio_button_checked' : 'radio_button_unchecked'} />
                   </button>
@@ -347,9 +362,10 @@ export function Settings({ addServer }: { addServer: () => void }) {
                 <button type="button" className="m3-tool-btn tonal" disabled={!primary} onClick={() => primary && openTab(primary)}>
                   <Icon name="terminal" /><span>打开默认宿主机终端</span>
                 </button>
-                {(mobile || changed || action.busy) && <Submit busy={action.busy}>保存设置</Submit>}
+                <Submit busy={action.busy}>保存设置</Submit>
               </div>
             </div>
+            </>}
           </section>
         )}
 
@@ -566,7 +582,7 @@ export function Settings({ addServer }: { addServer: () => void }) {
             {android && <AndroidSettings />}
           </>
         )}
-      </form>
+      </form>}
 
       {modal === 'device' && <DeviceSessions onClose={() => show(null)} />}
       {modal === 'totp' && <TwoFactor onClose={() => show(null)} />}

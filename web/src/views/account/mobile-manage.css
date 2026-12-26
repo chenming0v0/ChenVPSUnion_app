@@ -1,4 +1,4 @@
-.m-account-sheet > :is(.access-page, .mobile-audit) {
+.m-account-sheet :is(.access-page, .mobile-audit) {
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -11,7 +11,6 @@
 #mAccTopbar .m-acc-mini-avatar-in,
 .m-account-sheet .m-acc-stack-dot,
 .m-account-sheet .m-acc-member-avatar { background: var(--active); }
-.m-account-sheet .m-acc-stack-dot:nth-child(even) { background: #555f80; }
 #mAccScroll .m-acc-team-strip { font-size: 14.5px; font-weight: 500; }
 #mAccScroll .m-acc-team-strip md-icon { color: #c4c7c5; }
 #mAccScroll :is(.m-acc-item-title, .m-acc-item-sub) { display: block; overflow-wrap: anywhere; }
@@ -24,3 +23,26 @@
 .m-acc-seg-item[data-action="m-acc-confirm-disband-team"] :is(.m-acc-seg-title, .m-acc-seg-ico) { color: #f2b8b5; }
 .m-acc-app-badge.logs { background: #3b82f6; }
 .m-acc-app-badge.notes { background: #eab308; color: #3d2e00; }
+
+.m-acc-topbar.m-acc-unified-topbar {
+  height: 64px;
+  padding: 6px 16px 10px 6px;
+  gap: 2px;
+}
+.m-acc-topbar.m-acc-unified-topbar .m-acc-title {
+  font-size: 17.5px;
+}
+.m-acc-topbar-trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.m-acc-topbar-trailing .m-acc-topbar-avatar {
+  margin-left: 0;
+}
+.m-acc-topbar-cloud {
+  transform-origin: center;
+}
+.m-acc-topbar-cloud .live { color: var(--ok); }
+.m-acc-topbar-cloud .lost { color: var(--md-sys-color-error); }

@@ -103,7 +103,7 @@ func TestLiveDockerResources(t *testing.T) {
 			t.Fatal("未识别系统网络")
 		}
 	}
-	for _, action := range []string{"pause", "unpause", "restart"} {
+	for _, action := range []string{"pause", "unpause", "restart", "kill", "start"} {
 		if err = e.Run(ctx, protocol.Action{ID: id, Kind: "containers", Action: action}, ""); err != nil {
 			t.Fatal(action, err)
 		}
@@ -112,11 +112,21 @@ func TestLiveDockerResources(t *testing.T) {
 			t.Fatal(err)
 		}
 		expected := "running"
-		if action == "pause" {
+		switch action {
+		case "pause":
 			expected = "paused"
+		case "kill":
+			expected = "exited"
 		}
 		found := false
 		for _, c := range items {
+			if c.ID == id && action == "kill" {
+				// 轻量索引没有退出码，读取详情确认进程被强制终止。
+				e.detail(ctx, &c)
+				if c.ExitCode != 137 {
+					t.Fatalf("强制停止后退出码为 %d", c.ExitCode)
+				}
+			}
 			if c.ID == id && c.Status == expected {
 				found = true
 			}

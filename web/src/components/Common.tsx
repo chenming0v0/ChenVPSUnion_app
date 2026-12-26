@@ -10,6 +10,7 @@ export function Panel({
   kind = 'drawer',
   heading,
   back,
+  mobileBackIcon,
   headerAction,
   subtitle,
   icon,
@@ -22,6 +23,7 @@ export function Panel({
   busy?: boolean
   heading?: string
   back?: boolean
+  mobileBackIcon?: boolean
   headerAction?: ReactNode
   subtitle?: string
   icon?: string
@@ -58,7 +60,7 @@ export function Panel({
           {icon&&<div className="d-create-head-ico"><Icon name={icon}/></div>}
           <div className="grow"><h2 className="d-create-head-title" id={titleId}>{heading||title}</h2>{subtitle&&<p className="d-create-head-sub">{subtitle}</p>}</div>
           {headerAction}
-          {!back && <IconButton icon="close" label="关闭" disabled={busy} onClick={onClose} />}
+          {!back && <IconButton icon={mobileBackIcon ? 'arrow_back' : 'close'} label="关闭" disabled={busy} onClick={onClose} />}
         </header>
         {children}
       </section>

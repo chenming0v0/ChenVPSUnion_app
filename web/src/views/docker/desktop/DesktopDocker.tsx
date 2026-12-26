@@ -5,7 +5,7 @@ import type { Registry } from '../../../api/types'
 import { AsyncState, ErrorText, Loading } from '../../../components/Common'
 import { Button, Icon } from '../../../components/md'
 import { useApp, useProfile, useRevision, useServers } from '../../../stores/app'
-import { modules, useDocker, type Module } from '../data'
+import { modules, resourceOrder, useDocker, type Module } from '../data'
 import { PullImage } from '../Resources'
 import { RegistryForm } from '../Registries'
 import { ContainerBrowser } from './ContainerBrowser'
@@ -53,7 +53,7 @@ export default function DesktopDocker({ query }: { query: string }) {
     useRevision(),
   )
   const data = agents.flatMap((host) => records.find((item) => item.serverId === host.id)?.data ?? [])
-  const containers = data.flatMap((item) => item.containers)
+  const containers = resourceOrder(data.flatMap((item) => item.containers), hostMode)
   const counts = {
     containers: containers.length,
     images: data.reduce((n, item) => n + item.images.length, 0),
@@ -207,7 +207,7 @@ export default function DesktopDocker({ query }: { query: string }) {
               kind={section}
               hosts={agents}
               query={query}
-              items={data.flatMap((item) => item[section])}
+              items={resourceOrder(data.flatMap((item) => item[section]), hostMode)}
               reload={reload}
             />
           )}
@@ -228,9 +228,9 @@ export default function DesktopDocker({ query }: { query: string }) {
       {adding &&
         available &&
         (section === 'registries' ? (
-          <RegistryForm onClose={() => add(false)} saved={saved} />
+          <RegistryForm desktop onClose={() => add(false)} saved={saved} />
         ) : section === 'images' ? (
-          <PullImage hosts={online} onClose={() => add(false)} saved={saved} />
+          <PullImage hosts={online} desktop={{ records, reload }} onClose={() => add(false)} saved={saved} />
         ) : (
           section !== 'settings' && (
             <CreateResource hosts={online} kind={section} onClose={() => add(false)} saved={saved} />

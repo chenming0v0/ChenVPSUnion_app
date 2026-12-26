@@ -11,12 +11,21 @@ import { hasSsh, openTab, useTerminal } from '../../stores/terminal'
 import { identity, states, useDocker } from '../docker/data'
 import './mobile-connections.css'
 
+function connectionHint(host: Server, query: string) {
+  const os = host.metrics?.os || host.osLabel
+  if (os && !query) return ['ssh', host.username, os, host.tag || host.region].filter(Boolean).join(' · ')
+  return `ssh · ${host.username}@${host.ip}:${host.port}`
+}
+
 export function MobileConnections({ close }: { close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const searchInput = useRef<HTMLInputElement>(null)
   const hostList = useRef<HTMLDivElement>(null)
   const containerList = useRef<HTMLDivElement>(null)
   const recentIds = useTerminal((state) => state.recentSsh)
+  const [entering, enter] = useState(true)
   const [leaving, leave] = useState(false)
+  const onClose = useRef(close)
   const [query, search] = useState('')
   const [error, report] = useState('')
   const [shell, setShell] = useState('/bin/sh')
@@ -56,13 +65,33 @@ export function MobileConnections({ close }: { close: () => void }) {
   )
   useLayoutEffect(() => {
     const node = dialog.current!
-    // Let Material render the back button before showModal chooses its first focus target.
+    // 等待返回按钮完成渲染，让对话框先确定初始焦点。
+    let timer: number | undefined
+    let entryTimer: number | undefined
     const back = node.querySelector('md-icon-button')!
     void back.updateComplete.then(() => {
-      if (dialog.current === node && !node.open) node.showModal()
+      if (dialog.current !== node || node.open) return
+      node.showModal()
+      entryTimer = window.setTimeout(() => enter(false), 820)
+      const initialFocus = document.activeElement
+      timer = window.setTimeout(() => {
+        if (document.activeElement === initialFocus && !node.classList.contains('anim-newconn-out')) {
+          searchInput.current?.focus({ preventScroll: true })
+        }
+      }, 40)
     })
-    return () => node.close()
+    return () => {
+      window.clearTimeout(timer)
+      window.clearTimeout(entryTimer)
+      node.close()
+    }
   }, [])
+  useLayoutEffect(() => { onClose.current = close }, [close])
+  useLayoutEffect(() => {
+    if (!leaving) return
+    const timer = window.setTimeout(() => onClose.current(), 360)
+    return () => window.clearTimeout(timer)
+  }, [leaving])
   function jumpTo(section: HTMLDivElement | null) {
     section?.focus({ preventScroll: true })
     section?.scrollIntoView({ block: 'start' })
@@ -92,15 +121,12 @@ export function MobileConnections({ close }: { close: () => void }) {
   }
   return (
     <dialog
-      className={`m-term-overlay ${leaving ? 'anim-newconn-out' : 'anim-newconn'}`}
+      className={`m-term-overlay ${leaving ? 'anim-newconn-out' : entering ? 'anim-newconn' : ''}`}
       ref={dialog}
       aria-label="选择终端"
       onCancel={(event) => {
         event.preventDefault()
         dismiss()
-      }}
-      onAnimationEnd={(event) => {
-        if (event.animationName === 'mTermNewConnShellOut') close()
       }}
     >
       <div className="m-newconn-wrap">
@@ -128,6 +154,7 @@ export function MobileConnections({ close }: { close: () => void }) {
             <Icon name="terminal" />
             <input
               type="text"
+              ref={searchInput}
               role="searchbox"
               aria-label={ssh ? '搜索主机或输入 SSH 命令' : '搜索 Docker 容器'}
               placeholder={ssh ? '拼音/模糊搜主机（@s-d）或 ssh user@host' : '拼音/模糊搜索 Docker 容器'}
@@ -181,10 +208,11 @@ export function MobileConnections({ close }: { close: () => void }) {
               )}
             </div>
           )}
-          {!!recent.length && (
+          {ssh && (recent.length > 0 || !query.trim()) && (
             <>
               <div className="m-newconn-sec">最近连接</div>
               <div className="m-newconn-group">
+                {!recent.length && <div className="m-newconn-empty">暂无最近连接，连接服务器后将在这里显示</div>}
                 {recent.map((host) => (
                   <button key={host.id} className="m-newconn-item" onClick={() => connect(host)}>
                     <span className="m-term-os-badge ssh"><Icon name="dns" /></span>
@@ -208,10 +236,10 @@ export function MobileConnections({ close }: { close: () => void }) {
                     <span className="m-term-os-badge ssh">
                       <Icon name="terminal" />
                     </span>
-                    <span className="grow">
+                    <span className="grow" title={`${host.name} · ${host.username}@${host.ip}:${host.port}`}>
                       <span className="m-newconn-item-title"><Highlight text={host.name} query={parsed} /></span>
                       <span className="m-newconn-item-sub">
-                        <Highlight text={`ssh · ${host.username}@${host.ip}:${host.port}`} query={parsed} />
+                        <Highlight text={connectionHint(host, query)} query={parsed} />
                       </span>
                     </span>
                   </button>

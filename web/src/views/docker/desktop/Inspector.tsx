@@ -7,6 +7,7 @@ import { Icon } from '../../../components/md'
 import { notify, useProfile } from '../../../stores/app'
 import { openTab } from '../../../stores/terminal'
 import { Logs } from '../Logs'
+import { ContainerMenu, extraActions } from '../ContainerMenu'
 import { operations, type Operation } from '../data'
 import { memory, Meter, runtime, statusOf } from './ContainerRow'
 import './detail.css'
@@ -213,6 +214,7 @@ export function Inspector({ item, host, initial, onClose, actions, prepare }: Pr
   const ref = useRef<HTMLElement>(null)
   const allowed = can(useProfile().user, 'docker:all')
   const state = statusOf(item)
+  const extra = extraActions(actions)
   useEffect(() => {
     ref.current?.closest('.shell')?.scrollTo(0, 0)
   }, [item.id, item.serverId])
@@ -256,7 +258,7 @@ export function Inspector({ item, host, initial, onClose, actions, prepare }: Pr
                 {operations[a]}
               </button>
             ))}
-          {allowed && (
+          {!!extra.length && (
             <div className="dk-detail-more-wrap">
               <button
                 className="dk-op-btn subtle dk-more-btn"
@@ -267,20 +269,10 @@ export function Inspector({ item, host, initial, onClose, actions, prepare }: Pr
                 更多
               </button>
               {menu && (
-                <div className="dk-action-menu dk-detail-menu">
-                  {actions.map((a) => (
-                    <button
-                      key={a}
-                      className="dk-menu-item"
-                      onClick={() => {
-                        show(false)
-                        prepare(a)
-                      }}
-                    >
-                      {operations[a]}容器
-                    </button>
-                  ))}
-                </div>
+                <ContainerMenu actions={extra} prepare={(action) => {
+                  show(false)
+                  prepare(action)
+                }} />
               )}
             </div>
           )}

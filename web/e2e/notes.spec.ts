@@ -58,3 +58,21 @@ test('搜索请求失败后保留关键词并支持原地重试', async ({ signe
   await button(page, '重试').click()
   await expect(palette.getByRole('option')).toContainText(seed.hosts[0].name)
 })
+
+test('主机备忘 · 拆分账号与口令，保持默认遮罩并保留原文', async ({ signed: page, seed }) => {
+  const host = seed.hosts[1]
+  const title = `字段预览 ${unique()}`
+  const secret = `demo-${unique()} / 保留分隔符`
+  const content = `SSH Root: tester / ${secret}\nPVE 后台: https://console.example.invalid (tester / demo-placeholder)\n注意：待更新`
+  await api(page.request, '/notes', { serverId: host.id, title, content, pinned: false, category: '回归测试' })
+  await button(page, `查看主机 ${host.name}`).click()
+  const card = page.locator('.host-notes .nc-card').filter({ hasText: title })
+  await expect(card.locator('.nc-field-k')).toHaveText(['SSH 账号', 'Root 密码', 'PVE 后台', 'PVE 管理员口令', '注意'])
+  await expect(card).not.toContainText(secret)
+  await card.getByLabel('显示Root 密码').click()
+  await expect(card).toContainText(secret)
+  await card.getByLabel('显示SSH 账号').click()
+  await expect(card).not.toContainText(secret)
+  await card.getByText('查看正文').click()
+  await expect(card.locator('pre')).toHaveText(content)
+})

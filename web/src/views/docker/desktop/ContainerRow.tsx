@@ -74,7 +74,9 @@ function Usage({ item, host, grid }: { item: Container; host: Server; grid: bool
             <span className="dk-metric-val mono">
               {metric.text}
               {metric.label === '内存' && !!total && (
-                <span className="dk-metric-sub"> / {memory(total)}</span>
+                <>
+                  {' '}<span className="dk-metric-sub">/ {memory(total)}</span>
+                </>
               )}
             </span>
           </div>

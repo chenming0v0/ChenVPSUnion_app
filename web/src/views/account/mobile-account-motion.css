@@ -1,0 +1,392 @@
+.m-account-sheet.sheet-leaving {
+  display: flex;
+  pointer-events: none;
+}
+
+.m-acc-page-layer,
+.m-acc-exit-layer {
+  position: absolute;
+  inset: env(safe-area-inset-top) 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--md-sys-color-background);
+}
+.m-acc-page-layer {
+  z-index: 2;
+}
+.m-acc-exit-layer {
+  pointer-events: none;
+}
+.m-acc-exit-layer.is-push-out {
+  z-index: 1;
+}
+.m-acc-exit-layer.is-pop-out {
+  z-index: 6;
+}
+.m-acc-exit-layer.is-pop-out .m-acc-topbar {
+  background: transparent;
+  border-bottom-color: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .m-account-sheet.sheet-entering {
+    animation: mSheetOpenSpring 0.42s linear both;
+    will-change: transform, opacity;
+  }
+  .m-account-sheet.sheet-leaving {
+    animation: mSheetCloseSpring 0.3s linear both;
+    will-change: transform, opacity;
+  }
+
+  /* 设置/账号主页 -> 子页：云同步与头像自顶边错峰灵动弹性下落，标题与卡片协同进场 */
+  .m-acc-page-layer.is-sub-in .m-acc-topbar-cloud {
+    animation: mAccCloudDropIn 0.72s linear both;
+    will-change: transform, opacity;
+  }
+  .m-acc-page-layer.is-sub-in .m-acc-topbar-avatar {
+    animation: mAccAvatarDropIn 0.74s linear both;
+    will-change: transform, opacity;
+  }
+  .m-acc-page-layer.is-sub-in .m-acc-topbar > md-icon-button,
+  .m-acc-page-layer.is-sub-in .m-acc-title,
+  .m-acc-page-layer.is-sub-in .m-acc-topbar-brand {
+    animation: mAccTopLeftIn 0.56s linear both;
+    will-change: transform, opacity;
+  }
+  .m-acc-page-layer.is-sub-in .m-acc-topbar-icon-btn {
+    animation: mAccTopBtnPop 0.58s linear both;
+    will-change: transform, opacity;
+  }
+  .m-acc-page-layer.is-sub-in .m-acc-topbar-icon-btn:nth-child(2) {
+    animation-delay: 0.04s;
+  }
+  .m-acc-page-layer.is-sub-in .m-acc-scroll {
+    animation: mAccSubBodyIn 0.62s linear both;
+    will-change: transform, opacity;
+  }
+  .m-acc-page-layer.is-sub-in .m-acc-scroll .m3-m-mgmt-shell > *,
+  .m-acc-page-layer.is-sub-in .m-acc-scroll > .m-acc-seg-group {
+    animation: mSubCardRipple 0.54s linear both;
+    will-change: transform, opacity;
+  }
+  .m-acc-page-layer.is-sub-in .m-acc-scroll .m3-m-mgmt-shell > :nth-child(2),
+  .m-acc-page-layer.is-sub-in .m-acc-scroll > .m-acc-seg-group:nth-of-type(2) { animation-delay: 0.04s; }
+  .m-acc-page-layer.is-sub-in .m-acc-scroll .m3-m-mgmt-shell > :nth-child(3),
+  .m-acc-page-layer.is-sub-in .m-acc-scroll > .m-acc-seg-group:nth-of-type(3) { animation-delay: 0.08s; }
+  .m-acc-page-layer.is-sub-in .m-acc-scroll .m3-m-mgmt-shell > :nth-child(n+4) { animation-delay: 0.12s; }
+  .m-acc-exit-layer.is-push-out {
+    animation: mAccPushOut 0.38s cubic-bezier(0.32, 0, 0.2, 1) both;
+    will-change: transform, opacity;
+  }
+
+  /* 子页 -> 返回设置/账号主页：云同步与头像先微蹲再错峰灵动跃出顶边，底层设置页弹性回归 */
+  .m-acc-exit-layer.is-pop-out {
+    animation: mAccPopShellOut 0.46s linear both;
+  }
+  .m-acc-exit-layer.is-pop-out .m-acc-topbar-cloud {
+    animation: mAccCloudFlyOut 0.42s linear both;
+    will-change: transform, opacity;
+  }
+  .m-acc-exit-layer.is-pop-out .m-acc-topbar-avatar {
+    animation: mAccAvatarFlyOut 0.42s linear both;
+    will-change: transform, opacity;
+  }
+  .m-acc-exit-layer.is-pop-out .m-acc-topbar > md-icon-button,
+  .m-acc-exit-layer.is-pop-out .m-acc-title,
+  .m-acc-exit-layer.is-pop-out .m-acc-topbar-brand,
+  .m-acc-exit-layer.is-pop-out .m-acc-topbar-icon-btn {
+    animation: mAccTopLeftOut 0.3s cubic-bezier(0.4, 0, 1, 1) both;
+    will-change: transform, opacity;
+  }
+  .m-acc-exit-layer.is-pop-out .m-acc-scroll {
+    animation: mAccSubBodyOut 0.36s cubic-bezier(0.38, 0, 0.2, 1) both;
+    will-change: transform, opacity;
+  }
+  .m-acc-page-layer.is-back-in {
+    animation: mAccBackIn 0.48s linear both;
+    will-change: transform, opacity;
+  }
+  .m-acc-page-layer.is-manage-in {
+    animation: mAccManageIn 0.48s linear both;
+    will-change: transform, opacity;
+  }
+}
+
+@keyframes mSheetOpenSpring {
+  0% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.965);
+    animation-timing-function: cubic-bezier(0.16, 0.9, 0.24, 1);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.006);
+    animation-timing-function: cubic-bezier(0.28, 0, 0.42, 1);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(1.2px) scale(0.999);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mSheetCloseSpring {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.5, 1);
+  }
+  22% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.005);
+    animation-timing-function: cubic-bezier(0.42, 0, 0.88, 0.32);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(32px) scale(0.96);
+  }
+}
+
+@keyframes mAccCloudDropIn {
+  0%, 6% {
+    opacity: 0;
+    transform: translateY(-46px) scale(0.62) rotate(-12deg);
+    animation-timing-function: cubic-bezier(0.14, 0.9, 0.22, 1);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(7px) scale(1.12, 0.89) rotate(4deg);
+    animation-timing-function: cubic-bezier(0.26, 0, 0.38, 1);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(-3.8px) scale(0.94, 1.07) rotate(-2deg);
+    animation-timing-function: cubic-bezier(0.28, 0, 0.44, 1);
+  }
+  80% {
+    opacity: 1;
+    transform: translateY(1.4px) scale(1.02, 0.985) rotate(0.6deg);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+  }
+}
+
+@keyframes mAccAvatarDropIn {
+  0%, 12% {
+    opacity: 0;
+    transform: translateY(-48px) scale(0.58) rotate(-18deg);
+    animation-timing-function: cubic-bezier(0.14, 0.9, 0.22, 1);
+  }
+  44% {
+    opacity: 1;
+    transform: translateY(8px) scale(1.14, 0.87) rotate(6deg);
+    animation-timing-function: cubic-bezier(0.26, 0, 0.38, 1);
+  }
+  66% {
+    opacity: 1;
+    transform: translateY(-4.5px) scale(0.93, 1.09) rotate(-3deg);
+    animation-timing-function: cubic-bezier(0.28, 0, 0.44, 1);
+  }
+  83% {
+    opacity: 1;
+    transform: translateY(1.8px) scale(1.03, 0.98) rotate(1deg);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+  }
+}
+
+@keyframes mAccCloudFlyOut {
+  0%, 4% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.38, 0, 0.3, 1);
+  }
+  26% {
+    opacity: 1;
+    transform: translateY(4.5px) scale(1.1, 0.88) rotate(4deg);
+    animation-timing-function: cubic-bezier(0.52, 0, 0.84, 0.28);
+  }
+  76% {
+    opacity: 0;
+    transform: translateY(-46px) scale(0.68, 1.12) rotate(-12deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-46px) scale(0.68, 1.12) rotate(-12deg);
+  }
+}
+
+@keyframes mAccAvatarFlyOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+    animation-timing-function: cubic-bezier(0.38, 0, 0.3, 1);
+  }
+  24% {
+    opacity: 1;
+    transform: translateY(5px) scale(1.12, 0.86) rotate(5deg);
+    animation-timing-function: cubic-bezier(0.52, 0, 0.84, 0.28);
+  }
+  74% {
+    opacity: 0;
+    transform: translateY(-48px) scale(0.66, 1.15) rotate(-15deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-48px) scale(0.66, 1.15) rotate(-15deg);
+  }
+}
+
+@keyframes mAccTopLeftIn {
+  0%, 10% {
+    opacity: 0;
+    transform: translateX(22px) scale(0.96);
+    animation-timing-function: cubic-bezier(0.16, 0.9, 0.24, 1);
+  }
+  62% {
+    opacity: 1;
+    transform: translateX(-3px) scale(1.008);
+    animation-timing-function: cubic-bezier(0.28, 0, 0.42, 1);
+  }
+  82% {
+    opacity: 1;
+    transform: translateX(1px) scale(0.999);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes mAccTopBtnPop {
+  0%, 16% {
+    opacity: 0;
+    transform: translateY(-18px) scale(0.75);
+    animation-timing-function: cubic-bezier(0.16, 0.9, 0.24, 1);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(2.5px) scale(1.06);
+    animation-timing-function: cubic-bezier(0.28, 0, 0.42, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mAccSubBodyIn {
+  0%, 8% {
+    opacity: 0;
+    transform: translateY(36px) scale(0.972);
+    animation-timing-function: cubic-bezier(0.16, 0.9, 0.24, 1);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.006);
+    animation-timing-function: cubic-bezier(0.28, 0, 0.42, 1);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(1.5px) scale(0.999);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mAccPushOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.955);
+  }
+}
+
+@keyframes mAccPopShellOut {
+  0%, 28% {
+    background-color: var(--md-sys-color-background);
+    animation-timing-function: cubic-bezier(0.32, 0, 0.2, 1);
+  }
+  80%, 100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes mAccTopLeftOut {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+@keyframes mAccSubBodyOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(32px) scale(0.965);
+  }
+}
+
+@keyframes mAccBackIn {
+  0%, 10% {
+    opacity: 0.45;
+    transform: translateY(-14px) scale(0.96);
+    animation-timing-function: cubic-bezier(0.16, 0.9, 0.24, 1);
+  }
+  66% {
+    opacity: 1;
+    transform: translateY(2.5px) scale(1.005);
+    animation-timing-function: cubic-bezier(0.28, 0, 0.42, 1);
+  }
+  86% {
+    opacity: 1;
+    transform: translateY(-0.8px) scale(0.999);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mAccManageIn {
+  0% {
+    opacity: 0;
+    transform: translateY(26px) scale(0.975);
+    animation-timing-function: cubic-bezier(0.16, 0.9, 0.24, 1);
+  }
+  64% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1.004);
+    animation-timing-function: cubic-bezier(0.28, 0, 0.42, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}

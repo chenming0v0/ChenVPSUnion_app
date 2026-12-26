@@ -63,6 +63,7 @@ interface AuditProps {
 }
 
 export function Audit({ serverId, desktopQuery = '', onPageQuery }: AuditProps) {
+  const mobile = useMobile()
   const [host, choose] = useState(serverId ?? '')
   const [search, setSearch] = useState('')
   const result = useRemote<AuditEntry[]>(`/audit?${query({ serverId: host })}`, useRevision())
@@ -81,6 +82,20 @@ export function Audit({ serverId, desktopQuery = '', onPageQuery }: AuditProps) 
     return (
       <AuditList result={result} list={list} host={host} choose={choose}
         keyword={keyword} setKeyword={onPageQuery ?? setSearch} />
+    )
+  }
+  if (!mobile) {
+    return (
+      <section className="stack sd-host-audit">
+        <div className="spread">
+          <h3 className="inline"><Icon name="history" />本机最近操作日志 ({list.length})</h3>
+          <input type="search" aria-label="搜索日志" placeholder="搜索日志" value={search}
+            onChange={(event) => setSearch(event.target.value)} />
+        </div>
+        <AsyncState value={result} />
+        {!result.error && !result.loading && !list.length && <p className="muted">暂无匹配的操作记录</p>}
+        <HostLogList items={list} serverId={serverId} />
+      </section>
     )
   }
   return (
@@ -119,6 +134,26 @@ export function Audit({ serverId, desktopQuery = '', onPageQuery }: AuditProps) 
         </div>
       )}
     </section>
+  )
+}
+
+function HostLogList({ items, serverId }: { items: AuditEntry[]; serverId: string }) {
+  const [selected, select] = useState('')
+  const detail = items.find((item) => item.id === selected)
+  const host = useServers().find((item) => item.id === serverId)
+  return (
+    <div className="sd-log-list">
+      {items.map((item) => (
+        <button key={item.id} type="button" className="sd-log-row" onClick={() => select(item.id)}>
+          <span className="grow">
+            <span className="inline">{actionNames[item.action] ?? item.action}<ResultBadge item={item} /></span>
+            <small>{item.actor} · {item.ip}</small>
+          </span>
+          <time className="mono" dateTime={item.createdAt} title={auditTime(item)}>{time(item.createdAt, true)}</time>
+        </button>
+      ))}
+      {detail && <AuditDetail item={detail} server={host?.name ?? serverId} onClose={() => select('')} />}
+    </div>
   )
 }
 

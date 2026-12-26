@@ -17,6 +17,7 @@ export function CreateResource({ hosts, kind, onClose, saved }: Props) {
   const container = kind === 'containers'
   const [server, select] = useState(hosts[0].id)
   const action = useAction()
+  const examples = { containers: 'dns-go', networks: 'app_mesh_net', volumes: 'app_data_vol' }
   const title = container ? '创建新 Docker 容器' : `新建${modules[kind]}`
   async function submit(form: HTMLFormElement) {
     const data = Object.fromEntries(new FormData(form))
@@ -48,7 +49,7 @@ export function CreateResource({ hosts, kind, onClose, saved }: Props) {
               <Icon name="dns" />
               {container ? '部署目标与镜像' : '部署目标'}
             </div>
-            <Select label="目标宿主机" value={server} onValue={select} required>
+            <Select label="目标主机" value={server} onValue={select} required>
               {hosts.map((host) => (
                 <option value={host.id} key={host.id}>
                   {host.name} ({host.ip})
@@ -59,10 +60,16 @@ export function CreateResource({ hosts, kind, onClose, saved }: Props) {
               label={`${modules[kind]}名称`}
               name="id"
               required
-              data-focus=""
+              placeholder={`如：${examples[kind]}`}
               pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]{0,127}"
             />
-            {container && <Field label="本地镜像名称" name="image" required placeholder="nginx:alpine" />}
+            {container && <Field label="镜像名称" name="image" required placeholder="如：nginx:alpine" />}
+            {kind === 'networks' && (
+              <dl className="cf-grid-2 dk-network-allocation" aria-label="桥接网络地址分配方式">
+                <div><dt>子网网段</dt><dd>Docker 自动分配</dd></div>
+                <div><dt>默认网关</dt><dd>由 Docker 设置</dd></div>
+              </dl>
+            )}
           </section>
           {container && (
             <section className="cf-section">
@@ -72,13 +79,13 @@ export function CreateResource({ hosts, kind, onClose, saved }: Props) {
               </div>
               <div className="cf-grid-2">
                 <Field label="端口映射" name="ports" placeholder="8080:80" />
-                <Select label="重启策略" name="restart" defaultValue="unless-stopped">
-                  <option>unless-stopped</option>
-                  <option>always</option>
-                  <option>no</option>
-                </Select>
+                <Field label="所属分组" name="project" placeholder="自定义" />
               </div>
-              <Field label="所属 Compose 项目 / 分组" name="project" />
+              <Select label="重启策略" name="restart" defaultValue="unless-stopped">
+                <option value="unless-stopped">手动停止后不重启</option>
+                <option value="always">始终重启</option>
+                <option value="no">不自动重启</option>
+              </Select>
             </section>
           )}
           <ErrorText text={action.error} />

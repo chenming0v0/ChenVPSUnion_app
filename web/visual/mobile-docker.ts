@@ -48,6 +48,10 @@ export const mobileDocker: Flow = async ({ page: p, ref, shot, frames }) => {
   await grid.locator('.dk-more-btn').click()
   const inspect = grid.locator('.dk-action-menu .dk-menu-item').filter({ hasText: '查看详情' })
   await expect(inspect).toBeVisible()
+  await expect(grid.locator('.dk-menu-item span')).toHaveText([
+    '进入终端 (Exec)', '停止', '重启', '强制停止', '暂停', '查看日志', '查看详情', '删除容器',
+  ])
+  if (!ref) await expect(main.locator('.docker-unavailable:visible')).toHaveCount(0)
   await shot(68)
   await inspect.click()
   await expect(main.locator('.dk-detail-name')).toHaveText(nginx)
@@ -56,7 +60,7 @@ export const mobileDocker: Flow = async ({ page: p, ref, shot, frames }) => {
   await shot(71)
   const more = main.locator('.dk-detail-more-wrap .dk-more-btn')
   await more.click()
-  await expect(main.locator('.dk-detail-menu')).toContainText('暂停容器')
+  await expect(main.locator('.dk-detail-menu .dk-menu-item span')).toHaveText(['暂停容器', '强制停止', '删除容器'])
   await shot(59)
   await more.click()
   await expect(main.locator('.dk-detail-menu')).toBeHidden()
