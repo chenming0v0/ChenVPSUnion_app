@@ -5,9 +5,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  packages: write
+concurrency:
+  group: docker-release-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  IMAGE: ghcr.io/chenming0v0/chenvpsunion
 jobs:
   package:
-    if: github.ref_type == 'tag'
+    if: github.repository == 'chenming0v0/ChenVPSUnion_app' && github.ref_type == 'tag'
     strategy:
       fail-fast: false
       matrix:
@@ -29,8 +35,9 @@ jobs:
         run: |
           set -euo pipefail
           [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[A-Za-z0-9.-]+)?$ ]]
-          image="chenvpsunion:$GITHUB_REF_NAME"
+          image="$IMAGE:$GITHUB_REF_NAME"
           docker build -f deploy/Dockerfile -t "$image" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" \
             --label "org.opencontainers.image.version=$GITHUB_REF_NAME" .
           test "$(docker image inspect --format '{{.Architecture}}' "$image")" = "$ARCH"
@@ -58,3 +65,30 @@ jobs:
           retention-days: 7
           compression-level: 0
           if-no-files-found: error
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: 推送已通过验证的单架构镜像
+        run: |
+          image="$IMAGE:$GITHUB_REF_NAME"
+          docker tag "$image" "$image-$ARCH"
+          docker push "$image-$ARCH"
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: 合并并校验多架构镜像清单
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$IMAGE:$GITHUB_REF_NAME"
+          docker buildx imagetools create -t "$image" "$image-amd64" "$image-arm64"
+          docker buildx imagetools inspect --raw "$image" | jq -e '
+            [.manifests[].platform | select(.os == "linux").architecture] | sort == ["amd64","arm64"]'
