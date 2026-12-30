@@ -39,7 +39,8 @@ export const desk: Flow = async ({ page: p, ref, shot, frames }) => {
   await expect(p.locator(drawer).locator('.m3-sheet-title, .d-create-head-title').first()).toHaveText('接入主机')
   await shot(27)
   await hostForm(p.locator(drawer), ref, shot, 122)
-  await dismiss(drawer)
+  await frames([135, 136], () => p.keyboard.press('Escape'), drawer)
+  await expect(p.locator(drawer)).toBeHidden()
 
   const palette = ref ? '#cmdPalette' : 'dialog.search-palette'
   await frames([56, 57, 58], () => p.locator(ref ? '#openCmdPaletteBtn' : '.top-search .kbd').click(), palette)
@@ -76,8 +77,19 @@ export const desk: Flow = async ({ page: p, ref, shot, frames }) => {
   await expect(p.locator(form)).toContainText(ref ? '创建成员' : '创建成员账号')
   await shot(33)
   await dismiss(form)
-  await p.locator(ref ? 'tr' : '.member-card').filter({hasText:'阿哲 · 运维'}).locator(ref ? '[data-action="team-open-member-detail"]' : '.member-info').first().click()
   const sheet = ref ? '#desktopMemberSheet' : 'dialog.member-sheet'
+  const sheetTarget = ref ? '#desktopMemberSheetBackdrop' : 'dialog.member-sheet'
+  await frames(
+    [132, 133, 134],
+    () =>
+      p
+        .locator(ref ? 'tr' : '.member-card')
+        .filter({ hasText: '阿哲 · 运维' })
+        .locator(ref ? '[data-action="team-open-member-detail"]' : '.member-info')
+        .first()
+        .click(),
+    sheetTarget,
+  )
   await visible(sheet)
   const detail = p.locator(sheet)
   await expect(detail.getByText('成员详情', { exact: true })).toBeVisible()
@@ -112,8 +124,16 @@ export const desk: Flow = async ({ page: p, ref, shot, frames }) => {
   await frames([41, 42, 43], () => nav('Bash 终端').click(), ref ? '#desktopBashTopBar' : '.term-top')
   await visible('.d-term-workbench:not(.sidebar-collapsed) .d-term-sidebar')
   await shot(26)
-  await p.locator(ref ? '#desktopBashBarActions [data-action="d-term-open-picker"]' : '.term-top [aria-label="新建终端标签"]').click()
   const picker = ref ? '.d-term-picker-card' : 'dialog.terminal-picker'
+  const pickerTarget = ref ? '.d-term-picker-backdrop' : 'dialog.terminal-picker'
+  await frames(
+    [137, 138],
+    () =>
+      p
+        .locator(ref ? '#desktopBashBarActions [data-action="d-term-open-picker"]' : '.term-top [aria-label="新建终端标签"]')
+        .click(),
+    pickerTarget,
+  )
   await visible(`${picker} input`)
   await visible(`${picker} .d-term-picker-list${ref ? '' : '[aria-busy="false"]'}`)
   await shot(35)
@@ -180,6 +200,21 @@ export const phone: Flow = async ({ page: p, ref, shot, frames, reset }) => {
     await tab('更多').click()
     await expect(more.filter({ hasText: link })).toBeVisible()
   }
+
+  const screen = ref ? '.phone-screen' : '.shell'
+  await frames([139, 140, 141, 142], () => more.filter({ hasText: '提供商' }).click(), screen)
+  await expect(p.locator('.m-prov-card').first()).toBeVisible()
+  await frames([146, 147], () => p.locator('.m-prov-card').first().locator(ref ? '.m-prov-card-main' : '.provider-edit').click(), '#mobileContentArea')
+  await expect(p.locator('.m-prov-tabs')).toBeVisible()
+  await frames([148, 149], () => p.locator('#mobileSubTitleWrap [aria-label="返回"]').click(), '#mobileContentArea')
+  await expect(p.locator('.m-prov-card').first()).toBeVisible()
+  await frames([143, 144, 145], () => p.locator('#mobileSubTitleWrap [aria-label="返回"]').click(), screen)
+  await expect(more.filter({ hasText: '团队成员与主机权限' })).toBeVisible()
+
+  await frames([150, 151], () => more.filter({ hasText: '团队成员与主机权限' }).click(), screen)
+  await expect(p.locator(ref ? '#mobileSubHeaderText' : '.m-team-card').first()).toBeVisible()
+  await frames([152, 153], () => p.locator('#mobileSubTitleWrap [aria-label="返回"]').click(), screen)
+  await expect(more.filter({ hasText: '团队成员与主机权限' })).toBeVisible()
 
   // Enter from the hosts tab, not Agent (which has a different header animation).
   await tab('主机').click()

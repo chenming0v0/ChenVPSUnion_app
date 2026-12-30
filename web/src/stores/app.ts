@@ -13,6 +13,7 @@ import {
 } from '../api/client'
 import { can, scopeKey } from '../api/permissions'
 import type { LoginResult, Profile, Server, User } from '../api/types'
+import { captureMobileTransition } from '../components/mobileProviderMotion'
 import { android, nativeWrite, offline, serverOrigin } from '../platform/native'
 import { clearCache, syncNotes } from '../platform/snapshot'
 
@@ -55,7 +56,10 @@ const { getState, setState } = useApp
 export const useProfile = () => useApp((state) => state.profile!)
 export const useServers = () => useApp((state) => state.servers)
 export const useRevision = () => useApp((state) => state.revision)
-export const navigate = (page: Page, target: Target = {}) => setState({ page, target })
+export const navigate = (page: Page, target: Target = {}) => {
+  captureMobileTransition(page, target)
+  setState({ page, target })
+}
 
 let toastTimer: number | undefined
 export function notify(text: string) {

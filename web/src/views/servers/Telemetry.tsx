@@ -60,7 +60,20 @@ function Gauge({ name, value, meta }: { name: string; value?: number; meta: stri
 
 function Disks({ disks }: { disks: Metrics['disks'] }) {
   const [page, select] = useState(0)
-  const drag = useRef<number | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const [dragOffset, setDragOffset] = useState(0)
+  const viewportRef = useRef<HTMLDivElement>(null)
+  const drag = useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+    startTime: number
+    axis: 'x' | 'y' | null
+    dx: number
+    width: number
+    captured: boolean
+  } | null>(null)
+  const suppressClickUntil = useRef(0)
   const index = Math.max(0, Math.min(page, disks.length - 1))
   const multi = disks.length > 1
   if (!disks.length) return (
@@ -73,25 +86,79 @@ function Disks({ disks }: { disks: Metrics['disks'] }) {
     </div>
   )
   const change = (by: number) => select((index + by + disks.length) % disks.length)
+  const finishDrag = (event: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    const cur = drag.current
+    if (!cur || event.pointerId !== cur.pointerId) return
+    drag.current = null
+    setDragging(false)
+    setDragOffset(0)
+    if (cur.axis !== 'x') return
+    suppressClickUntil.current = performance.now() + 360
+    const elapsed = Math.max(1, performance.now() - cur.startTime)
+    const velocity = Math.abs(cur.dx) / elapsed
+    const threshold = Math.min(48, cur.width * 0.22)
+    let nextIdx = index
+    if (!cancelled && (Math.abs(cur.dx) > threshold || (Math.abs(cur.dx) > 20 && velocity > 0.3))) {
+      nextIdx = cur.dx < 0 ? index + 1 : index - 1
+    }
+    select(Math.max(0, Math.min(disks.length - 1, nextIdx)))
+  }
   return (
     <div
-      className={`bt-disk-card bt-disk-carousel${multi ? ' is-multi' : ''}`}
+      className={`bt-disk-card bt-disk-carousel${multi ? ' is-multi' : ''}${dragging ? ' is-dragging' : ''}`}
       role="group"
       aria-label="硬盘用量"
       tabIndex={multi ? 0 : undefined}
       onPointerDown={(event) => {
-        if (!multi || (event.target as Element).closest('button')) return
-        drag.current = event.clientX
-        event.currentTarget.setPointerCapture(event.pointerId)
+        if (!multi || (event.button !== undefined && event.button !== 0 && event.pointerType === 'mouse')) return
+        if ((event.target as Element).closest('.bt-disk-dot')) return
+        const width = viewportRef.current?.getBoundingClientRect().width || 1
+        drag.current = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          startTime: performance.now(),
+          axis: null,
+          dx: 0,
+          width,
+          captured: false,
+        }
       }}
-      onPointerCancel={() => {
-        drag.current = null
+      onPointerMove={(event) => {
+        const cur = drag.current
+        if (!cur || event.pointerId !== cur.pointerId) return
+        const dx = event.clientX - cur.startX
+        const dy = event.clientY - cur.startY
+        if (!cur.axis) {
+          if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return
+          if (Math.abs(dx) > Math.abs(dy)) {
+            cur.axis = 'x'
+            setDragging(true)
+            if (!cur.captured) {
+              try {
+                event.currentTarget.setPointerCapture(event.pointerId)
+                cur.captured = true
+              } catch { /* ignore */ }
+            }
+          } else {
+            drag.current = null
+            return
+          }
+        }
+        event.preventDefault()
+        cur.dx = dx
+        const atStart = index === 0 && dx > 0
+        const atEnd = index === disks.length - 1 && dx < 0
+        setDragOffset(atStart || atEnd ? dx * 0.28 : dx)
       }}
-      onPointerUp={(event) => {
-        if (drag.current === null) return
-        const offset = event.clientX - drag.current
-        if (Math.abs(offset) > 26) change(offset < 0 ? 1 : -1)
-        drag.current = null
+      onPointerCancel={(event) => finishDrag(event, true)}
+      onPointerUp={(event) => finishDrag(event, false)}
+      onClickCapture={(event) => {
+        if (performance.now() < suppressClickUntil.current) {
+          suppressClickUntil.current = 0
+          event.stopPropagation()
+          event.preventDefault()
+        }
       }}
       onKeyDown={(event) => {
         if (multi && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
@@ -100,8 +167,11 @@ function Disks({ disks }: { disks: Metrics['disks'] }) {
         }
       }}
     >
-      <div className="bt-disk-viewport">
-        <div className="bt-disk-track" style={{ transform: `translate3d(-${index * 100}%,0,0)` }}>
+      <div className="bt-disk-viewport" ref={viewportRef}>
+        <div
+          className="bt-disk-track"
+          style={{ transform: dragging ? `translate3d(calc(-${index * 100}% + ${dragOffset}px),0,0)` : `translate3d(-${index * 100}%,0,0)` }}
+        >
           {disks.map((disk, i) => (
             <div key={disk.mount} className="bt-disk-slide" aria-hidden={i !== index}>
               <div className="bt-disk-head">

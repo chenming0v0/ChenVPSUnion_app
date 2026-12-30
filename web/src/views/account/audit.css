@@ -143,12 +143,10 @@
   border-left: 1px solid rgb(142 144 153 / 22%);
   border-radius: 16px 0 0 16px;
   box-shadow: -6px 0 24px rgb(0 0 0 / 36%);
-  animation: audit-slide-in .3s cubic-bezier(.05,.7,.1,1);
 }
 .panel.drawer.audit-sheet::backdrop { background: rgb(0 0 0 / 42%); backdrop-filter: none; }
-@keyframes audit-slide-in { from { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) {
-  .panel.drawer.audit-sheet { animation: none; }
+  .panel.drawer.audit-sheet { transition-duration: 0.01ms !important; }
 }
 .panel.drawer.audit-sheet .panel-head { padding: 16px 12px 12px 24px; border-color: var(--line); }
 .panel.drawer.audit-sheet .panel-head h2 { font-size: 20px; font-weight: 400; line-height: 1.3; }

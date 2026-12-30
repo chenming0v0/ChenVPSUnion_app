@@ -8,10 +8,12 @@
     animation: none;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .panel.drawer.server-onboard { transition: opacity .26s cubic-bezier(.05,.7,.1,1); }
-    .panel.drawer.server-onboard > .panel-inner { transition: transform .3s cubic-bezier(.05,.7,.1,1); }
+    .panel.drawer.server-onboard { transform: none; opacity: 1; transition: opacity .26s cubic-bezier(.05,.7,.1,1); }
+    .panel.drawer.server-onboard.is-closing { transform: none; opacity: 0; transition: opacity .2s cubic-bezier(0.3, 0, 0.8, 0.15); }
+    .panel.drawer.server-onboard > .panel-inner { transform: translateX(0); transition: transform .3s cubic-bezier(.05,.7,.1,1); }
+    .panel.drawer.server-onboard.is-closing > .panel-inner { transform: translateX(100%); transition: transform .2s cubic-bezier(0.3, 0, 0.8, 0.15); }
     @starting-style {
-      .panel.drawer.server-onboard { opacity: 0; }
+      .panel.drawer.server-onboard { transform: none; opacity: 0; }
       .panel.drawer.server-onboard > .panel-inner { transform: translateX(100%); }
     }
   }

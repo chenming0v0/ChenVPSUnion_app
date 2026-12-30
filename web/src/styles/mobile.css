@@ -57,7 +57,19 @@
   pointer-events: none;
   user-select: none;
 }
+.g-avatar-inner.swipe-out-down {
+  transform: translateY(18px) scale(0.76);
+  opacity: 0;
+}
+.g-avatar-inner.swipe-in-top {
+  animation: avatarSwipeIn 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes avatarSwipeIn {
+  from { transform: translateY(-18px) scale(0.78); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
 .m-search-wrap {
+  --prov-actions-x: -44px;
   padding: 6px 14px 10px;
   flex-shrink: 0;
   position: relative;
@@ -194,10 +206,142 @@
   flex-shrink: 0;
   position: relative;
   z-index: 4;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .m-search-trailing > * {
   transform-origin: center;
 }
+.m-search-wrap.prov-actions-mode .m-search-trailing {
+  transform: translateX(var(--prov-actions-x));
+}
+.m-search-wrap.prov-actions-mode .m-sub-header-title {
+  right: 170px;
+}
+
+.m-sub-extra-actions {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%) scale(0.86);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.m-search-wrap.prov-actions-mode .m-sub-extra-actions {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+  pointer-events: auto;
+}
+.m-sub-extra-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease;
+}
+.m-sub-extra-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.m-sub-extra-btn md-icon {
+  font-size: 21px;
+  width: 21px;
+  height: 21px;
+}
+#mobileSearchIcon:not([hidden]) {
+  display: grid;
+  place-items: center;
+}
+
+/* 提供商进出共用顶栏药丸。上沿止于状态栏下方，下沿允许穿过正文。 */
+.m-search-wrap.prov-transition {
+  clip-path: inset(0 0 -300%);
+}
+.m-search-wrap.prov-transition .m-search-pill-bg,
+.m-search-wrap.prov-transition .m-search-main {
+  opacity: 1;
+  pointer-events: none;
+}
+.m-search-wrap.prov-transition .m-search-main {
+  padding: 0 6px 0 10px;
+}
+.m-search-wrap.prov-transition .m-sub-header-title {
+  right: 170px;
+  transform: translateY(-50%);
+  transform-origin: 28px center;
+}
+.m-search-wrap.prov-motion .m-search-trailing,
+.m-search-wrap.prov-motion #mobileAvatarTrigger,
+.m-search-wrap.prov-motion .m-sub-extra-actions {
+  transition: none;
+}
+.m-search-wrap.prov-transition .m-search-trailing {
+  transform: none;
+}
+.m-search-wrap.prov-transition #mobileSearchIcon[hidden] {
+  display: grid;
+  position: absolute;
+  left: 10px;
+  place-items: center;
+}
+.m-search-main .m-prov-search-label {
+  position: absolute;
+  font-family: inherit;
+  font-size: 13.5px;
+}
+.m-search-main .m-prov-search-label::placeholder {
+  color: revert;
+}
+.m-search-wrap.prov-transition + .m-scroller {
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
+}
+.m-search-wrap.prov-transition + .m-scroller > :is(#mobileContentArea, .prov-outgoing) {
+  grid-area: 2 / 1;
+}
+.m-search-wrap.prov-transition + .m-scroller > .pull-indicator {
+  height: 0;
+  transition: none;
+}
+.m-search-wrap.prov-transition + .m-scroller .m-prov-search-pill:not(:focus-within),
+.m-search-wrap.prov-transition:has(+ .m-scroller .m-prov-search-pill:focus-within) :is(.m-search-pill-bg, .m-search-main) {
+  opacity: 0;
+}
+
+.pull-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 0;
+  overflow: hidden;
+  transition: height 0.25s cubic-bezier(0.2, 0, 0, 1);
+}
+.pull-indicator.visible { height: 60px; }
+.pull-bubble {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #e2e2e9;
+  color: #0842a0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.42);
+}
+.pull-bubble.success { background: var(--md-sys-color-tertiary); color: var(--md-sys-color-on-tertiary); }
+.pull-bubble.error { background: var(--md-sys-color-error); color: var(--md-sys-color-on-error); }
 
 .m-search-bar input[type="text"],
 .m-search-bar input[type="text"]:focus {

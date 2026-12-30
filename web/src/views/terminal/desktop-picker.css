@@ -1,16 +1,9 @@
-.panel.palette.d-term-picker-card {
-  width: min(620px, calc(100vw - 48px));
-  max-height: min(580px, calc(100dvh - 180px));
-  border: 1px solid rgb(255 255 255 / 12%);
-  box-shadow: 0 28px 72px rgb(0 0 0 / 62%);
-}
 @media (max-height: 450px) {
-  .panel.palette.d-term-picker-card { max-height: 80dvh; }
+  .panel.palette.d-term-picker-card > .panel-inner { max-height: 80dvh; }
 }
-.d-term-picker-card[open] { display: flex; flex-direction: column; }
-.d-term-picker-card .panel-inner { height: auto; min-height: 0; }
+.d-term-picker-card > .panel-inner { height: auto; min-height: 0; }
 .d-term-picker-card .panel-head { display: none; }
-.d-term-picker-card::after {
+.d-term-picker-card > .panel-inner::after {
   content: '';
   position: absolute;
   inset: auto 0 0;

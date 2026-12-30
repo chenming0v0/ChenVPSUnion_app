@@ -14,6 +14,27 @@
   outline: none;
 }
 .model-dialog::backdrop { background: transparent; }
+@media (prefers-reduced-motion: no-preference) {
+  .model-dialog .m-prov-sheet-backdrop {
+    opacity: 1;
+    transition: opacity 0.18s ease;
+  }
+  .model-dialog.is-closing .m-prov-sheet-backdrop {
+    opacity: 0;
+  }
+  .model-dialog .m-prov-sheet {
+    transform: translateY(0);
+    transition: transform 0.24s cubic-bezier(0.05, 0.7, 0.1, 1);
+  }
+  .model-dialog.is-closing .m-prov-sheet {
+    transform: translateY(24px);
+    transition: transform 0.18s cubic-bezier(0.3, 0, 0.8, 0.15);
+  }
+  @starting-style {
+    .model-dialog .m-prov-sheet-backdrop { opacity: 0; }
+    .model-dialog .m-prov-sheet { transform: translateY(24px); }
+  }
+}
 .model-dialog .m-prov-sheet { max-width: 540px; }
 .model-dialog .provider-create { max-height: 96%; }
 .model-dialog [role=alert] { color: var(--md-sys-color-error); }

@@ -1,11 +1,16 @@
 import { createPortal } from 'react-dom'
-import { useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import '../styles/mobile-subpage.css'
 import { useModels } from '../views/models/ModelContext'
 import { MobileConnections } from '../views/terminal/MobileConnections'
 import { useDockerControls } from '../views/docker/mobile-controls'
+import {
+  consumeMobileTransition,
+  isProviderActionsMode,
+  mobileProviderMotion,
+  syncCurrentMobileRoute,
+} from './mobileProviderMotion'
 
-import { useEffect, useRef, useState } from 'react'
 import { useRemote } from '../api/hooks'
 import type { Server } from '../api/types'
 import { serverStatus } from '../views/servers/Telemetry'
@@ -286,6 +291,7 @@ export function TopBar({
   const pageSearch = (!mobile && page === 'docker') || ['team', 'tokens', 'logs'].includes(page)
   const searchField = (
     <input
+      id={mobile ? 'mobileSearchInput' : undefined}
       type={mobile ? 'text' : 'search'}
       role="searchbox"
       aria-label={
@@ -406,76 +412,183 @@ function MobileHeader({
   const hasTabs = useTerminal((state) => state.tabs.length > 0)
   const header = useRef<HTMLElement>(null)
   const [emptySlot, setEmptySlot] = useState<Element | null>(null)
+  const prevState = useRef<{
+    mode: 'agent' | 'bash' | 'subpage' | 'search'
+    provActions: boolean
+    provSubView: string
+  } | null>(null)
+  const timers = useRef<{ bash?: number; sub?: number; subView?: number }>({})
+  const isProvActions = isProviderActionsMode(page, detail ? detail.id : undefined)
+  const nextProvSubView = page === 'providers' ? (detail ? 'detail' : 'list') : ''
+  const nextMode: 'agent' | 'bash' | 'subpage' | 'search' = page === 'agent'
+    ? 'agent'
+    : terminal
+      ? 'bash'
+      : subpage
+        ? 'subpage'
+        : 'search'
+
   useLayoutEffect(() => {
     if (!terminal) connect(false)
     setEmptySlot(terminal && !hasTabs ? (header.current?.nextElementSibling ?? null) : null)
   }, [terminal, hasTabs])
-  const previous = useRef(page)
-  const [animation, setAnimation] = useState('')
+
   useLayoutEffect(() => {
-    const from = previous.current
-    previous.current = page
-    const fromSubpage = isManagementPage(from)
-    let transition = ''
-    let duration = 0
-    if (subpage && !fromSubpage) {
-      transition = 'subpage-entering'
-      duration = 820
-    } else if (page !== from && terminal) {
-      transition = 'bash-entering'
-      if (from === 'agent') transition += ' bash-from-agent'
-      if (fromSubpage) transition += ' bash-from-subpage'
-      duration = 940
-    } else if (fromSubpage && !subpage && page !== 'agent') {
-      transition = 'subpage-leaving'
-      duration = 660
-    } else if (from === 'terminal' && page !== 'agent' && !terminal) {
-      transition = 'bash-leaving'
-      duration = 580
+    syncCurrentMobileRoute(page, detail ? detail.id : undefined)
+    const wrap = header.current
+    const area = document.getElementById('mobileContentArea')
+    if (!wrap) return
+
+    const pending = consumeMobileTransition()
+    const previousMotion = pending?.previousMotion ?? null
+    const prev = prevState.current
+    const shouldAnimate = Boolean(prev && prev.mode !== nextMode)
+    const openingProviders = Boolean(
+      prev && isProvActions && (prev.mode === 'search' || previousMotion?.entering),
+    )
+    const leavingProviders = Boolean(
+      prev && nextMode === 'search' && (prev.provActions || previousMotion?.entering === false),
+    )
+    const isProvInnerSwap = Boolean(
+      prev &&
+        prev.mode === 'subpage' &&
+        nextMode === 'subpage' &&
+        prev.provSubView &&
+        nextProvSubView &&
+        prev.provSubView !== nextProvSubView,
+    )
+
+    const clearHeaderAnims = () => {
+      window.clearTimeout(timers.current.bash)
+      window.clearTimeout(timers.current.sub)
+      wrap.classList.remove(
+        'bash-entering',
+        'bash-from-agent',
+        'bash-from-subpage',
+        'bash-leaving',
+        'subpage-entering',
+        'subpage-leaving',
+        'prov-actions-leaving',
+      )
+      window.clearTimeout(timers.current.subView)
+      area?.classList.remove('is-subview-forward', 'is-subview-back')
     }
-    setAnimation(transition)
-    if (!transition) return
-    const timer = setTimeout(() => setAnimation(''), duration)
-    return () => clearTimeout(timer)
-  }, [page, terminal, subpage])
+
+    wrap.hidden = page === 'agent'
+    wrap.classList.toggle('prov-actions-mode', isProvActions)
+
+    if ((openingProviders || leavingProviders) && area && (pending?.outgoing || previousMotion?.outgoing)) {
+      clearHeaderAnims()
+      wrap.classList.toggle('subpage-mode', isProvActions)
+      const outgoing =
+        previousMotion?.entering === isProvActions
+          ? previousMotion.outgoing ?? null
+          : pending?.outgoing ?? null
+      mobileProviderMotion.playTransition(wrap, area, outgoing, isProvActions, previousMotion)
+    } else if (shouldAnimate && nextMode === 'subpage') {
+      clearHeaderAnims()
+      wrap.classList.remove('bash-mode')
+      wrap.classList.add('subpage-mode')
+      void wrap.offsetWidth
+      wrap.classList.add('subpage-entering')
+      timers.current.sub = window.setTimeout(() => {
+        wrap.classList.remove('subpage-entering')
+      }, 820)
+    } else if (shouldAnimate && prev?.mode === 'subpage' && nextMode === 'search') {
+      clearHeaderAnims()
+      wrap.classList.remove('bash-mode', 'subpage-mode')
+      void wrap.offsetWidth
+      wrap.classList.add('subpage-leaving')
+      timers.current.sub = window.setTimeout(() => {
+        wrap.classList.remove('subpage-leaving')
+      }, 660)
+    } else if (isProvInnerSwap && area) {
+      window.clearTimeout(timers.current.subView)
+      area.classList.remove('is-subview-forward', 'is-subview-back')
+      void area.offsetWidth
+      const cls = nextProvSubView === 'list' ? 'is-subview-back' : 'is-subview-forward'
+      area.classList.add(cls)
+      timers.current.subView = window.setTimeout(() => {
+        area.classList.remove(cls)
+      }, 340)
+    } else if (shouldAnimate && nextMode === 'bash') {
+      clearHeaderAnims()
+      wrap.classList.remove('subpage-mode')
+      wrap.classList.add('bash-mode')
+      void wrap.offsetWidth
+      wrap.classList.add('bash-entering')
+      if (prev?.mode === 'agent') wrap.classList.add('bash-from-agent')
+      else if (prev?.mode === 'subpage' || previousMotion?.outgoing) wrap.classList.add('bash-from-subpage')
+      timers.current.bash = window.setTimeout(() => {
+        wrap.classList.remove('bash-entering', 'bash-from-agent', 'bash-from-subpage')
+      }, 940)
+    } else if (shouldAnimate && prev?.mode === 'bash' && nextMode === 'search') {
+      clearHeaderAnims()
+      wrap.classList.remove('bash-mode', 'subpage-mode')
+      void wrap.offsetWidth
+      wrap.classList.add('bash-leaving')
+      timers.current.bash = window.setTimeout(() => {
+        wrap.classList.remove('bash-leaving')
+      }, 580)
+    } else if (!prev || prev.mode !== nextMode) {
+      clearHeaderAnims()
+      wrap.classList.toggle('bash-mode', terminal)
+      wrap.classList.toggle('subpage-mode', subpage)
+    }
+
+    if (previousMotion && (isProvInnerSwap || (shouldAnimate && nextMode === 'bash'))) {
+      mobileProviderMotion.settleHeader(wrap, previousMotion)
+    }
+
+    prevState.current = {
+      mode: nextMode,
+      provActions: isProvActions,
+      provSubView: nextProvSubView,
+    }
+  }, [page, providerId, nextMode, terminal, subpage, isProvActions, nextProvSubView])
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(timers.current.bash)
+      window.clearTimeout(timers.current.sub)
+      window.clearTimeout(timers.current.subView)
+    },
+    [],
+  )
+
   const pending = refreshing || status === 'connecting'
+  const showMenuBtn = dockerList || servers
+  const showClearBtn = (dockerSearch && !!docker.query) || (servers && !!query)
   return (
     <>
       <header
         ref={header}
-        className={`m-search-wrap ${terminal ? 'bash-mode' : subpage ? 'subpage-mode' : ''} ${animation}`}
+        id="mobileSearchWrap"
+        className="m-search-wrap"
         hidden={page === 'agent'}
       >
-        <div className="m-search-bar">
-          <div className="m-search-pill-bg" />
-          <div className="m-search-main" inert={terminal || subpage}>
-            {dockerList ? (
-              <button
-                className={`m-menu-trigger${docker.filter ? ' has-filter' : ''}`}
-                aria-label={label}
-                aria-haspopup="dialog"
-                aria-expanded={docker.menu}
-                onClick={() => useDockerControls.setState({ menu: true })}
-              >
-                <Ripple />
-                <Icon name="menu" />
-              </button>
-            ) : servers ? (
-              <button
-                className={`m-menu-trigger${hostFilter ? ' has-filter' : ''}`}
-                aria-label="主机筛选"
-                aria-haspopup="dialog"
-                aria-expanded={filtering}
-                onClick={filter}
-              >
-                <Ripple />
-                <Icon name="menu" />
-              </button>
-            ) : (
+        <div className="m-search-bar" id="mobileSearchBar">
+          <div className="m-search-pill-bg" id="mobileSearchPillBg" aria-hidden="true" />
+          <div className="m-search-main" id="mobileSearchMain" inert={terminal || subpage}>
+            <button
+              type="button"
+              id="mobileListMenuBtn"
+              className={`m-menu-trigger${(dockerList ? docker.filter : hostFilter) ? ' has-filter' : ''}`}
+              hidden={!showMenuBtn}
+              aria-label={dockerList ? label : '主机筛选'}
+              aria-haspopup="dialog"
+              aria-expanded={dockerList ? docker.menu : filtering}
+              onClick={() => (dockerList ? useDockerControls.setState({ menu: true }) : filter())}
+            >
+              <Ripple />
+              <md-icon id="mobileSearchLeadIcon" aria-hidden="true">menu</md-icon>
+            </button>
+            <label htmlFor="mobileSearchInput" id="mobileSearchIcon" hidden={showMenuBtn}>
               <Icon name="search" />
-            )}
+            </label>
             {dockerSearch ? (
               <input
+                id="mobileSearchInput"
                 type="text"
                 role="searchbox"
                 aria-label="搜索 Docker"
@@ -487,6 +600,7 @@ function MobileHeader({
               />
             ) : servers ? (
               <input
+                id="mobileSearchInput"
                 type="text"
                 role="searchbox"
                 aria-label="全局搜索"
@@ -501,26 +615,22 @@ function MobileHeader({
             ) : (
               children
             )}
-            {dockerSearch && !!docker.query && (
-              <button
-                className="search-clear-btn sm"
-                aria-label="清空输入"
-                onClick={() => useDockerControls.setState({ query: '' })}
-              >
-                <Icon name="close" />
-              </button>
-            )}
-            {servers && !!query && (
-              <button className="search-clear-btn sm" aria-label="清空输入" onClick={() => onQuery('')}>
-                <Icon name="close" />
-              </button>
-            )}
+            <button
+              type="button"
+              id="mobileSearchClearBtn"
+              className="search-clear-btn sm"
+              aria-label="清空输入"
+              hidden={!showClearBtn}
+              onClick={() => (dockerSearch ? useDockerControls.setState({ query: '' }) : onQuery(''))}
+            >
+              <Icon name="close" />
+            </button>
           </div>
-          <div className="m-bash-header-title" aria-hidden={!terminal}>
+          <div className="m-bash-header-title" id="mobileBashTitle" aria-hidden={!terminal}>
             <span className="m-bash-title-text">终端会话</span>
-            <span className="m-bash-title-badge">{count} 活跃</span>
+            <span className="m-bash-title-badge" id="mobileBashCount">{count} 活跃</span>
           </div>
-          <div className="m-sub-header-title" inert={!subpage} aria-hidden={!subpage}>
+          <div className="m-sub-header-title" id="mobileSubTitleWrap" inert={!subpage} aria-hidden={!subpage}>
             <md-icon-button type="button" aria-label="返回" onClick={() => navigate(detail ? 'providers' : 'more')}>
               <Icon name="arrow_back" />
             </md-icon-button>
@@ -538,10 +648,26 @@ function MobileHeader({
               </md-icon>
             </md-icon-button>
             <AccountTrigger mobile addServer={addServer} refresh={refresh} />
-            {page === 'providers' && !detail && <md-icon-button type="button" aria-label="添加提供商" onClick={() => add(true)}><Icon name="add" /></md-icon-button>}
+          </div>
+          <div
+            className="m-sub-extra-actions"
+            id="mobileSubExtraActions"
+            inert={!isProvActions}
+            aria-hidden={!isProvActions}
+          >
+            <button
+              type="button"
+              className="m-sub-extra-btn"
+              data-action="ai-open-add-provider"
+              title="添加提供商"
+              aria-label="添加提供商"
+              onClick={() => add(true)}
+            >
+              <Icon name="add" />
+            </button>
           </div>
         </div>
-        <div className="m-bash-split-slot" inert={!terminal}>
+        <div className="m-bash-split-slot" id="mobileBashSplitSlot" inert={!terminal}>
           <div className="m-bash-split-inner">
             <button
               className="m-bash-cmd-bar"

@@ -32,35 +32,54 @@ export function Panel({
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const [closing, setClosing] = useState(false)
+  const closeTimer = useRef<number | undefined>(undefined)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
   useEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
     dialog.querySelector<HTMLElement>('[data-focus]')?.focus()
-    return () => dialog.close()
+    return () => {
+      window.clearTimeout(closeTimer.current)
+      dialog.close()
+    }
   }, [])
+
+  function requestClose() {
+    if (busy || closing) return
+    if (kind === 'drawer' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setClosing(true)
+      closeTimer.current = window.setTimeout(() => onCloseRef.current(), 210)
+      return
+    }
+    onCloseRef.current()
+  }
+
   return createPortal(
     <dialog
       ref={ref}
       aria-label={heading?title:undefined}
       aria-labelledby={heading?undefined:titleId}
-      className={`panel ${kind} ${className}`}
+      className={`panel ${kind} ${className}${closing ? ' is-closing' : ''}`}
       onCancel={(event) => {
         event.stopPropagation()
         event.preventDefault()
-        if (!busy) onClose()
+        requestClose()
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose()
+        if (event.target === event.currentTarget) requestClose()
         event.stopPropagation()
       }}
     >
       <section className="panel-inner">
         <header className="panel-head">
-          {back && <IconButton icon="arrow_back" label="返回" disabled={busy} onClick={onClose} />}
+          {back && <IconButton icon="arrow_back" label="返回" disabled={busy || closing} onClick={requestClose} />}
           {icon&&<div className="d-create-head-ico"><Icon name={icon}/></div>}
           <div className="grow"><h2 className="d-create-head-title" id={titleId}>{heading||title}</h2>{subtitle&&<p className="d-create-head-sub">{subtitle}</p>}</div>
           {headerAction}
-          {!back && <IconButton icon={mobileBackIcon ? 'arrow_back' : 'close'} label="关闭" disabled={busy} onClick={onClose} />}
+          {!back && <IconButton icon={mobileBackIcon ? 'arrow_back' : 'close'} label="关闭" disabled={busy || closing} onClick={requestClose} />}
         </header>
         {children}
       </section>

@@ -11,6 +11,7 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
+  gap: 10px;
 }
 .m-prov-shell.has-dock {
   min-height: 585px;
@@ -86,6 +87,7 @@
   text-overflow: ellipsis;
 }
 .m-prov-hero-title {
+  margin: 0;
   font-size: 26px;
   font-weight: 500;
   color: var(--md-sys-color-on-surface);
@@ -525,6 +527,7 @@
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 .m-prov-avail-toggle.is-picked {
   background: var(--md-sys-color-primary);

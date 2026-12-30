@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon } from '../../components/md'
 import type { Model } from './catalog'
@@ -28,14 +28,30 @@ export function Switch({ label, value, change }: { label: string; value: boolean
 }
 export function Sheet({ title, cls = '', close, children }: { title: string; cls?: string; close: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
+  const [closing, setClosing] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+  const closeRef = useRef(close)
+  closeRef.current = close
   useLayoutEffect(() => {
     const dialog = ref.current!
     dialog.showModal()
     dialog.focus({ preventScroll: true })
-    return () => dialog.close()
+    return () => {
+      window.clearTimeout(timer.current)
+      dialog.close()
+    }
   }, [])
-  return createPortal(<dialog ref={ref} className="model-dialog" aria-label={title} onCancel={e => { e.preventDefault(); close() }}>
-    <div className={`m-prov-sheet-backdrop ${cls === "m-medit-sheet" ? "m-medit-backdrop" : ""}`} onClick={e => { if (e.target === e.currentTarget) close() }}>
+  function dismiss() {
+    if (closing) return
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setClosing(true)
+      timer.current = window.setTimeout(() => closeRef.current(), 190)
+      return
+    }
+    closeRef.current()
+  }
+  return createPortal(<dialog ref={ref} className={`model-dialog${closing ? ' is-closing' : ''}`} aria-label={title} onCancel={e => { e.preventDefault(); dismiss() }}>
+    <div className={`m-prov-sheet-backdrop ${cls === "m-medit-sheet" ? "m-medit-backdrop" : ""}`} onClick={e => { if (e.target === e.currentTarget) dismiss() }}>
       <div className={`m-prov-sheet ${cls}`}>
         {!cls.includes('m-medit-sheet') && <div className="m-prov-sheet-handle" />}
         {children}

@@ -29,7 +29,7 @@ export function AccessHeader({ title, back = 'manage' }: { title: string; back?:
   )
 }
 
-export function MobileAccessActions({ switchAccount }: { switchAccount: () => void }) {
+export function MobileAccessActions({ switchAccount, extra }: { switchAccount: () => void; extra?: React.ReactNode }) {
   const { user } = useProfile()
   const status = useApp(state => state.status)
   const [refreshing, setRefreshing] = useState(false)
@@ -55,6 +55,7 @@ export function MobileAccessActions({ switchAccount }: { switchAccount: () => vo
       <button type="button" className="m-acc-topbar-avatar" title="切换账号" aria-label="切换账号" onClick={switchAccount}>
         <span className="m-acc-topbar-avatar-in"><AccountAvatar user={user} /></span>
       </button>
+      {extra}
     </div>
   )
 }

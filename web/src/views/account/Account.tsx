@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useAction } from '../../api/hooks'
 import { can } from '../../api/permissions'
 import { Avatar, Confirm, ErrorText, Panel } from '../../components/Common'
@@ -40,6 +40,34 @@ export function AccountTrigger(props: TriggerProps) {
   const [open, show] = useState<'account' | 'switch' | 'manage' | null>(null)
   const start = useRef<number | null>(null)
   const swiped = useRef(false)
+  const innerRef = useRef<HTMLSpanElement>(null)
+  const swipeTimer = useRef<number | undefined>(undefined)
+  const prevUser = useRef(user.id)
+
+  useEffect(() => () => window.clearTimeout(swipeTimer.current), [])
+
+  useEffect(() => {
+    if (prevUser.current === user.id) return
+    prevUser.current = user.id
+    const inner = innerRef.current
+    if (!inner) return
+    inner.classList.remove('swipe-in-top', 'swipe-out-down')
+    void inner.offsetWidth
+    inner.classList.add('swipe-in-top')
+    const timer = window.setTimeout(() => inner.classList.remove('swipe-in-top'), 360)
+    return () => window.clearTimeout(timer)
+  }, [user.id])
+
+  function playSwipeIn() {
+    const inner = innerRef.current
+    if (!inner) return
+    inner.classList.remove('swipe-in-top', 'swipe-out-down')
+    void inner.offsetWidth
+    inner.classList.add('swipe-in-top')
+    window.clearTimeout(swipeTimer.current)
+    swipeTimer.current = window.setTimeout(() => inner.classList.remove('swipe-in-top'), 360)
+  }
+
   return (
     <>
       <button
@@ -53,21 +81,46 @@ export function AccountTrigger(props: TriggerProps) {
           swiped.current = false
           event.currentTarget.setPointerCapture(event.pointerId)
         }}
-        onPointerUp={(event) => {
-          if (start.current !== null && event.clientY - start.current > 34) {
-            swiped.current = true
-            show('switch')
+        onPointerMove={(event) => {
+          if (start.current === null || swiped.current) return
+          const dy = event.clientY - start.current
+          const inner = innerRef.current
+          if (dy > 6 && dy < 44 && inner) {
+            inner.style.transform = `translateY(${Math.min(dy * 0.45, 14)}px)`
           }
+          if (dy > 26) {
+            swiped.current = true
+            if (inner) {
+              inner.style.transform = ''
+              inner.classList.add('swipe-out-down')
+            }
+            window.clearTimeout(swipeTimer.current)
+            swipeTimer.current = window.setTimeout(() => {
+              show('switch')
+              playSwipeIn()
+            }, 140)
+          }
+        }}
+        onPointerUp={() => {
+          const inner = innerRef.current
+          if (inner) inner.style.transform = ''
           start.current = null
         }}
         onPointerCancel={() => {
+          const inner = innerRef.current
+          if (inner) {
+            inner.style.transform = ''
+            inner.classList.remove('swipe-out-down')
+          }
           start.current = null
+          swiped.current = false
         }}
         onClick={(event) => {
           if (!swiped.current || event.detail === 0) show('account')
+          swiped.current = false
         }}
       >
-        <span className="g-avatar-inner">
+        <span className="g-avatar-inner" ref={innerRef}>
           <AccountAvatar user={user} />
         </span>
       </button>

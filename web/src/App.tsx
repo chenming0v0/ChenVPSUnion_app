@@ -153,26 +153,30 @@ function Shell() {
           ref={content}
           className={`content ${mobile ? 'm-scroller' : ''} ${showFab ? 'has-fab' : ''} ${terminal ? 'terminal-mode' : ''}`}
           onTouchStart={(event) => {
+            const targetEl = event.target as Element
+            if (targetEl.closest('.bt-disk-carousel.is-multi, dialog')) {
+              touchStart.current = null
+              return
+            }
             const scroll = event.currentTarget.scrollTop
             touchStart.current =
               mobile &&
               !terminal &&
-              scroll <= 0 &&
-              event.touches.length === 1 &&
-              !(event.target as Element).closest('dialog')
+              scroll <= 2 &&
+              event.touches.length === 1
                 ? event.touches[0].clientY
                 : null
           }}
           onTouchMove={(event) => {
             if (touchStart.current === null) return
             const distance = event.touches[0].clientY - touchStart.current
-            if (distance < 0 || event.currentTarget.scrollTop > 0) {
+            if (distance < 0 || event.currentTarget.scrollTop > 2) {
               touchStart.current = null
               setPull(0)
-            } else setPull(Math.min(78, distance * 0.55))
+            } else setPull(Math.min(78, distance))
           }}
           onTouchEnd={() => {
-            if (pull >= 55) void refresh()
+            if (pull > 52) void refresh()
             setPull(0)
             touchStart.current = null
           }}
@@ -181,16 +185,11 @@ function Shell() {
             setPull(0)
           }}
         >
-          {mobile && (pull > 0 || refreshing) && (
-            <div className="pull-refresh" style={{ height: refreshing ? 50 : pull }}>
-              {refreshing ? (
-                <Spinner />
-              ) : (
-                <>
-                  <Icon name={pull >= 55 ? 'refresh' : 'arrow_downward'} />
-                  {pull >= 55 ? '松开刷新' : '下拉刷新'}
-                </>
-              )}
+          {mobile && (
+            <div className={`pull-indicator${pull > 14 || refreshing ? ' visible' : ''}`} id="pullIndicator" aria-hidden={!(pull > 14 || refreshing)}>
+              <div className="pull-bubble" id="pullBubble">
+                {refreshing ? <Spinner /> : <Icon name={pull > 56 ? 'cloud_sync' : 'refresh'} />}
+              </div>
             </div>
           )}
           <Suspense fallback={<Loading />}>

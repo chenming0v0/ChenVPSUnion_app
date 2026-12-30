@@ -37,12 +37,19 @@ export async function hostForm(form: Locator, ref: boolean, shot: (id:number) =>
   await shot(start + 3)
 }
 
-export const account: Flow = async ({ page, ref, shot }) => {
+export const account: Flow = async ({ page, ref, shot, frames }) => {
   const sheet = page.locator(ref ? '#mobileAccountSheet.open' : '#mobileAccountSheet')
   const manage = sheet.locator('.m-acc-manage-bar')
   const strip = sheet.locator('.m-acc-team-strip')
   const back = sheet.locator('.m-acc-topbar').locator('[title="返回"], [aria-label="返回"]').first()
-  await page.locator('#mobileAvatarTrigger').click()
+  if (!ref) {
+    // 预热懒加载的 MobileAccount 分包，避免首次点击在时钟冻结期间卡在 Suspense。
+    await page.locator('#mobileAvatarTrigger').click()
+    await expect(manage).toBeVisible()
+    await sheet.locator('[data-action="close-mobile-account"]').click()
+    await expect(sheet).toBeHidden()
+  }
+  await frames([154, 155], () => page.locator('#mobileAvatarTrigger').click(), '#mobileAccountSheet')
   await expect(manage).toContainText('管理')
   const toggle = sheet.locator('[data-action="toggle-account-list"]')
   const member = sheet.locator('[data-action="switch-user"]').first()
@@ -59,6 +66,16 @@ export const account: Flow = async ({ page, ref, shot }) => {
   await expect(sheet).toContainText(/已记录 \d+ 条/)
   await expect(sheet.locator('.m-acc-menu-item')).toHaveCount(8)
   await shot(108)
+  await frames(
+    [158, 159],
+    () => sheet.locator('.m-acc-menu-item').filter({ hasText: '提供商' }).click(),
+    '#mobileAccountSheet',
+  )
+  await expect(sheet.locator('.m-prov-card').first()).toBeVisible()
+  await expect(sheet.locator('.m-acc-exit-layer')).toHaveCount(0)
+  await frames([160, 161], () => back.click(), '#mobileAccountSheet')
+  await expect(strip).toBeVisible()
+  await expect(sheet.locator('.m-acc-exit-layer')).toHaveCount(0)
   for (const [id, link, title] of [
     [109, '团队成员', '团队群组'], [110, '团队与主机权限分配', '团队与权限'],
     [111, 'API Token 与访问凭证', '令牌管理'], [112, '个人信息', '个人信息'],
@@ -101,7 +118,13 @@ export const account: Flow = async ({ page, ref, shot }) => {
     }
     await expect(strip).toBeVisible()
   }
-  await sheet.locator('.m-acc-expand-btn').click()
+  await frames(
+    [156, 157],
+    () => sheet.locator('[data-action="close-mobile-account"]').click(),
+    '#mobileAccountSheet',
+  )
+  await expect(sheet).toBeHidden()
+  await page.locator('#mobileAvatarTrigger').click()
   await expect(manage).toBeVisible()
   await sheet.getByText('接入更多主机', {exact:true}).click()
   await expect(sheet).toBeHidden()

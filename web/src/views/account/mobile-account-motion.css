@@ -61,6 +61,13 @@
   .m-acc-page-layer.is-sub-in .m-acc-topbar-icon-btn:nth-child(2) {
     animation-delay: 0.04s;
   }
+  .m-acc-page-layer.is-sub-in .m-acc-topbar-icon-btn.m-acc-prov-extra {
+    animation: mAccProvExtraDropIn 0.76s linear both;
+    will-change: transform, opacity;
+  }
+  .m-acc-page-layer.is-sub-in .m-acc-topbar-trailing .m-acc-prov-extra:last-child {
+    animation-delay: 0.05s;
+  }
   .m-acc-page-layer.is-sub-in .m-acc-scroll {
     animation: mAccSubBodyIn 0.62s linear both;
     will-change: transform, opacity;
@@ -70,11 +77,32 @@
     animation: mSubCardRipple 0.54s linear both;
     will-change: transform, opacity;
   }
+  .m-acc-page-layer.is-sub-in .m-acc-scroll .m3-m-mgmt-shell > .m-prov-list,
+  .m-acc-page-layer.is-sub-in .m-acc-scroll .m3-m-mgmt-shell > .model-session {
+    animation: none;
+  }
   .m-acc-page-layer.is-sub-in .m-acc-scroll .m3-m-mgmt-shell > :nth-child(2),
   .m-acc-page-layer.is-sub-in .m-acc-scroll > .m-acc-seg-group:nth-of-type(2) { animation-delay: 0.04s; }
   .m-acc-page-layer.is-sub-in .m-acc-scroll .m3-m-mgmt-shell > :nth-child(3),
   .m-acc-page-layer.is-sub-in .m-acc-scroll > .m-acc-seg-group:nth-of-type(3) { animation-delay: 0.08s; }
   .m-acc-page-layer.is-sub-in .m-acc-scroll .m3-m-mgmt-shell > :nth-child(n+4) { animation-delay: 0.12s; }
+  .m-acc-page-layer.is-sub-in .m-acc-scroll .m-prov-shell .m-prov-list > .m-prov-card {
+    animation: mSubCardRipple 0.54s linear both;
+    will-change: transform, opacity;
+  }
+  .m-acc-page-layer.is-sub-in .m-acc-scroll .m-prov-shell .m-prov-list > .m-prov-card:nth-child(1) { animation-delay: 0.06s; }
+  .m-acc-page-layer.is-sub-in .m-acc-scroll .m-prov-shell .m-prov-list > .m-prov-card:nth-child(2) { animation-delay: 0.1s; }
+  .m-acc-page-layer.is-sub-in .m-acc-scroll .m-prov-shell .m-prov-list > .m-prov-card:nth-child(3) { animation-delay: 0.14s; }
+  .m-acc-page-layer.is-sub-in .m-acc-scroll .m-prov-shell .m-prov-list > .m-prov-card:nth-child(4) { animation-delay: 0.18s; }
+  .m-acc-page-layer.is-sub-in .m-acc-scroll .m-prov-shell .m-prov-list > .m-prov-card:nth-child(n+5) { animation-delay: 0.22s; }
+  .m-acc-scroll.is-subview-swap {
+    animation: mSubViewForward 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
+  .m-acc-scroll.is-subview-back {
+    animation: mSubViewBack 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    will-change: transform, opacity;
+  }
   .m-acc-exit-layer.is-push-out {
     animation: mAccPushOut 0.38s cubic-bezier(0.32, 0, 0.2, 1) both;
     will-change: transform, opacity;
@@ -92,10 +120,14 @@
     animation: mAccAvatarFlyOut 0.42s linear both;
     will-change: transform, opacity;
   }
+  .m-acc-exit-layer.is-pop-out .m-acc-topbar-icon-btn.m-acc-prov-extra {
+    animation: mAccCloudFlyOut 0.42s linear both;
+    will-change: transform, opacity;
+  }
   .m-acc-exit-layer.is-pop-out .m-acc-topbar > md-icon-button,
   .m-acc-exit-layer.is-pop-out .m-acc-title,
   .m-acc-exit-layer.is-pop-out .m-acc-topbar-brand,
-  .m-acc-exit-layer.is-pop-out .m-acc-topbar-icon-btn {
+  .m-acc-exit-layer.is-pop-out .m-acc-topbar-icon-btn:not(.m-acc-prov-extra) {
     animation: mAccTopLeftOut 0.3s cubic-bezier(0.4, 0, 1, 1) both;
     will-change: transform, opacity;
   }
@@ -204,6 +236,37 @@
     opacity: 1;
     transform: translateY(0) scale(1, 1) rotate(0deg);
   }
+}
+
+@keyframes mAccProvExtraDropIn {
+  0%, 16% {
+    opacity: 0;
+    transform: translateY(-46px) scale(0.62) rotate(-10deg);
+    animation-timing-function: cubic-bezier(0.14, 0.9, 0.22, 1);
+  }
+  48% {
+    opacity: 1;
+    transform: translateY(7.5px) scale(1.12, 0.88) rotate(4deg);
+    animation-timing-function: cubic-bezier(0.26, 0, 0.38, 1);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-4px) scale(0.94, 1.07) rotate(-2deg);
+    animation-timing-function: cubic-bezier(0.28, 0, 0.44, 1);
+  }
+  85% {
+    opacity: 1;
+    transform: translateY(1.5px) scale(1.02, 0.985) rotate(0.5deg);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+  }
+}
+
+.m-acc-topbar-icon-btn.m-acc-prov-extra {
+  transition: background 0.14s ease;
 }
 
 @keyframes mAccCloudFlyOut {

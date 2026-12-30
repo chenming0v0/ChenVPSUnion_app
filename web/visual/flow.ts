@@ -136,6 +136,7 @@ export async function runFlow(page:Page,ref:boolean,mobile:boolean,flow:Flow) {
     await cdp.send('Animation.setPlaybackRate',{playbackRate:0})
     try {
       await action()
+      if (ids[0] !== 44) await page.mouse.move(0,0)
       await page.clock.runFor(34)
       await page.locator(target).first().waitFor({state:'attached'})
       // A lazy React import can still be showing its loading placeholder when the bar starts.
@@ -146,7 +147,9 @@ export async function runFlow(page:Page,ref:boolean,mobile:boolean,flow:Flow) {
           const node=document.querySelector(target)!
           const animations=document.getAnimations().filter(a=>{
             const el=(a.effect as KeyframeEffect)?.target
-            return el && (node.contains(el)||el.contains(node)||el.closest('.m-search-wrap,.m-term-overlay')?.contains(node)) && Number.isFinite(a.effect?.getComputedTiming().endTime)
+            if (!el || !Number.isFinite(a.effect?.getComputedTiming().endTime)) return false
+            if (el.getRootNode() instanceof ShadowRoot) return false
+            return node.contains(el)||el.contains(node)||el.closest('.m-search-wrap,.m-term-overlay')?.contains(node)
           })
           for (const a of animations) { a.pause(); a.currentTime=ms }
           return animations.map(a=>{

@@ -10,12 +10,11 @@
 .panel-body { flex: 1 1 auto; overflow: auto; padding: 12px 24px 24px; overscroll-behavior: contain; }
 .panel-body.stack > * { flex-shrink: 0; }
 .panel footer { padding: 14px 24px 18px; flex-shrink: 0; border-top: 1px solid var(--border); }
-.panel.drawer { margin: 0 0 0 auto; max-height: 100dvh; height: 100dvh; max-width: 100%; width: min(560px,100vw); border-radius: 26px 0 0 26px; animation: enter-right .28s var(--spring); }
+.panel.drawer { margin: 0 0 0 auto; max-height: 100dvh; height: 100dvh; max-width: 100%; width: min(560px,100vw); border-radius: 26px 0 0 26px; }
 .drawer .panel-head { border-bottom: 1px solid var(--border); padding-block: 16px; }
 .drawer .panel-body { padding-top: 20px; }
 .panel.palette { width: min(700px,94vw); margin-top: 12dvh; max-height: 76dvh; }
 .panel.sheet { width: min(430px,100vw); margin-right: 22px; margin-top: 70px; max-height: calc(100dvh - 90px); }
-@keyframes enter-right { from { transform: translateX(60px); opacity: .3; } }
 @keyframes slide-up { from { transform: translateY(60px); opacity: .3; } }
 @media (max-width: 1023px) {
   .panel.drawer {
@@ -28,10 +27,31 @@
     border-left: 0;
     box-shadow: none;
     background: var(--md-sys-color-surface-container-low);
+    transform: translateX(0);
+    opacity: 1;
+    transition: transform 300ms cubic-bezier(0.05, 0.7, 0.1, 1), opacity 260ms cubic-bezier(0.05, 0.7, 0.1, 1);
+  }
+  .panel.drawer.is-closing {
+    transform: translateX(100%);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 200ms cubic-bezier(0.3, 0, 0.8, 0.15), opacity 200ms cubic-bezier(0.3, 0, 0.8, 0.15);
+  }
+  @starting-style {
+    .panel.drawer { transform: translateX(100%); opacity: 0; }
   }
   .panel.drawer::backdrop {
     background: rgba(8, 10, 14, 0.36);
     backdrop-filter: none;
+    opacity: 1;
+    transition: opacity 260ms cubic-bezier(0.05, 0.7, 0.1, 1);
+  }
+  .panel.drawer.is-closing::backdrop {
+    opacity: 0;
+    transition: opacity 200ms cubic-bezier(0.3, 0, 0.8, 0.15);
+  }
+  @starting-style {
+    .panel.drawer::backdrop { opacity: 0; }
   }
   .panel.drawer .panel-head {
     min-height: calc(56px + env(safe-area-inset-top));
@@ -80,12 +100,32 @@
     border-right: 0;
     border-radius: 18px 0 0 18px;
     box-shadow: -12px 0 38px rgba(0, 0, 0, 0.52);
-    animation: dDrawerSlideIn .3s cubic-bezier(0.05, 0.7, 0.1, 1);
+    animation: none;
+    --drawer-open: translateX(0);
+    --drawer-closed: translateX(100%);
+    transform: var(--drawer-open);
+    transition: transform 300ms cubic-bezier(0.05, 0.7, 0.1, 1);
+  }
+  .panel.drawer.is-closing {
+    transform: var(--drawer-closed);
+    pointer-events: none;
+    transition: transform 200ms cubic-bezier(0.3, 0, 0.8, 0.15);
+  }
+  @starting-style {
+    .panel.drawer { transform: var(--drawer-closed); }
   }
   .panel.drawer::backdrop {
     background: rgba(8, 10, 14, 0.56);
     backdrop-filter: blur(3px);
-    animation: cmdFadeIn .26s cubic-bezier(0.05, 0.7, 0.1, 1);
+    opacity: 1;
+    transition: opacity 260ms cubic-bezier(0.05, 0.7, 0.1, 1);
+  }
+  .panel.drawer.is-closing::backdrop {
+    opacity: 0;
+    transition: opacity 200ms cubic-bezier(0.3, 0, 0.8, 0.15);
+  }
+  @starting-style {
+    .panel.drawer::backdrop { opacity: 0; }
   }
   .panel.drawer .panel-head {
     min-height: 64px;
@@ -117,7 +157,7 @@
   }
   .panel.palette::backdrop { background: rgba(6,8,12,.58); backdrop-filter: blur(5px); animation: cmdFadeIn .14s ease-out; }
   /* 原生对话框负责焦点和遮罩，内层独立执行位移或缩放。 */
-  .panel:is(.search-palette, .drawer:has(.cf-section)) {
+  .panel:is(.search-palette, .d-term-picker-card, .drawer:has(.cf-section)) {
     inset: 0;
     margin: 0;
     width: 100%;
@@ -130,7 +170,7 @@
     animation: none;
     overscroll-behavior: contain;
   }
-  .panel:is(.search-palette, .drawer:has(.cf-section))::backdrop {
+  .panel:is(.search-palette, .d-term-picker-card, .drawer:has(.cf-section))::backdrop {
     background: transparent;
     backdrop-filter: none;
     animation: none;
@@ -139,7 +179,21 @@
     overflow: clip;
     background: rgba(8, 10, 14, .6);
     backdrop-filter: blur(4px);
+    transform: none;
+    opacity: 1;
+    visibility: visible;
     transition: opacity 260ms cubic-bezier(.05, .7, .1, 1);
+  }
+  .panel.drawer:has(.cf-section).is-closing {
+    transform: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 200ms cubic-bezier(0.3, 0, 0.8, 0.15), visibility 0s linear 200ms;
+  }
+  .panel.drawer:has(.cf-section)::backdrop {
+    transition: none;
+    opacity: 0;
   }
   .panel.drawer:has(.cf-section) > .panel-inner {
     width: min(520px, calc(100vw - 48px));
@@ -155,8 +209,12 @@
     transform: var(--drawer-open);
     transition: transform 300ms cubic-bezier(.05, .7, .1, 1);
   }
+  .panel.drawer:has(.cf-section).is-closing > .panel-inner {
+    transform: var(--drawer-closed);
+    transition: transform 200ms cubic-bezier(0.3, 0, 0.8, 0.15);
+  }
   @starting-style {
-    .panel.drawer:has(.cf-section) { opacity: 0; }
+    .panel.drawer:has(.cf-section) { transform: none; opacity: 0; }
     .panel.drawer:has(.cf-section) > .panel-inner { transform: var(--drawer-closed); }
   }
   .panel.palette.search-palette {
@@ -177,19 +235,35 @@
     box-shadow: 0 26px 70px #000000b8, 0 0 0 1px #ffffff08 inset;
     animation: cmdPopIn .15s cubic-bezier(.2, .8, .2, 1);
   }
-  .panel.terminal-picker {
-    margin-top: min(116px,13vh);
-    max-height: min(580px,calc(100vh - 180px));
+  .panel.palette.d-term-picker-card[open] {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: min(116px, 13vh) 24px 36px;
+    background: rgba(7, 9, 14, 0.62);
+    backdrop-filter: blur(6px);
+    animation: dTermPickerFade 0.14s ease;
+  }
+  .panel.palette.d-term-picker-card > .panel-inner {
+    position: relative;
+    width: min(620px, calc(100vw - 48px));
+    height: auto;
+    max-height: min(580px, calc(100dvh - 180px));
+    overflow: hidden;
     border-radius: 18px;
     background: var(--panel);
-    box-shadow: 0 28px 72px #0000009e;
-    animation: cmdPopIn .16s var(--spring);
+    border: 1px solid rgb(255 255 255 / 12%);
+    box-shadow: 0 28px 72px rgb(0 0 0 / 62%);
+    animation: dTermPickerPop 0.16s cubic-bezier(0.2, 0, 0, 1);
   }
-  .panel.terminal-picker::backdrop { background: rgba(7,9,14,.62); backdrop-filter: blur(6px); animation-timing-function: ease; }
 }
-@keyframes dDrawerSlideIn {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+@keyframes dTermPickerFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes dTermPickerPop {
+  from { opacity: 0; transform: translateY(-8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @keyframes cmdFadeIn {
   from { opacity: 0; }

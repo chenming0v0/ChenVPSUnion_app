@@ -35,7 +35,6 @@
   .keys .snippets.expanded { animation: rise .2s var(--spring); }
   .keys button { height: 40px; min-width: 40px; }
   .keys .scroll-row { padding: 2px 0; }
-  .panel.terminal-picker { transform-origin: 45% 100px; animation: unfold .34s cubic-bezier(.24,.82,.32,1); }
   .terminal-picker form input[type=search] { border-radius: 99px; height: 48px; }
 }
 /* 软键盘压缩视口后，已有会话通过标签栏的加号继续新建连接。 */
@@ -44,8 +43,4 @@
   .keys .key-strip { display: flex; }
   .keys button, .keys .key-strip .icon-button { height: 36px; }
   .shell:has(.terminal-mode .pty-tabs) .m-nav-bar { height: calc(60px + env(safe-area-inset-bottom)); padding-block: 4px calc(4px + env(safe-area-inset-bottom)); }
-}
-@keyframes unfold {
-  0% { clip-path: inset(72px 14px calc(100% - 120px) round 24px); opacity: .55; }
-  100% { clip-path: inset(0 round 0); opacity: 1; }
 }

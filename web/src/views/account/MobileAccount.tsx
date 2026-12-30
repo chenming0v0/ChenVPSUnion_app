@@ -23,7 +23,7 @@ export type AccountPage = keyof typeof titles
 type Actions = { close: () => void; addServer: () => void; refresh: () => void }
 type Open = (page: AccountPage) => void
 
-const pageDepth = { providers: 2, models: 2, switcher: 0, manage: 1, overview: 2, profile: 2, security: 2, sync: 2, team: 3, tokens: 3, logs: 3 }
+const pageDepth = { providers: 3, models: 3, switcher: 0, manage: 1, overview: 2, profile: 2, security: 2, sync: 2, team: 3, tokens: 3, logs: 3 }
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function MobileAccount(props: Actions) {
@@ -118,8 +118,17 @@ export default function MobileAccount(props: Actions) {
       onClose={(event) => {
         if (event.target === event.currentTarget && !event.currentTarget.open) props.close()
       }}>
-      {outgoing && layer(outgoing, true)}
-      {layer(page, false)}
+      {returning ? (
+        <>
+          {layer(page, false)}
+          {outgoing && layer(outgoing, true)}
+        </>
+      ) : (
+        <>
+          {outgoing && layer(outgoing, true)}
+          {layer(page, false)}
+        </>
+      )}
       {toast && <div className="toast" role="status">{toast}</div>}
     </dialog>, document.body,
   )

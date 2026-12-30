@@ -50,7 +50,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 2px 0; }
 .critical { color: var(--err); }
 .grow { flex: 1; min-width: 0; }
 .stack, .page { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.page { gap: 20px; animation: rise .22s var(--spring); }
+.page { gap: 20px; }
 .inline, .row, .spread, .actions, .page-title { display: flex; gap: 10px; min-width: 0; align-items: center; }
 .row, .spread, .actions, .page-title { flex-wrap: wrap; }
 .spread, .page-title { justify-content: space-between; }

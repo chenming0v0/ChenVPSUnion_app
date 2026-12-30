@@ -255,7 +255,7 @@
   align-items: center;
   gap: 10px;
   cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease;
+  transition: background 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
 }
 .d-settings-host-card:hover {
   background: var(--md-sys-color-surface-container);
@@ -404,7 +404,7 @@
     padding: 0 12px;
     border-radius: 12px;
     background: var(--md-sys-color-surface-container-low);
-    transition: border-color .16s ease, box-shadow .16s ease;
+    transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
   }
   .desktop-settings .m3-settings-search:not(:focus-within) { border-color: #ffffff14; }
   .desktop-settings .m3-settings-search:focus-within { box-shadow: 0 0 0 3px #a8c7fa1f; }
