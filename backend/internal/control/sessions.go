@@ -18,13 +18,14 @@ const appTTL = 30 * 24 * time.Hour
 const accessTTL = 30 * time.Minute
 
 type sessionResponse struct {
-	User         sessionUser     `json:"user"`
-	SiteTitle    string          `json:"siteTitle"`
-	Settings     json.RawMessage `json:"settings"`
-	Access       string          `json:"accessToken,omitempty"`
-	Refresh      string          `json:"refreshToken,omitempty"`
-	cookie       string
-	cookieMaxAge int
+	User          sessionUser     `json:"user"`
+	SiteTitle     string          `json:"siteTitle"`
+	Settings      json.RawMessage `json:"settings"`
+	Access        string          `json:"accessToken,omitempty"`
+	Refresh       string          `json:"refreshToken,omitempty"`
+	TrustedDevice string          `json:"trustedDeviceToken,omitempty"`
+	cookie        string
+	cookieMaxAge  int
 }
 
 func (a *App) sessionInfo(q store.Queryer, u user) (sessionResponse, error) {
@@ -76,7 +77,12 @@ func (a *App) newSessionWithRemember(tx *sql.Tx, r *http.Request, u user, androi
 	if _, err = tx.Exec(`DELETE FROM sessions WHERE coalesce(refresh_expires,expires)<=?`, time.Now().Unix()); err != nil {
 		return out, err
 	}
-	_, err = tx.Exec(`INSERT INTO sessions(id,user_id,digest,refresh_digest,expires,refresh_expires,device,ip,created_at) VALUES(?,?,?,?,?,?,?,?,?)`, security.ID(), u.ID, security.Digest(raw), refreshHash, expires, refreshExpires, shorten(r.UserAgent(), 240), a.clientIP(r), stamp())
+	nowUnix := time.Now().Unix()
+	remInt := 0
+	if remember {
+		remInt = 1
+	}
+	_, err = tx.Exec(`INSERT INTO sessions(id,user_id,digest,refresh_digest,expires,refresh_expires,device,ip,created_at,remember,last_seen_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)`, security.ID(), u.ID, security.Digest(raw), refreshHash, expires, refreshExpires, shorten(r.UserAgent(), 240), a.clientIP(r), stamp(), remInt, nowUnix)
 	return out, err
 }
 func shorten(s string, n int) string {
@@ -142,6 +148,12 @@ func (a *App) login(w http.ResponseWriter, r *http.Request, _ principal) (any, e
 		return nil, failure{401, "邮箱或密码错误", "credentials"}
 	}
 	var out sessionResponse
+	var challenge M
+	var notifyUserID string
+	var sendAlert bool
+	var alertUser user
+	var alertReasons []string
+	risk := riskAssessment{Level: "low", Reasons: []string{}}
 	err = store.Update(a.db, func(tx *sql.Tx) error {
 		u, e := getUser(tx, id)
 		if e != nil || u.Status != "active" {
@@ -157,9 +169,25 @@ func (a *App) login(w http.ResponseWriter, r *http.Request, _ principal) (any, e
 		}
 		if u.TwoFactor {
 			if f.Code == "" {
-				return failure{401, "请输入动态验证码或备用码", "totp_required"}
-			}
-			if e = a.consumeCode(tx, id, f.Code); e != nil {
+				risk = a.evaluateLoginRisk(tx, r, u)
+				if risk.TrustedDeviceID != "" && risk.Level != "high" {
+					_, _ = tx.Exec(`UPDATE trusted_devices SET last_used_at=?,ip=? WHERE id=?`, stamp(), a.clientIP(r), risk.TrustedDeviceID)
+				} else {
+					ch, ce := a.startLoginChallenge(tx, r, u, risk, remember, f.Client)
+					if ce != nil {
+						return ce
+					}
+					challenge = ch
+					notifyUserID = u.ID
+					if risk.Level == "high" {
+						sendAlert = true
+						alertUser = u
+						alertReasons = risk.Reasons
+						_ = a.record(tx, r, principal{user: u}, "auth.risk.alert", id, "")
+					}
+					return nil
+				}
+			} else if e = a.consumeCode(tx, id, f.Code); e != nil {
 				if errors.Is(e, invalidCode) {
 					return failure{401, invalidCode.message, invalidCode.code}
 				}
@@ -172,7 +200,20 @@ func (a *App) login(w http.ResponseWriter, r *http.Request, _ principal) (any, e
 		}
 		return a.record(tx, r, principal{user: u}, "auth.login", id, "")
 	})
-	return a.finishSession(w, r, out, err)
+	if err != nil {
+		return nil, err
+	}
+	if challenge != nil {
+		if notifyUserID != "" {
+			a.hub.notifyUser(notifyUserID, "auth_prompt")
+		}
+		if sendAlert {
+			go a.sendRiskAlertEmail(alertUser, friendlyDevice(r.UserAgent()), a.clientIP(r), alertReasons)
+		}
+		respond(w, 401, challenge)
+		return nil, errWritten
+	}
+	return a.finishSession(w, r, out, nil)
 }
 func (a *App) refresh(_ http.ResponseWriter, r *http.Request, _ principal) (any, error) {
 	var f struct{ RefreshToken string }

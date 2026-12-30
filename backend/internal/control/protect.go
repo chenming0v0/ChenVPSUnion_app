@@ -108,7 +108,7 @@ func (a *App) protect(next http.Handler) http.Handler {
 			// APK 的本地源使用 Bearer 或一次性票据，绝不消费浏览器 Cookie。
 			r.Header.Del("Cookie")
 			h.Set("Access-Control-Allow-Origin", origin)
-			h.Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+			h.Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-CVU-Trusted-Device")
 			h.Set("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS")
 			h.Set("Access-Control-Max-Age", "600")
 		}
@@ -122,7 +122,7 @@ func (a *App) protect(next http.Handler) http.Handler {
 		}
 		if strings.HasPrefix(r.URL.Path, "/api/") || strings.HasPrefix(r.URL.Path, "/ws/") {
 			ip := a.clientIP(r)
-			protected := r.URL.Path == "/api/v1/auth/login" || r.URL.Path == "/api/v1/setup/init" || strings.HasPrefix(r.URL.Path, "/api/v1/auth/totp/")
+			protected := r.URL.Path == "/api/v1/auth/login" || r.URL.Path == "/api/v1/setup/init" || strings.HasPrefix(r.URL.Path, "/api/v1/auth/totp/") || r.URL.Path == "/api/v1/auth/2fa/verify" || r.URL.Path == "/api/v1/auth/2fa/email/send" || strings.HasPrefix(r.URL.Path, "/api/v1/auth/passkey/login/")
 			if !a.limits.allow(ip, 40, 120) || protected && !a.limits.allow("auth/"+ip, 0.25, 15) {
 				h.Set("Retry-After", "4")
 				reject(w, busy)

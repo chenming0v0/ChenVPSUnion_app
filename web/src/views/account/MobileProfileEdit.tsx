@@ -78,7 +78,8 @@ export function MobileProfileEdit({ field, close }: { field: PersonalField; clos
           <p>用于账号活动和设备记录的日期时间格式，不改变界面文案。</p>
         </> : <>
           <Field data-focus={sensitive ? undefined : ''} label={fields[field]} type={field === 'name' ? 'text' : field === 'phone' ? 'tel' : 'email'} required={field === 'name' || field === 'email'} value={value} onValue={setValue} />
-          {(field === 'phone' || field === 'backupEmail') && <p>仅保存为联系方式，不能用于登录、两步验证或找回密码。留空可移除。</p>}
+          {field === 'phone' && <p>仅保存为联系电话，不用于短信验证码。留空可移除。</p>}
+          {field === 'backupEmail' && <p>可用于接收两步验证邮箱验证码及异常登录安全提醒。留空可移除。</p>}
         </>}
         {sensitive && user.twoFactorEnabled && <Field label="动态验证码或备用码" autoComplete="one-time-code" required value={code} onValue={setCode} />}
         <ErrorText text={action.error} />

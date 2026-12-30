@@ -33,6 +33,8 @@ type principal struct {
 	Session       string
 	Token         string
 	Digest        string
+	Remember      bool
+	LastSeen      int64
 	sharingPaused <-chan struct{}
 }
 
@@ -74,7 +76,7 @@ func getUser(q store.Queryer, id string) (user, error) {
 func getGrantedUser(q store.Queryer, id string) (user, error) {
 	var u user
 	var settings string
-	err := q.QueryRow(`SELECT id,name,email,role,group_id,status,future,totp IS NOT NULL,settings FROM users WHERE id=?`, id).Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.GroupID, &u.Status, &u.Future, &u.TwoFactor, &settings)
+	err := q.QueryRow(`SELECT id,name,email,role,group_id,status,future,(two_factor_enabled!=0 OR totp IS NOT NULL),settings FROM users WHERE id=?`, id).Scan(&u.ID, &u.Name, &u.Email, &u.Role, &u.GroupID, &u.Status, &u.Future, &u.TwoFactor, &settings)
 	if err != nil {
 		return u, err
 	}
@@ -123,7 +125,9 @@ func (a *App) identity(digest string, api bool) (principal, error) {
 	if api {
 		err = a.db.QueryRow(`SELECT id,issuer FROM api_tokens WHERE digest=? AND status='active' AND julianday(expires_at)>julianday('now')`, digest).Scan(&p.Token, &id)
 	} else {
-		err = a.db.QueryRow(`SELECT id,user_id FROM sessions WHERE digest=? AND expires>?`, digest, time.Now().Unix()).Scan(&p.Session, &id)
+		var rem int
+		err = a.db.QueryRow(`SELECT id,user_id,remember,last_seen_at FROM sessions WHERE digest=? AND expires>?`, digest, time.Now().Unix()).Scan(&p.Session, &id, &rem, &p.LastSeen)
+		p.Remember = rem != 0
 	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return p, unauthorized

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, Fragment, type ReactNode } from 'react'
 import { RequestError, currentOrigin, message, request, sessionGeneration } from '../../api/client'
 import { useAction, useMobile } from '../../api/hooks'
-import type { LoginResult } from '../../api/types'
+import type { LoginChallenge, LoginResult } from '../../api/types'
 import { ErrorText, Loading } from '../../components/Common'
 import { Button, Field, Icon, Submit } from '../../components/md'
 import { android } from '../../platform/native'
+import { authenticatePasskey, isPasskeySupported } from '../../platform/passkey'
 import { authenticate, boot, completeLogin, configure, finishSetup, useApp } from '../../stores/app'
+import { TwoFactorChallenge } from './TwoFactorChallenge'
 import './auth.css'
 import './login.css'
 import './mobile-auth.css'
@@ -89,7 +91,7 @@ function RememberRow({
     <div className={`bt-auth-remember-row${centered ? ' centered' : ''}`}>
       <label className="bt-auth-remember-label">
         <md-checkbox checked={enabled} onChange={() => change(!enabled)} />
-        <span>{emailOnly ? '下次自动填写账号' : '默认记住30天'}</span>
+        <span>{emailOnly ? '下次自动填写账号' : '默认记住 30 天'}</span>
       </label>
       {!centered && (
         <span className="bt-auth-remember-hint">{emailOnly || enabled ? '30 天内免重登' : '仅本次会话有效'}</span>
@@ -477,6 +479,7 @@ function Login() {
   const [visible, show] = useState(false)
   const [code, setCode] = useState('')
   const [twoFactor, verify] = useState(false)
+  const [challenge, setChallenge] = useState<LoginChallenge | null>(null)
   const action = useAction()
 
   const createQrSession = useCallback(async () => {
@@ -606,11 +609,37 @@ function Login() {
       rememberEmail(email, remember)
     } catch (error) {
       if (error instanceof RequestError && error.code === 'totp_required' && !twoFactor) {
+        if (error.data && typeof error.data.challengeToken === 'string') {
+          setChallenge({
+            challengeToken: error.data.challengeToken,
+            methods: (error.data.methods as LoginChallenge['methods']) || ['totp'],
+            defaultMethod: (error.data.defaultMethod as LoginChallenge['defaultMethod']) || 'totp',
+            promptNumber: Number(error.data.promptNumber) || 42,
+            promptDevices: (error.data.promptDevices as string[]) || [],
+            emailHint: String(error.data.emailHint || email),
+            riskLevel: (error.data.riskLevel as LoginChallenge['riskLevel']) || 'low',
+            riskScore: Number(error.data.riskScore) || 0,
+            riskReasons: (error.data.riskReasons as string[]) || [],
+            expiresIn: Number(error.data.expiresIn) || 300,
+          })
+          return
+        }
         verify(true)
         return
       }
       throw error
     }
+  }
+
+  async function passkeySignIn() {
+    const expected = sessionGeneration()
+    const res = await authenticatePasskey({
+      email: email.trim() || undefined,
+      remember,
+      trustDevice: true,
+    })
+    if (res.user?.email) rememberEmail(res.user.email, remember)
+    await completeLogin(res, expected)
   }
 
   const switchAction = mode === 'password' ? 'bt-switch-qr' : 'bt-switch-password'
@@ -646,7 +675,16 @@ function Login() {
               </md-icon-button>
             </div>
           )}
-          {mode === 'qr' && !twoFactor ? (
+          {challenge ? (
+            <TwoFactorChallenge
+              email={email.trim()}
+              challenge={challenge}
+              onBack={() => {
+                setChallenge(null)
+                action.setError('')
+              }}
+            />
+          ) : mode === 'qr' && !twoFactor ? (
             <QrLogin
               mobile={mobile}
               status={qrStatus}
@@ -729,6 +767,20 @@ function Login() {
                 )}
                 <ErrorText text={action.error} />
                 <Submit busy={action.busy}>{twoFactor ? '验证并登录' : '登录'}</Submit>
+                {!twoFactor && isPasskeySupported() && (
+                  <>
+                    <div className="g2fa-or-divider"><span>或</span></div>
+                    <button
+                      type="button"
+                      className="g2fa-passkey-btn"
+                      disabled={action.busy}
+                      onClick={() => void action.run(passkeySignIn)}
+                    >
+                      <Icon name="fingerprint" />
+                      <span>使用通行密钥 / 生物指纹登录</span>
+                    </button>
+                  </>
+                )}
                 <div className="bt-auth-links-row">
                   {twoFactor ? (
                     <Button

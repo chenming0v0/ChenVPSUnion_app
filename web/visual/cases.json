@@ -160,5 +160,7 @@
   {"key": "anim-m-acc-prov-in-180", "device": "手机", "group": "动画", "title": "管理进提供商", "ms": 180, "w": 368, "h": 772},
   {"key": "anim-m-acc-prov-in-420", "device": "手机", "group": "动画", "title": "管理进提供商", "ms": 420, "w": 368, "h": 772},
   {"key": "anim-m-acc-prov-out-120", "device": "手机", "group": "动画", "title": "提供商退管理", "ms": 120, "w": 368, "h": 772},
-  {"key": "anim-m-acc-prov-out-280", "device": "手机", "group": "动画", "title": "提供商退管理", "ms": 280, "w": 368, "h": 772}
+  {"key": "anim-m-acc-prov-out-280", "device": "手机", "group": "动画", "title": "提供商退管理", "ms": 280, "w": 368, "h": 772},
+  {"key": "proof-52-d-settings-security", "device": "桌面", "group": "控制台", "title": "系统设置 · 安全与登录", "ms": null, "w": 1440, "h": 960},
+  {"key": "proof-53-d-settings-mail", "device": "桌面", "group": "控制台", "title": "系统设置 · 邮件服务", "ms": null, "w": 1440, "h": 960}
 ]

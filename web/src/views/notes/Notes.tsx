@@ -11,6 +11,7 @@ import { Button, Field, Icon, IconButton, Select } from '../../components/md'
 import { android, offline, type OfflineData } from '../../platform/native'
 import { boot, navigate, notify, updateCache, useApp, useProfile, useRevision, useServers } from '../../stores/app'
 import { NoteForm } from './NoteForm'
+import { OfflineCodeDialog } from '../account/Security'
 import './notes.css'
 import './host-note-card.css'
 
@@ -250,6 +251,7 @@ export function OfflineNotes() {
   const [data, setData] = useState<OfflineData | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showCode, setShowCode] = useState(false)
   useEffect(() => {
     let active = true
     function hide() {
@@ -281,6 +283,9 @@ export function OfflineNotes() {
   return (
     <main className="offline-view page">
       <PageTitle title="离线备忘" subtitle="只读 · 设备加密缓存">
+        <Button variant="outline" icon="pin" onClick={() => setShowCode(true)}>
+          离线安全码
+        </Button>
         <Button icon="refresh" onClick={() => void boot()}>
           重新连接
         </Button>
@@ -307,6 +312,7 @@ export function OfflineNotes() {
           </Button>
         </Empty>
       )}
+      {showCode && <OfflineCodeDialog onClose={() => setShowCode(false)} />}
     </main>
   )
 }

@@ -115,6 +115,15 @@ export const desk: Flow = async ({ page: p, ref, shot, frames }) => {
   await nav('系统设置').click()
   await visible('.d-settings-grid .d-settings-host-card')
   await shot(25)
+  await p.getByRole('tab', { name: '安全与登录' }).click()
+  await expect(p.locator('.m3-settings-section-title').filter({ hasText: '两步验证与安全中心' })).toBeVisible()
+  if (!ref) await expect(p.getByRole('button', { name: /开启两步验证|关闭两步验证/ })).toBeVisible()
+  await shot(162)
+  await p.getByRole('tab', { name: '邮件服务' }).click()
+  await expect(p.locator('.m3-settings-section-title').filter({ hasText: '邮件发信服务（SMTP）' })).toBeVisible()
+  await shot(163)
+  await p.getByRole('tab', { name: '默认宿主机' }).click()
+  await visible('.d-settings-grid .d-settings-host-card')
 
   // Load the lazy terminal module on both sides before measuring a warm navigation.
   await nav('Bash 终端').click()

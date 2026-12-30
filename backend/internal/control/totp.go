@@ -2,7 +2,7 @@ package control
 
 import (
 	"database/sql"
-	"encoding/base32"
+	"fmt"
 	"net/http"
 	"strings"
 	"time"
@@ -94,26 +94,29 @@ func (a *App) enableTOTP(_ http.ResponseWriter, r *http.Request, p principal) (a
 		if err != nil {
 			return err
 		}
-		if _, err = tx.Exec(`UPDATE users SET totp=pending_totp,pending_totp=NULL,pending_until=NULL,last_step=? WHERE id=?`, step, p.ID); err != nil {
+		if _, err = tx.Exec(`UPDATE users SET totp=pending_totp,pending_totp=NULL,pending_until=NULL,last_step=?,two_factor_enabled=1,two_factor_since=CASE WHEN two_factor_since='' THEN ? ELSE two_factor_since END WHERE id=?`, step, stamp(), p.ID); err != nil {
+			return err
+		}
+		if _, err = tx.Exec(`DELETE FROM recovery_codes WHERE user_id=?`, p.ID); err != nil {
 			return err
 		}
 		for i := range codes {
-			raw := base32.StdEncoding.EncodeToString(security.Random(10))
-			codes[i] = raw[:4] + "-" + raw[4:8] + "-" + raw[8:12] + "-" + raw[12:]
-			if _, err = tx.Exec(`INSERT INTO recovery_codes(user_id,hash) VALUES(?,?)`, p.ID, security.Digest(raw)); err != nil {
+			digits := fmt.Sprintf("%08d", randIntRange(0, 99999999))
+			codes[i] = digits[:4] + " " + digits[4:]
+			if _, err = tx.Exec(`INSERT INTO recovery_codes(user_id,hash) VALUES(?,?)`, p.ID, security.Digest(digits)); err != nil {
 				return err
 			}
 		}
-		if _, err = tx.Exec(`DELETE FROM sessions WHERE user_id=? AND id<>?`, p.ID, p.Session); err != nil {
-			return err
-		}
 		return a.record(tx, r, p, "totp.enable", p.ID, "")
 	})
+	if err == nil {
+		_, _, _ = a.ensureOfflineSeed(p.ID)
+	}
 	return M{"backupCodes": codes}, err
 }
 func (a *App) consumeCode(tx *sql.Tx, id, code string) error {
-	clean := strings.ReplaceAll(strings.ToUpper(strings.TrimSpace(code)), "-", "")
-	if len(clean) == 16 {
+	clean := strings.ReplaceAll(strings.ReplaceAll(strings.ToUpper(strings.TrimSpace(code)), "-", ""), " ", "")
+	if len(clean) == 16 || len(clean) == 8 {
 		res, err := tx.Exec(`DELETE FROM recovery_codes WHERE user_id=? AND hash=?`, id, security.Digest(clean))
 		if err != nil {
 			return err
@@ -123,9 +126,15 @@ func (a *App) consumeCode(tx *sql.Tx, id, code string) error {
 		}
 		return invalidCode
 	}
+	if len(clean) == 10 {
+		return a.verifyOfflineCode(tx, id, clean)
+	}
 	var box []byte
 	var last int64
 	if err := tx.QueryRow(`SELECT totp,last_step FROM users WHERE id=? AND totp IS NOT NULL`, id).Scan(&box, &last); err != nil {
+		if err == sql.ErrNoRows {
+			return invalidCode
+		}
 		return err
 	}
 	step, err := a.validStep(id, box, clean, last)
@@ -150,8 +159,16 @@ func (a *App) disableTOTP(_ http.ResponseWriter, r *http.Request, p principal) (
 		if _, err := tx.Exec(`UPDATE users SET totp=NULL,pending_totp=NULL,pending_until=NULL,last_step=-1 WHERE id=?`, p.ID); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(`DELETE FROM recovery_codes WHERE user_id=?`, p.ID); err != nil {
-			return err
+		var pkCount, emailEn int
+		_ = tx.QueryRow(`SELECT count(*) FROM passkeys WHERE user_id=?`, p.ID).Scan(&pkCount)
+		_ = tx.QueryRow(`SELECT email_2fa_enabled FROM users WHERE id=?`, p.ID).Scan(&emailEn)
+		if pkCount == 0 && emailEn == 0 {
+			if _, err := tx.Exec(`UPDATE users SET two_factor_enabled=0,two_factor_since='' WHERE id=?`, p.ID); err != nil {
+				return err
+			}
+			if _, err := tx.Exec(`DELETE FROM recovery_codes WHERE user_id=?`, p.ID); err != nil {
+				return err
+			}
 		}
 		return a.record(tx, r, p, "totp.disable", p.ID, "")
 	})

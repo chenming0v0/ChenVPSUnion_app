@@ -15,12 +15,13 @@ import { can, scopeKey } from '../api/permissions'
 import type { LoginResult, Profile, Server, User } from '../api/types'
 import { captureMobileTransition } from '../components/mobileProviderMotion'
 import { android, nativeWrite, offline, serverOrigin } from '../platform/native'
+import { syncOfflineSeed } from '../platform/offlineCode'
 import { clearCache, syncNotes } from '../platform/snapshot'
 
 export type Stage = 'loading' | 'configure' | 'offline' | 'error' | 'setup' | 'created' | 'login' | 'ready'
 export type Page =
   'servers' | 'docker' | 'terminal' | 'team' | 'tokens' | 'notes' | 'logs' | 'settings' | 'agent' | 'more' | 'models' | 'providers'
-export type Target = { providerId?: string; settingsTab?: 'ai' | 'ai-routing'; serverId?: string; containerId?: string; noteId?: string }
+export type Target = { providerId?: string; settingsTab?: 'ai' | 'ai-routing' | 'mail' | 'security'; serverId?: string; containerId?: string; noteId?: string }
 interface AppState {
   stage: Stage
   profile: Profile | null
@@ -31,6 +32,7 @@ interface AppState {
   serverLoading: boolean
   serverError: string
   revision: number
+  promptRevision: number
   page: Page
   target: Target
   status: 'connecting' | 'live' | 'lost'
@@ -46,6 +48,7 @@ const initial: AppState = {
   serverLoading: true,
   serverError: '',
   revision: 0,
+  promptRevision: 0,
   page: 'servers',
   target: {},
   status: 'connecting',
@@ -80,6 +83,7 @@ function enter(profile: Profile) {
   setState({ ...remember(profile), stage: 'ready', error: '', serverLoading: true })
   void loadServers()
   void updateCache(profile.user)
+  void syncOfflineSeed(profile.user.email)
 }
 export async function updateCache(user: User) {
   try {

@@ -3,6 +3,7 @@ package com.chenlin.chenvpsunion
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.util.Base64
 import com.getcapacitor.JSObject
 import org.json.JSONArray
 import org.json.JSONObject
@@ -10,10 +11,13 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 
 internal class OfflineStore(context: Context, name: String = "cvu.db") : SQLiteOpenHelper(context, name, null, 1) {
     private val vault = DeviceCipher("cvu.$name.notes")
     private val auth = DeviceCipher("cvu.$name.session")
+    private val offline = DeviceCipher("cvu.$name.offline")
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE meta(k TEXT PRIMARY KEY, v BLOB NOT NULL)")
@@ -134,5 +138,82 @@ internal class OfflineStore(context: Context, name: String = "cvu.db") : SQLiteO
         }
         vault.erase()
         if (logout) auth.erase()
+    }
+
+    private fun seedKey(email: String) = "offline_seed:${email.trim().lowercase()}"
+    private fun trustedKey(email: String) = "trusted:${email.trim().lowercase()}"
+
+    fun saveOfflineSeed(email: String, seedBase64: String) {
+        val norm = email.trim().lowercase()
+        require(norm.isNotEmpty() && seedBase64.isNotBlank())
+        transaction {
+            put(seedKey(norm), offline.seal("offline_seed:$url:$norm", seedBase64))
+            put("last_offline_email", norm.toByteArray(Charsets.UTF_8))
+        }
+    }
+
+    fun getOfflineCodes(email: String?): JSObject {
+        val norm = (email?.takeIf { it.isNotBlank() } ?: text("last_offline_email")).trim().lowercase()
+        val windowSeconds = 900L
+        val nowSec = System.currentTimeMillis() / 1000L
+        val remaining = (windowSeconds - (nowSec % windowSeconds)).toInt()
+        if (norm.isEmpty()) {
+            return JSObject().put("available", false).put("remainingSeconds", remaining).put("windowSeconds", windowSeconds)
+        }
+        val box = get(seedKey(norm)) ?: return JSObject()
+            .put("available", false)
+            .put("email", norm)
+            .put("remainingSeconds", remaining)
+            .put("windowSeconds", windowSeconds)
+        val seedBytes = try {
+            val seedBase64 = offline.open("offline_seed:$url:$norm", box)
+            Base64.decode(seedBase64, Base64.DEFAULT)
+        } catch (_: Exception) {
+            return JSObject()
+                .put("available", false)
+                .put("email", norm)
+                .put("remainingSeconds", remaining)
+                .put("windowSeconds", windowSeconds)
+        }
+        val window = nowSec / windowSeconds
+        return JSObject()
+            .put("available", true)
+            .put("email", norm)
+            .put("code1", computeOfflineCode(seedBytes, window, 1))
+            .put("code2", computeOfflineCode(seedBytes, window, 2))
+            .put("remainingSeconds", remaining)
+            .put("windowSeconds", windowSeconds)
+    }
+
+    private fun computeOfflineCode(seed: ByteArray, window: Long, slot: Int): String {
+        val msg = "cvu-offline-v1:$window:$slot".toByteArray(Charsets.UTF_8)
+        val mac = Mac.getInstance("HmacSHA256")
+        mac.init(SecretKeySpec(seed, "HmacSHA256"))
+        val sum = mac.doFinal(msg)
+        val offset = sum[31].toInt() and 0x0f
+        val value = ((sum[offset].toLong() and 0x7fL) shl 32) or
+            ((sum[offset + 1].toLong() and 0xffL) shl 24) or
+            ((sum[offset + 2].toLong() and 0xffL) shl 16) or
+            ((sum[offset + 3].toLong() and 0xffL) shl 8) or
+            (sum[offset + 4].toLong() and 0xffL)
+        return String.format(Locale.ROOT, "%010d", value % 10_000_000_000L)
+    }
+
+    fun saveTrustedDevice(email: String, token: String) {
+        val norm = email.trim().lowercase()
+        require(norm.isNotEmpty() && token.isNotBlank())
+        put(trustedKey(norm), auth.seal("trusted:$url:$norm", token))
+    }
+
+    fun getTrustedDevice(email: String): JSObject {
+        val norm = email.trim().lowercase()
+        if (norm.isEmpty()) return JSObject().put("token", "")
+        val box = get(trustedKey(norm)) ?: return JSObject().put("token", "")
+        val token = try {
+            auth.open("trusted:$url:$norm", box)
+        } catch (_: Exception) {
+            ""
+        }
+        return JSObject().put("token", token)
     }
 }

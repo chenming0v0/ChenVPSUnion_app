@@ -20,7 +20,7 @@ type notice struct{ kind, host string }
 type hub struct {
 	mu            sync.RWMutex
 	peers         map[string]*agentPeer
-	listeners     map[chan notice]struct{}
+	listeners     map[chan notice]string
 	sharingPaused chan struct{}
 }
 type agentPeer struct {
@@ -33,7 +33,7 @@ type agentPeer struct {
 }
 
 func newHub() *hub {
-	return &hub{peers: make(map[string]*agentPeer), listeners: make(map[chan notice]struct{}), sharingPaused: make(chan struct{})}
+	return &hub{peers: make(map[string]*agentPeer), listeners: make(map[chan notice]string), sharingPaused: make(chan struct{})}
 }
 
 // 让已打开的非 Owner 终端立即退出，即使在下一次周期复核前又恢复共享。
@@ -75,6 +75,19 @@ func (h *hub) notify(kind, host string) {
 	for ch := range h.listeners {
 		select {
 		case ch <- notice{kind, host}:
+		default:
+		}
+	}
+}
+func (h *hub) notifyUser(userID, kind string) {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	for ch, uid := range h.listeners {
+		if uid != userID {
+			continue
+		}
+		select {
+		case ch <- notice{kind, ""}:
 		default:
 		}
 	}

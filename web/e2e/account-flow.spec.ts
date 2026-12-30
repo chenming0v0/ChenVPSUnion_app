@@ -342,36 +342,47 @@ test('个人信息 · 各编辑器及页脚帮助', async ({ signed: page }) => 
 test('安全性 · 验证器配置入口、联系资料及服务边界', async ({ signed: page }) => {
   await subpage(page, '安全性与登录')
   const panel = sheet(page)
-  for (const label of ['安全检查', '两步验证', '安全码', '身份验证器']) {
+  await expect(panel.getByText('30 天信任设备', { exact: true })).toBeVisible()
+  await expect(panel.getByText(/个通行密钥/)).toBeVisible()
+  for (const label of ['安全检查', '两步验证']) {
     if (label === '安全检查') await panel.locator('.m-acc-shield-card').click()
     else await panel.getByText(label, { exact: true }).click()
-    const setup = dialog(page, '启用两步验证')
-    await expect(setup.getByLabel('当前密码', { exact: true })).toBeVisible()
-    await setup.getByRole('button', { name: '取消' }).click()
-    await expect(setup).toBeHidden()
-    ok('安全性与登录', label, '未绑定时进入两步验证设置，取消；未启用或生成安全码')
+    const hub = dialog(page, '两步验证（2SV）')
+    await expect(hub.getByText('通行密钥与生物识别')).toBeVisible()
+    await hub.locator('footer').getByRole('button', { name: '关闭' }).click()
+    await expect(hub).toBeHidden()
+    ok('安全性与登录', label, '打开真实两步验证总控面板并关闭')
   }
+  await panel.getByText('安全码（离线可用）', { exact: true }).click()
+  const offlineDlg = dialog(page, '离线 10 位安全码')
+  await expect(offlineDlg).toContainText('10 位验证码')
+  await offlineDlg.getByRole('button', { name: '完成' }).click()
+  await expect(offlineDlg).toBeHidden()
+  await panel.getByText('身份验证器', { exact: true }).click()
+  const totpDlg = dialog(page, '绑定身份验证器（TOTP）')
+  await expect(totpDlg.getByLabel('当前密码', { exact: true })).toBeVisible()
+  await totpDlg.getByRole('button', { name: '取消' }).click()
+  await expect(totpDlg).toBeHidden()
   await panel.getByText('扫描登录', { exact: true }).click()
   const scanDialog = dialog(page, '扫描登录')
   await expect(scanDialog.locator('.m-scan-viewfinder')).toBeVisible()
   await scanDialog.locator('[aria-label="关闭"]').click()
   await expect(scanDialog).toBeHidden()
   ok('安全性与登录', '扫描登录', '打开全屏扫码登录界面并可正常返回关闭')
-  for (const [label, title] of [['通行密钥和安全密钥', '通行密钥和安全密钥'], ['尽可能跳过密码输入步骤', '无密码登录'], ['硬件安全密钥', 'SSH 硬件密钥'], ['指纹 / 面容解锁', '生物识别解锁'], ['备用验证码', '备用验证码']]) {
+  for (const [label, title] of [['通行密钥和生物识别', '通行密钥与生物识别'], ['邮箱验证码', '邮箱验证码两步验证'], ['备用验证码', '8 位一次性备用码'], ['30 天信任设备', '30 天信任设备']]) {
     await panel.getByText(label, { exact: true }).click()
-    const info = dialog(page, title)
-    await expect(info).toContainText(label === '备用验证码' ? '无法再次查看' : '不支持')
-    await info.getByRole('button', { name: '设置两步验证' }).click()
-    await expect(dialog(page, '启用两步验证')).toBeVisible()
-    await button(page, '取消').click()
-    ok('安全性与登录', label, '仅说明与两步验证替代入口，未实现该登录方式或展示验证码')
+    const dlg = dialog(page, title)
+    await expect(dlg).toBeVisible()
+    await dlg.locator('footer').getByRole('button', { name: '关闭' }).click()
+    await expect(dlg).toBeHidden()
+    ok('安全性与登录', label, `打开真实「${title}」管理弹窗并关闭`)
   }
-  for (const [label, editor] of [['密码', '密码'], ['用于进行两步验证的电话号码', '电话'], ['辅助电话号码', '电话'], ['辅助邮箱', '辅助邮箱'], ['辅助联系人', '辅助邮箱']]) {
+  for (const [label, editor] of [['密码', '密码'], ['辅助邮箱', '辅助邮箱'], ['辅助联系人', '辅助邮箱']]) {
     await panel.getByText(label, { exact: true }).click()
     const form = dialog(page, `修改${editor}`)
     await form.getByRole('button', { name: '取消' }).click()
     await expect(form).toBeHidden()
-    ok('安全性与登录', label, `进入修改${editor}并取消${editor === '密码' ? '' : '；仅联系资料，不用于验证'}`)
+    ok('安全性与登录', label, `进入修改${editor}并取消`)
   }
   await panel.getByText('查看安全性活动').click()
   await expect(panel).toContainText('操作日志')
@@ -431,16 +442,20 @@ test('团队群组 · 成员、邀请入口、停用与恢复共享', async ({ s
   }
 })
 
-test('桌面系统设置 · 七个分类', async ({ signed: page }) => {
+test('桌面系统设置 · 八个分类（含桌面专属邮件服务）', async ({ signed: page }) => {
   await page.setViewportSize({ width: 1440, height: 960 })
   await button(page, '系统设置').click()
-  for (const [label, title] of [['默认宿主机', '默认部署宿主机'], ['终端偏好', 'Bash 终端'], ['模型供应商', '模型供应商'], ['模型分工', '模型分工'], ['界面与显示', '界面布局'], ['安全与登录', '账号安全'], ['同步与接入', '节点接入']]) {
+  for (const [label, title] of [['默认宿主机', '默认部署宿主机'], ['终端偏好', 'Bash 终端'], ['模型供应商', '模型供应商'], ['模型分工', '模型分工'], ['界面与显示', '界面布局'], ['安全与登录', '两步验证'], ['邮件服务', '邮件发信服务'], ['同步与接入', '节点接入']]) {
     const tab = page.getByRole('tab', { name: label })
     await tab.click()
     await expect(tab).toHaveAttribute('aria-selected', 'true')
     await expect(page.locator('.m3-settings-section-title').filter({ hasText: title })).toBeVisible()
     ok('桌面系统设置', label, `已选中并展示${title}`)
   }
+  // 手机视口下必须彻底隐藏「邮件服务」配置标签
+  await page.setViewportSize(mobile)
+  await expect(page.getByRole('tab', { name: '邮件服务' })).toBeHidden()
+  ok('手机系统设置', '邮件服务隐藏', '手机端不可见 SMTP 邮件配置')
 })
 
 

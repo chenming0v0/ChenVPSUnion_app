@@ -17,6 +17,7 @@ import MobileMore from './views/account/MobileMore'
 import { Audit } from './views/account/Audit'
 import { Settings } from './views/account/Settings'
 import { Auth } from './views/auth/Auth'
+import { LoginPromptModal } from './views/auth/LoginPromptModal'
 import { Notes, OfflineNotes } from './views/notes/Notes'
 import { Search } from './views/search/Search'
 import { Servers } from './views/servers/Servers'
@@ -212,6 +213,7 @@ function Shell() {
       {mobile && <MobileNav />}
       {adding && <ServerForm onClose={() => showAdd(false)} />}
       {search !== null && <Search addServer={add} initial={search} onClose={() => setSearch(null)} />}
+      <LoginPromptModal />
     </div>
   )
 }

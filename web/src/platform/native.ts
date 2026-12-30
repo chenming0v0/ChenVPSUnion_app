@@ -17,6 +17,20 @@ interface Credentials {
   email: string
   refreshToken: string
 }
+export interface BiometricStatus {
+  available: boolean
+  enrolled: boolean
+  hasKey: boolean
+  deviceModel: string
+}
+export interface OfflineCodesResult {
+  available: boolean
+  email?: string
+  code1?: string
+  code2?: string
+  remainingSeconds: number
+  windowSeconds: number
+}
 interface OfflinePlugin {
   status(): Promise<CacheStatus>
   configure(options: { serverUrl: string; locked?: boolean }): Promise<void>
@@ -25,6 +39,23 @@ interface OfflinePlugin {
   apply(options: OfflineData & { cursor: number; full: boolean }): Promise<void>
   read(): Promise<OfflineData>
   clear(options: { logout: boolean }): Promise<void>
+  biometricStatus(options: { email?: string }): Promise<BiometricStatus>
+  confirmBiometric(options?: { title?: string; subtitle?: string }): Promise<{ verified: boolean }>
+  registerBiometricKey(options: { email: string; challenge: string }): Promise<{
+    publicKey: string
+    signature: string
+    keyId: string
+    deviceModel: string
+  }>
+  signBiometricChallenge(options: { email: string; challenge: string }): Promise<{
+    signature: string
+    keyId: string
+  }>
+  deleteBiometricKey(options: { email: string }): Promise<void>
+  saveOfflineSeed(options: { email: string; seedBase64: string }): Promise<void>
+  getOfflineCodes(options?: { email?: string }): Promise<OfflineCodesResult>
+  saveTrustedDevice(options: { email: string; token: string }): Promise<void>
+  getTrustedDevice(options: { email: string }): Promise<{ token: string }>
 }
 
 export const android = Capacitor.getPlatform() === 'android'

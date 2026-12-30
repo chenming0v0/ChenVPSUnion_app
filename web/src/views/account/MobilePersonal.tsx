@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { segment, send } from '../../api/client'
 import { useAction, useRemote } from '../../api/hooks'
 import { can } from '../../api/permissions'
-import type { AuditEntry, Group, Session } from '../../api/types'
+import type { AuditEntry, Group, SecurityOverview, Session } from '../../api/types'
 import { AsyncState, Confirm, ErrorText, Panel } from '../../components/Common'
 import { searchText } from '../../components/format'
 import { Highlight } from '../../components/Highlight'
@@ -14,7 +14,15 @@ import { accountTime, languages } from './accountTime'
 import type { AccountPage } from './MobileAccount'
 import { MobileProfileEdit, type PersonalField } from './MobileProfileEdit'
 import { QrScanDialog } from '../auth/QrScanDialog'
-import { TwoFactor } from './Security'
+import {
+  BackupCodesDialog,
+  Email2FADialog,
+  OfflineCodeDialog,
+  PasskeyManager,
+  TrustedDevicesDialog,
+  TwoFactor,
+  TwoFactorHub,
+} from './Security'
 
 type Props = { page: 'profile' | 'security' | 'sync'; open: (page: AccountPage) => void; query: string }
 type Row = {
@@ -90,25 +98,30 @@ export default function MobilePersonal({ page, open, query }: Props) {
   const admin = can(user, 'team:admin')
   const groups = useRemote<Group[]>(page === 'profile' && admin ? '/groups' : null, revision)
   const sessions = useRemote<Session[]>(page !== 'profile' ? '/sessions' : null, revision)
+  const [secRev, setSecRev] = useState(0)
+  const security = useRemote<SecurityOverview>(page === 'security' ? '/auth/security' : null, revision + secRev)
   const audit = useRemote<AuditEntry[]>(page === 'security' && can(user, 'audit:read') ? '/audit' : null, revision)
   const [edit, setEdit] = useState<PersonalField>()
-  const [factor, showFactor] = useState(false)
+  const [factor, showFactor] = useState<'hub' | 'totp' | 'passkey' | 'offline' | 'backup' | 'email' | 'trusted' | null>(null)
   const [help, explain] = useState<{ title: string; text: string }>()
   const [targets, choose] = useState<Session[]>()
   const [category, inspect] = useState('')
   const [last, setLast] = useState('')
   const [scanOpen, setScanOpen] = useState(false)
   const action = useAction()
-  const enabled = user.twoFactorEnabled
+  const enabled = security.data ? security.data.twoFactorEnabled : user.twoFactorEnabled
+  const reloadSec = () => {
+    setSecRev(n => n + 1)
+    audit.reload()
+  }
   const team = groups.data?.find(group => group.id === user.groupId)?.name || user.groupId || '未分组'
   const scope = user.role === 'Owner'
     ? `已管理全部 ${hosts.length} 台主机（含今后新增）· 全部权限`
     : `当前可见 ${hosts.length} 台主机`
   const openTeam = () => admin ? open('team') : explain({ title: '角色与所属工作组', text: `${user.role} · ${team}。${scope}，如需调整权限，请联系管理员。` })
-  const configure = () => showFactor(true)
+  const configure = () => showFactor('hub')
   const devices = () => open('sync')
   const logs = () => open('logs')
-  const unsupported = (title: string) => explain({ title, text: `当前服务不支持${title}。登录仍需密码，可通过身份验证器增加第二步验证。` })
   const matches = (row: Row) => searchText(query, row.title, row.words, row.value)
   function list(rows: Row[], muted = false) {
     const filtered = rows.filter(matches)
@@ -128,19 +141,33 @@ export default function MobilePersonal({ page, open, query }: Props) {
     { icon: 'password', title: '辰林账号密码', words: '修改密码', value: '验证当前密码后修改', muted: true, field: 'password', click: () => setEdit('password') },
   ]
   const login: Row[] = [
-    { icon: 'shield', title: '两步验证', words: '2FA', sec: '2fa', click: configure,
-      badge: <span className={`m-acc-state-pill ${enabled ? 'green' : 'neutral'}`}><Icon name={enabled ? 'check_circle' : 'radio_button_unchecked'} /><span>{enabled ? '已开启' : '未开启 · 点击启用'}</span></span> },
-    { icon: 'pin', title: '安全码', value: '获取一次性验证码以验证您的身份', action: 'm-acc-gen-sec-code', click: () => enabled ? explain({ title: '安全码', text: '请在已绑定的身份验证器中查看动态验证码。控制台不会显示或代生成登录验证码。' }) : configure(), end: <span className="m-acc-seg-trail"><Icon name="open_in_new" /></span> },
+    { icon: 'shield', title: '两步验证', words: '2FA 2SV', sec: '2fa', click: configure,
+      badge: <span className={`m-acc-state-pill ${enabled ? 'green' : 'neutral'}`}><Icon name={enabled ? 'check_circle' : 'radio_button_unchecked'} /><span>{enabled ? '已开启 · 点击管理' : '未开启 · 点击启用'}</span></span> },
+    { icon: 'pin', title: '安全码（离线可用）', words: '离线验证码 10位', value: '生成 10 位一次性验证码，手机或平板断网也可使用', action: 'm-acc-gen-sec-code', click: () => showFactor('offline'), end: <span className="m-acc-seg-trail"><Icon name="open_in_new" /></span> },
     { icon: 'qr_code_scanner', title: '扫描登录', words: '扫码登录 二维码', value: '扫描电脑端登录二维码，一键授权登录控制台', action: 'm-acc-scan-login', click: () => setScanOpen(true), end: <span className="m-acc-seg-trail"><Icon name="chevron_right" /></span> },
-    { icon: 'passkey', title: '通行密钥和安全密钥', words: 'Passkey', value: '当前服务暂不支持', action: 'm-acc-manage-passkey', click: () => unsupported('通行密钥和安全密钥') },
+    { icon: 'passkey', title: '通行密钥和生物识别', words: 'Passkey 指纹 面容', value: `${security.data?.passkeys.length ?? 0} 个通行密钥（指纹 / 面容 / Windows Hello）`, action: 'm-acc-manage-passkey', click: () => security.data ? showFactor('passkey') : configure() },
     { icon: 'password', title: '密码', value: '验证当前密码后修改', field: 'password', click: () => setEdit('password') },
-    { icon: 'key_off', title: '尽可能跳过密码输入步骤', words: '无密码登录', sec: 'skip-password', value: '登录必须验证密码', click: () => unsupported('无密码登录') },
-    { icon: 'qr_code_2', title: '身份验证器', value: enabled ? '已绑定 TOTP 应用' : '尚未绑定 TOTP 应用', action: 'm-acc-gen-sec-code', click: configure },
-    { icon: 'smartphone', title: '客户端登录提示', words: '推送提示 设备提示', value: '查看已登录设备，不支持推送授权', page: 'manage-sync', click: devices },
-    { icon: 'sms', title: '用于进行两步验证的电话号码', value: '暂不支持短信验证，仅可设置联系电话', field: 'phone', click: () => setEdit('phone') },
-    { icon: 'phonelink_lock', title: '辅助电话号码', value: user.phone || '未设置', field: 'phone', click: () => setEdit('phone') },
+    { icon: 'key_off', title: '尽可能跳过密码输入步骤', words: '无密码登录 指纹免密', sec: 'skip-password',
+      value: security.data?.skipPasswordEnabled ? '已开启 · 登录优先使用通行密钥 / 生物指纹' : '已关闭 · 绑定通行密钥后可开启',
+      click: () => {
+        if (!security.data) { configure(); return }
+        if (!security.data.skipPasswordEnabled && !security.data.passkeys.length) {
+          showFactor('passkey')
+          return
+        }
+        void action.run(async () => {
+          await send('/auth/security', { skipPasswordEnabled: !security.data!.skipPasswordEnabled }, 'PATCH')
+          reloadSec()
+          notify(!security.data!.skipPasswordEnabled ? '已开启跳过密码步骤' : '已关闭跳过密码步骤')
+        })
+      },
+    },
+    { icon: 'qr_code_2', title: '身份验证器', words: 'TOTP', value: security.data?.totpEnabled ? '已绑定 TOTP 验证器应用' : '尚未绑定 TOTP 应用', action: 'm-acc-totp', click: () => showFactor('totp') },
+    { icon: 'smartphone', title: '客户端登录提示', words: '推送提示 设备提示 数字匹配', value: security.data?.prompt2faEnabled !== false ? `${security.data?.promptDeviceCount ?? 0} 部已登录设备可接收数字匹配提示` : '已关闭 · 点击前往设备管理', page: 'manage-sync', click: devices },
+    { icon: 'mark_email_read', title: '邮箱验证码', words: '邮件 2FA', value: security.data?.smtpReady ? (security.data.email2faEnabled ? `已开启 · 发送至 ${security.data.emailHint}` : '未开启 · 点击启用邮箱验证') : '请先在电脑端网页配置邮件发信服务', action: 'm-acc-email-2fa', click: () => security.data ? showFactor('email') : configure() },
     { icon: 'mail_outline', title: '辅助邮箱', value: user.backupEmail || '未设置', field: 'email', click: () => setEdit('backupEmail') },
-    { icon: '123', title: '备用验证码', value: '启用两步验证时仅显示一次', action: 'm-acc-show-backup-codes', click: () => explain({ title: '备用验证码', text: '完成两步验证绑定时，请将备用码保存到安全位置。每个码只能使用一次，已签发的码无法再次查看。' }) },
+    { icon: '123', title: '备用验证码', words: '8位 恢复码', value: `${security.data?.backupCodeCount ?? 0} 个可用的 8 位一次性验证码`, action: 'm-acc-show-backup-codes', click: () => security.data ? showFactor('backup') : configure() },
+    { icon: 'devices', title: '30 天信任设备', words: '免重登 信任设备', value: `当前共 ${security.data?.trustedDevices.length ?? 0} 台免二次验证设备`, action: 'm-acc-trusted-devices', click: () => security.data ? showFactor('trusted') : configure() },
   ]
   const grouped = deviceGroups(sessions.data ?? [])
   const selected = grouped.find(([label]) => label === category)?.[1]
@@ -246,7 +273,7 @@ export default function MobilePersonal({ page, open, query }: Props) {
         <div className="m-acc-section-head" style={{ paddingTop: 4 }}><div className="m-acc-section-sub">其他登录选项与联系方式</div></div>
         <div className="m-acc-tag-strip">
           {visibleOptions.map(([icon, opt, label]) => <button key={opt} type="button" className="m-acc-outline-tag" data-action="m-acc-add-login-opt" data-opt={opt}
-            onClick={() => opt === '辅助联系人' ? setEdit('backupEmail') : unsupported(opt)}><Icon name={icon} /><span>{label}</span></button>)}
+            onClick={() => opt === '辅助联系人' ? setEdit('backupEmail') : security.data ? showFactor('passkey') : configure()}><Icon name={icon} /><span>{label}</span></button>)}
         </div>
       </>}
       {(!query || visibleSecurityDevices.length > 0) && <>
@@ -275,7 +302,13 @@ export default function MobilePersonal({ page, open, query }: Props) {
     </>}
     {edit && <MobileProfileEdit field={edit} close={() => setEdit(undefined)} />}
     {scanOpen && <QrScanDialog onClose={() => setScanOpen(false)} />}
-    {factor && <TwoFactor onClose={() => { showFactor(false); audit.reload() }} />}
+    {factor === 'hub' && <TwoFactorHub onClose={() => { showFactor(null); reloadSec() }} />}
+    {factor === 'totp' && <TwoFactor onClose={() => showFactor(null)} onChanged={reloadSec} />}
+    {factor === 'offline' && <OfflineCodeDialog email={user.email} allowRotate onClose={() => showFactor(null)} />}
+    {factor === 'passkey' && security.data && <PasskeyManager overview={security.data} onChanged={reloadSec} onClose={() => showFactor(null)} />}
+    {factor === 'backup' && security.data && <BackupCodesDialog overview={security.data} onChanged={reloadSec} onClose={() => showFactor(null)} />}
+    {factor === 'email' && security.data && <Email2FADialog overview={security.data} onChanged={reloadSec} onClose={() => showFactor(null)} />}
+    {factor === 'trusted' && security.data && <TrustedDevicesDialog devices={security.data.trustedDevices} onChanged={reloadSec} onClose={() => showFactor(null)} />}
     {help && <Panel title={help.title} kind="dialog" onClose={() => explain(undefined)}>
       <div className="panel-body stack"><p>{help.text}</p></div>
       <footer className="actions"><Button variant="text" onClick={() => explain(undefined)}>关闭</Button>

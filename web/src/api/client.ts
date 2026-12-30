@@ -6,6 +6,7 @@ export class RequestError extends Error {
     message: string,
     readonly status: number,
     readonly code = '',
+    readonly data?: Record<string, unknown>,
   ) {
     super(message)
   }
@@ -49,10 +50,13 @@ function checkSession(expected: number) {
 
 export async function acceptSession(result: LoginResult, expected = generation): Promise<Profile> {
   checkSession(expected)
-  const { user, settings, siteTitle, accessToken, refreshToken } = result
+  const { user, settings, siteTitle, accessToken, refreshToken, trustedDeviceToken } = result
   if (android) {
     if (!refreshToken || !accessToken) throw new Error('控制端未签发安卓凭据')
     await nativeWrite(() => offline.saveSession({ email: user.email, refreshToken }))
+    if (trustedDeviceToken) {
+      await nativeWrite(() => offline.saveTrustedDevice({ email: user.email, token: trustedDeviceToken }))
+    }
     checkSession(expected)
     access = accessToken
   }
@@ -102,6 +106,17 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
   const headers = new Headers({ Accept: 'application/json' })
   if (method !== 'GET') headers.set('Content-Type', 'application/json')
   if (android && !anonymous && token) headers.set('Authorization', `Bearer ${token}`)
+  if (android && (path === '/auth/login' || path === '/auth/passkey/login/finish') && body && typeof body === 'object') {
+    const emailVal = String((body as Record<string, unknown>).email || '').trim()
+    if (emailVal) {
+      try {
+        const td = await offline.getTrustedDevice({ email: emailVal })
+        if (td?.token) headers.set('X-CVU-Trusted-Device', td.token)
+      } catch {
+        /* continue without trusted header */
+      }
+    }
+  }
   const controller = new AbortController()
   const cancel = () => controller.abort()
   signal?.throwIfAborted()
@@ -157,7 +172,12 @@ export async function request<T>(path: string, options: Options = {}): Promise<T
     throw new RequestError(`控制端响应格式异常（${response.status}）`, response.status)
   }
   if (!response.ok)
-    throw new RequestError(data?.error || `请求失败（${response.status}）`, response.status, data?.code)
+    throw new RequestError(
+      data?.error || `请求失败（${response.status}）`,
+      response.status,
+      data?.code,
+      data && typeof data === 'object' ? (data as Record<string, unknown>) : undefined,
+    )
   return data as T
 }
 

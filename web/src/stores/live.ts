@@ -48,6 +48,7 @@ export function useLiveServers() {
             const { type } = JSON.parse(text)
             if (type === 'servers') void reload()
             if (type === 'permissions') void refreshAll(true).catch((error) => notify(message(error)))
+            if (type === 'auth_prompt') useApp.setState((state) => ({ promptRevision: state.promptRevision + 1 }))
             if (type === 'notes') {
               void reload()
               const user = useApp.getState().profile?.user

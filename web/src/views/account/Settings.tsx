@@ -1,8 +1,9 @@
 import { DefaultHost } from './DefaultHost'
 import { useEffect, useRef, useState } from 'react'
 import { message, send } from '../../api/client'
-import { useAction, useMobile } from '../../api/hooks'
+import { useAction, useMobile, useRemote } from '../../api/hooks'
 import { can, canAddServer } from '../../api/permissions'
+import type { SecurityOverview } from '../../api/types'
 import { Confirm, ErrorText } from '../../components/Common'
 import { searchText, time } from '../../components/format'
 import { Button, Field, Icon, Submit, Toggle } from '../../components/md'
@@ -12,7 +13,16 @@ import { configure, navigate, notify, refreshAll, useApp, useProfile, useRevisio
 import { openTab } from '../../stores/terminal'
 import { Providers } from '../models/Providers'
 import { Routing } from '../models/Routing'
-import { DeviceSessions, TwoFactor } from './Security'
+import { MailSettings } from './MailSettings'
+import {
+  BackupCodesDialog,
+  DeviceSessions,
+  Email2FADialog,
+  OfflineCodeDialog,
+  PasskeyManager,
+  TrustedDevicesDialog,
+  TwoFactor,
+} from './Security'
 
 function AndroidSettings() {
   const { user } = useProfile()
@@ -114,9 +124,9 @@ function AndroidSettings() {
   )
 }
 
-type SettingsTabId = 'ai' | 'ai-routing' | 'hosts' | 'terminal' | 'display' | 'security' | 'sync'
+type SettingsTabId = 'ai' | 'ai-routing' | 'hosts' | 'terminal' | 'display' | 'security' | 'mail' | 'sync'
 
-const settingsTabs: { id: SettingsTabId; icon: string; label: string }[] = [
+const baseSettingsTabs: { id: SettingsTabId; icon: string; label: string }[] = [
   { id: 'hosts', icon: 'dns', label: '默认宿主机' },
   { id: 'terminal', icon: 'terminal', label: '终端偏好' },
   { id: 'ai', icon: 'hub', label: '模型供应商' },
@@ -126,7 +136,15 @@ const settingsTabs: { id: SettingsTabId; icon: string; label: string }[] = [
   { id: 'sync', icon: 'cloud_sync', label: '同步与接入' },
 ]
 
-function SettingsTabs({ active, onSelect }: { active: SettingsTabId; onSelect: (id: SettingsTabId) => void }) {
+function SettingsTabs({
+  tabs,
+  active,
+  onSelect,
+}: {
+  tabs: { id: SettingsTabId; icon: string; label: string }[]
+  active: SettingsTabId
+  onSelect: (id: SettingsTabId) => void
+}) {
   const track = useRef<HTMLDivElement>(null)
   const drag = useRef<{ startX: number; startScroll: number; moved: boolean } | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -172,7 +190,7 @@ function SettingsTabs({ active, onSelect }: { active: SettingsTabId; onSelect: (
           setDragging(false)
         }}
       >
-        {settingsTabs.map((item) => (
+        {tabs.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -200,7 +218,22 @@ export function Settings({ addServer }: { addServer: () => void }) {
   const { user, settings } = useProfile()
   const allServers = useServers()
   const servers = can(user, 'bash:exec') ? allServers : []
-  const [tab, setTab] = useState<SettingsTabId>(useApp.getState().target.settingsTab || 'hosts')
+  const canShowMailTab = !mobile && !android && can(user, 'team:admin')
+  const visibleTabs = canShowMailTab
+    ? [
+        ...baseSettingsTabs.slice(0, 6),
+        { id: 'mail' as const, icon: 'mail', label: '邮件服务' },
+        ...baseSettingsTabs.slice(6),
+      ]
+    : baseSettingsTabs
+  const initialTab = useApp.getState().target.settingsTab || 'hosts'
+  const [tab, setTab] = useState<SettingsTabId>(initialTab === 'mail' && !canShowMailTab ? 'hosts' : initialTab)
+  const [secRev, setSecRev] = useState(0)
+  const security = useRemote<SecurityOverview>(tab === 'security' ? '/auth/security' : null, useRevision() + secRev)
+  const reloadSecurity = () => setSecRev((n) => n + 1)
+  useEffect(() => {
+    if (tab === 'mail' && !canShowMailTab) setTab('hosts')
+  }, [tab, canShowMailTab])
   const [hostQuery, setHostQuery] = useState('')
   const [defaultServerId, choose] = useState(settings.defaultServerId || '')
   const [autoOpen, setAuto] = useState(settings.autoOpen)
@@ -219,7 +252,8 @@ export function Settings({ addServer }: { addServer: () => void }) {
       return true
     }
   })
-  const [modal, show] = useState<'device' | 'totp' | null>(null)
+  const [modal, show] = useState<'device' | 'totp' | 'passkey' | 'offline' | 'backup' | 'email' | 'trusted' | null>(null)
+  const secAction = useAction()
   const action = useAction()
   const syncAction = useAction()
   const validHost = servers.some((item) => item.id === defaultServerId)
@@ -272,11 +306,11 @@ export function Settings({ addServer }: { addServer: () => void }) {
         </div>
       )}
 
-      <SettingsTabs active={tab} onSelect={setTab} />
+      <SettingsTabs tabs={visibleTabs} active={tab} onSelect={setTab} />
 
-      {tab === 'ai' || tab === 'ai-routing' ? (
+      {tab === 'ai' || tab === 'ai-routing' || (tab === 'mail' && canShowMailTab) ? (
         <div className="d-settings-grid">
-          {tab === 'ai' ? <Providers /> : <Routing manage={() => setTab('ai')} />}
+          {tab === 'ai' ? <Providers /> : tab === 'ai-routing' ? <Routing manage={() => setTab('ai')} /> : <MailSettings />}
         </div>
       ) : <form
         className="d-settings-grid"
@@ -498,40 +532,168 @@ export function Settings({ addServer }: { addServer: () => void }) {
         {tab === 'security' && (
           <section className="m3-settings-card">
             <div className="m3-settings-section-head">
-              <div>
-                <h3 className="m3-settings-section-title">
-                  <Icon name="shield" />
-                  <span>账号安全与登录会话</span>
-                </h3>
-                <p className="m3-settings-section-desc">
-                  当前账号：{user.name}（{user.role} · {user.email}）
-                </p>
+              <div className="m3-settings-section-heading">
+                <h2 className="m3-settings-section-title">两步验证与安全中心</h2>
+                <div className="m3-settings-section-desc">
+                  当前登录账号：{user.name}（{user.role} · {user.email}）· 30 天信任设备免重登，异常登录自动拦截
+                </div>
+              </div>
+              <div className="ai-gw-head-acts">
+                <span className={`status-pill ${user.twoFactorEnabled ? 'ok' : 'neutral'}`}>
+                  {user.twoFactorEnabled ? '两步验证已开启' : '未开启两步验证'}
+                </span>
+                {security.data && (
+                  <button
+                    type="button"
+                    className={`m3-tool-btn ${security.data.twoFactorEnabled ? 'outlined' : 'primary'}`}
+                    disabled={secAction.busy}
+                    onClick={() =>
+                      void secAction.run(async () => {
+                        const next = !security.data!.twoFactorEnabled
+                        await send('/auth/security', { twoFactorEnabled: next }, 'PATCH')
+                        useApp.setState((s) =>
+                          s.profile
+                            ? { profile: { ...s.profile, user: { ...s.profile.user, twoFactorEnabled: next } } }
+                            : {},
+                        )
+                        reloadSecurity()
+                        notify(next ? '已开启两步验证' : '已关闭两步验证')
+                      })
+                    }
+                  >
+                    <Icon name={security.data.twoFactorEnabled ? 'shield' : 'verified_user'} />
+                    <span>{security.data.twoFactorEnabled ? '关闭两步验证' : '开启两步验证'}</span>
+                  </button>
+                )}
               </div>
             </div>
 
             <div className="m3-settings-toggle-grid cols-2">
-              <div className="m3-settings-toggle-card">
-                <div>
-                  <div className="m3-settings-field-label">两步验证（2FA / TOTP）</div>
-                  <div className="m3-settings-field-help">
-                    {user.twoFactorEnabled ? '已启用验证器与备用码' : '登录时额外验证一次动态码'}
+              <div className="m3-settings-toggle-card is-stack">
+                <div className="d-sec-card-top">
+                  <span className="d-sec-ico"><Icon name="fingerprint" /></span>
+                  <div className="grow">
+                    <div className="m3-settings-field-label">通行密钥与生物识别</div>
+                    <div className="m3-settings-field-help">
+                      已绑定 {security.data?.passkeys.length ?? 0} 个（支持指纹 / Windows Hello 一步免密登录）
+                    </div>
                   </div>
+                  <button type="button" className="m3-tool-btn sm outlined" disabled={!security.data} onClick={() => show('passkey')}>管理</button>
                 </div>
-                <Button onClick={() => show('totp')}>
-                  {user.twoFactorEnabled ? '关闭两步验证' : '启用两步验证'}
-                </Button>
+                {security.data && (
+                  <div className="d-sec-inline-switch">
+                    <span className="m3-settings-field-help">尽可能跳过密码输入步骤</span>
+                    <md-switch
+                      aria-label="尽可能跳过密码输入步骤"
+                      selected={security.data.skipPasswordEnabled}
+                      disabled={secAction.busy || (!security.data.skipPasswordEnabled && !security.data.passkeys.length)}
+                      onChange={() =>
+                        void secAction.run(async () => {
+                          await send('/auth/security', { skipPasswordEnabled: !security.data!.skipPasswordEnabled }, 'PATCH')
+                          reloadSecurity()
+                        })
+                      }
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="m3-settings-toggle-card is-stack">
+                <div className="d-sec-card-top">
+                  <span className="d-sec-ico green"><Icon name="smartphone" /></span>
+                  <div className="grow">
+                    <div className="m3-settings-field-label">客户端登录提示（数字匹配）</div>
+                    <div className="m3-settings-field-help">
+                      向 {security.data?.promptDeviceCount ?? 0} 部已登录设备发送数字匹配提示
+                    </div>
+                  </div>
+                  {security.data && (
+                    <md-switch
+                      aria-label="客户端登录提示"
+                      selected={security.data.prompt2faEnabled}
+                      disabled={secAction.busy}
+                      onChange={() =>
+                        void secAction.run(async () => {
+                          await send('/auth/security', { prompt2faEnabled: !security.data!.prompt2faEnabled }, 'PATCH')
+                          reloadSecurity()
+                        })
+                      }
+                    />
+                  )}
+                </div>
+                <div className="d-sec-inline-switch">
+                  <span className="m3-settings-field-help">查看并管理所有已登录设备会话</span>
+                  <button type="button" className="m3-tool-btn sm outlined" onClick={() => show('device')}>管理设备</button>
+                </div>
               </div>
 
               <div className="m3-settings-toggle-card">
-                <div>
-                  <div className="m3-settings-field-label">活跃设备会话</div>
-                  <div className="m3-settings-field-help">查看并撤销其他浏览器或手机端的登录会话</div>
+                <span className="d-sec-ico purple"><Icon name="pin" /></span>
+                <div className="grow">
+                  <div className="m3-settings-field-label">安全码（离线 10 位验证码）</div>
+                  <div className="m3-settings-field-help">每 15 分钟滚动生成 2 组验证码，断网离线可用</div>
                 </div>
-                <Button variant="outline" onClick={() => show('device')}>
-                  管理设备
-                </Button>
+                <button type="button" className="m3-tool-btn sm outlined" onClick={() => show('offline')}>查看安全码</button>
+              </div>
+
+              <div className="m3-settings-toggle-card">
+                <span className="d-sec-ico amber"><Icon name="qr_code_2" /></span>
+                <div className="grow">
+                  <div className="m3-settings-field-label">身份验证器（TOTP）</div>
+                  <div className="m3-settings-field-help">
+                    {security.data?.totpEnabled ? '已绑定 TOTP 验证器应用' : '尚未绑定 Google Authenticator 等应用'}
+                  </div>
+                </div>
+                <button type="button" className="m3-tool-btn sm outlined" onClick={() => show('totp')}>
+                  {security.data?.totpEnabled ? '管理 / 关闭' : '绑定验证器'}
+                </button>
+              </div>
+
+              <div className="m3-settings-toggle-card is-stack">
+                <div className="d-sec-card-top">
+                  <span className="d-sec-ico"><Icon name="mail" /></span>
+                  <div className="grow">
+                    <div className="m3-settings-field-label">邮箱验证码</div>
+                    <div className="m3-settings-field-help">
+                      {security.data?.smtpReady
+                        ? `发往 ${security.data.emailHint}`
+                        : canShowMailTab
+                          ? '尚未启用 SMTP 邮件发信服务'
+                          : '请在电脑端网页配置邮件发信服务'}
+                    </div>
+                  </div>
+                  <button type="button" className="m3-tool-btn sm outlined" disabled={!security.data} onClick={() => show('email')}>设置</button>
+                </div>
+                {canShowMailTab && (
+                  <div className="d-sec-inline-switch">
+                    <span className="m3-settings-field-help">SMTP 发信服务配置</span>
+                    <button type="button" className="m3-tool-btn sm tonal" onClick={() => setTab('mail')}>配置邮件服务</button>
+                  </div>
+                )}
+              </div>
+
+              <div className="m3-settings-toggle-card">
+                <span className="d-sec-ico green"><Icon name="123" /></span>
+                <div className="grow">
+                  <div className="m3-settings-field-label">备用验证码（8 位）</div>
+                  <div className="m3-settings-field-help">
+                    剩余 {security.data?.backupCodeCount ?? 0} 个可用的一次性应急验证码
+                  </div>
+                </div>
+                <button type="button" className="m3-tool-btn sm outlined" disabled={!security.data} onClick={() => show('backup')}>管理备用码</button>
               </div>
             </div>
+
+            <div className="m3-settings-toggle-card">
+              <div>
+                <div className="m3-settings-field-label">30 天信任设备（免二次验证）</div>
+                <div className="m3-settings-field-help">
+                  当前共 {security.data?.trustedDevices.length ?? 0} 台已信任设备；高风险异常登录仍会被风控拦截
+                </div>
+              </div>
+              <button type="button" className="m3-tool-btn sm outlined" disabled={!security.data} onClick={() => show('trusted')}>管理信任设备</button>
+            </div>
+            <ErrorText text={secAction.error || security.error} />
           </section>
         )}
 
@@ -585,7 +747,25 @@ export function Settings({ addServer }: { addServer: () => void }) {
       </form>}
 
       {modal === 'device' && <DeviceSessions onClose={() => show(null)} />}
-      {modal === 'totp' && <TwoFactor onClose={() => show(null)} />}
+      {modal === 'totp' && <TwoFactor onClose={() => show(null)} onChanged={reloadSecurity} />}
+      {modal === 'passkey' && security.data && (
+        <PasskeyManager overview={security.data} onChanged={reloadSecurity} onClose={() => show(null)} />
+      )}
+      {modal === 'offline' && <OfflineCodeDialog email={user.email} allowRotate onClose={() => show(null)} />}
+      {modal === 'backup' && security.data && (
+        <BackupCodesDialog overview={security.data} onChanged={reloadSecurity} onClose={() => show(null)} />
+      )}
+      {modal === 'email' && security.data && (
+        <Email2FADialog
+          overview={security.data}
+          onChanged={reloadSecurity}
+          onGoMailSettings={canShowMailTab ? () => setTab('mail') : undefined}
+          onClose={() => show(null)}
+        />
+      )}
+      {modal === 'trusted' && security.data && (
+        <TrustedDevicesDialog devices={security.data.trustedDevices} onChanged={reloadSecurity} onClose={() => show(null)} />
+      )}
     </section>
   )
 }

@@ -104,6 +104,8 @@ func param(r *http.Request, key string) string { return chi.URLParam(r, key) }
 
 type endpoint func(http.ResponseWriter, *http.Request, principal) (any, error)
 
+var errWritten = errors.New("response already written")
+
 func (a *App) handle(fn endpoint, public bool) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var p principal
@@ -114,8 +116,23 @@ func (a *App) handle(fn endpoint, public bool) http.HandlerFunc {
 				reject(w, err)
 				return
 			}
+			// 活跃 Web 30 天会话滑动续期（每 24 小时续期一次，永不无故掉登录）
+			if p.interactive() && p.Remember && !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
+				now := time.Now().Unix()
+				if now-p.LastSeen > 86400 {
+					nextExp := now + int64(webTTL.Seconds())
+					if _, e := a.db.Exec(`UPDATE sessions SET expires=?,last_seen_at=? WHERE id=?`, nextExp, now, p.Session); e == nil {
+						if c, ce := r.Cookie("cvu_session"); ce == nil && c.Value != "" {
+							a.setCookieWithAge(w, r, c.Value, int(webTTL.Seconds()))
+						}
+					}
+				}
+			}
 		}
 		data, err := fn(w, r, p)
+		if errors.Is(err, errWritten) {
+			return
+		}
 		if err != nil {
 			reject(w, err)
 			return
@@ -140,11 +157,32 @@ func (a *App) Handler() http.Handler {
 		r.Post("/auth/refresh", a.handle(a.refresh, true))
 		r.Post("/auth/qr/create", a.handle(a.qrCreate, true))
 		r.Post("/auth/qr/poll", a.handle(a.qrPoll, true))
+		r.Post("/auth/2fa/verify", a.handle(a.verifyTwoFactor, true))
+		r.Post("/auth/2fa/email/send", a.handle(a.sendEmailChallengeCode, true))
+		r.Post("/auth/2fa/prompt/poll", a.handle(a.pollPromptChallenge, true))
+		r.Post("/auth/passkey/login/begin", a.handle(a.passkeyLoginBegin, true))
+		r.Post("/auth/passkey/login/finish", a.handle(a.passkeyLoginFinish, true))
 		r.Post("/agent/enroll", a.handle(a.enroll, true))
 		auth := func(fn endpoint) http.HandlerFunc { return a.handle(fn, false) }
 		r.Post("/auth/logout", auth(a.logout))
 		r.Post("/auth/qr/scan", auth(a.qrScan))
 		r.Post("/auth/qr/confirm", auth(a.qrConfirm))
+		r.Get("/auth/security", auth(a.securityOverview))
+		r.Patch("/auth/security", auth(a.updateSecuritySettings))
+		r.Get("/auth/2fa/prompts", auth(a.listPendingPrompts))
+		r.Post("/auth/2fa/prompt/respond", auth(a.respondPromptChallenge))
+		r.Get("/auth/offline-code/seed", auth(a.getOfflineCodeSeed))
+		r.Post("/auth/offline-code/rotate", auth(a.rotateOfflineCodeSeed))
+		r.Post("/auth/backup-codes/regenerate", auth(a.regenerateBackupCodes))
+		r.Delete("/auth/trusted-devices", auth(a.clearTrustedDevices))
+		r.Delete("/auth/trusted-devices/{id}", auth(a.removeTrustedDevice))
+		r.Get("/auth/passkey", auth(a.listPasskeys))
+		r.Post("/auth/passkey/register/begin", auth(a.passkeyRegisterBegin))
+		r.Post("/auth/passkey/register/finish", auth(a.passkeyRegisterFinish))
+		r.Delete("/auth/passkey/{id}", auth(a.deletePasskey))
+		r.Get("/settings/mail", auth(a.getMailSettings))
+		r.Put("/settings/mail", auth(a.saveMailSettings))
+		r.Post("/settings/mail/test", auth(a.testMailSettings))
 		r.Get("/me", auth(a.me))
 		r.Patch("/me", auth(a.updateProfile))
 		r.Get("/navigation", auth(a.navigation))

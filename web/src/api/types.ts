@@ -37,6 +37,76 @@ export interface Profile {
 export interface LoginResult extends Profile {
   accessToken?: string
   refreshToken?: string
+  trustedDeviceToken?: string
+}
+export type TwoFactorMethod = 'prompt' | 'passkey' | 'totp' | 'offline_code' | 'email' | 'backup'
+export interface LoginChallenge {
+  challengeToken: string
+  methods: TwoFactorMethod[]
+  defaultMethod: TwoFactorMethod
+  promptNumber: number
+  promptDevices: string[]
+  emailHint: string
+  riskLevel: 'low' | 'medium' | 'high'
+  riskScore: number
+  riskReasons: string[]
+  expiresIn: number
+}
+export interface PendingPrompt {
+  id: string
+  choices: number[]
+  riskLevel: 'low' | 'medium' | 'high'
+  riskScore: number
+  riskReasons: string[]
+  device: string
+  ip: string
+  createdAt: string
+  expiresIn: number
+}
+export interface PasskeyItem {
+  id: string
+  name: string
+  kind: 'webauthn' | 'android_biometric'
+  transports: string
+  createdAt: string
+  lastUsedAt: string
+}
+export interface TrustedDeviceItem {
+  id: string
+  device: string
+  ip: string
+  createdAt: string
+  lastUsedAt: string
+  expiresAt: string
+  current: boolean
+}
+export interface SecurityOverview {
+  twoFactorEnabled: boolean
+  twoFactorSince: string
+  skipPasswordEnabled: boolean
+  prompt2faEnabled: boolean
+  email2faEnabled: boolean
+  totpEnabled: boolean
+  offlineCodeReady: boolean
+  backupCodeCount: number
+  promptDeviceCount: number
+  smtpReady: boolean
+  emailHint: string
+  passkeys: PasskeyItem[]
+  trustedDevices: TrustedDeviceItem[]
+}
+export interface MailSettingsConfig {
+  enabled: boolean
+  host: string
+  port: number
+  security: 'ssl' | 'starttls' | 'none'
+  username: string
+  hasPassword?: boolean
+  password?: string
+  clearPassword?: boolean
+  fromName: string
+  fromEmail: string
+  riskAlertEnabled: boolean
 }
 export interface Session {
   id: string

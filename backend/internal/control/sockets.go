@@ -109,7 +109,7 @@ func (a *App) events(w http.ResponseWriter, r *http.Request) {
 	h := a.hub
 	ch := make(chan notice, 32)
 	h.mu.Lock()
-	h.listeners[ch] = struct{}{}
+	h.listeners[ch] = p.ID
 	h.mu.Unlock()
 	defer func() { h.mu.Lock(); delete(h.listeners, ch); h.mu.Unlock() }()
 	ticker := time.NewTicker(15 * time.Second)
@@ -134,6 +134,15 @@ func (a *App) events(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		if n.kind == "access" {
+			continue
+		}
+		if n.kind == "auth_prompt" {
+			write, cancel := context.WithTimeout(ctx, 5*time.Second)
+			err = wsjson.Write(write, conn, M{"type": "auth_prompt"})
+			cancel()
+			if err != nil {
+				return
+			}
 			continue
 		}
 		if n.kind != "" && (!p.host(n.host) || (n.kind == "notes" && !p.can("notes:read")) || (n.kind == "servers" && !p.can("server:read"))) {
