@@ -77,8 +77,7 @@
     animation: mSubCardRipple 0.54s linear both;
     will-change: transform, opacity;
   }
-  .m-acc-page-layer.is-sub-in .m-acc-scroll .m3-m-mgmt-shell > .m-prov-list,
-  .m-acc-page-layer.is-sub-in .m-acc-scroll .m3-m-mgmt-shell > .model-session {
+  .m-acc-page-layer.is-sub-in .m-acc-scroll .m3-m-mgmt-shell > .m-prov-list {
     animation: none;
   }
   .m-acc-page-layer.is-sub-in .m-acc-scroll .m3-m-mgmt-shell > :nth-child(2),

@@ -73,7 +73,7 @@ export function Editor({ initial, provider, save, close }: { initial: Model; pro
       {tab === i && <Icon name={['inventory_2','tune','handyman'][i]} />}<span>{label}</span></button>)}</div>
     <div className="m-medit-scroll" key={tab}>
       {tab === 0 && <div className="m-medit-basic">
-        <label className={`m-medit-outlined ${initial.id ? 'is-readonly' : ''}`}><span className="m-medit-outlined-lbl">模型 ID</span><input className="m-medit-outlined-inp mono" readOnly={!!initial.id} value={m.id} placeholder="如：gemini-2.5-flash" onChange={e => set({ ...m, id: e.target.value })} /></label>
+        <label className={`m-medit-outlined ${initial.id ? 'is-readonly' : ''}`}><span className="m-medit-outlined-lbl">模型 ID</span><input className="m-medit-outlined-inp mono" readOnly={!!initial.id} value={m.id} placeholder="输入模型 ID" onChange={e => set({ ...m, id: e.target.value })} /></label>
         <label className="m-medit-outlined"><span className="m-medit-outlined-lbl">模型名称</span><input className="m-medit-outlined-inp" value={m.name ?? initial.id} placeholder="输入模型显示名称" onChange={e => set({ ...m, name: e.target.value })} /></label>
         {group('模型类型', ['聊天','图像','嵌入'], [m.type || '聊天'], type => set({ ...m, type }))}
         {group('输入模态', ['文本','图像'], inputs, v => set({ ...m, inputs: toggle(inputs, v) }))}

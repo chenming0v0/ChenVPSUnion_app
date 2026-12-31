@@ -3,7 +3,7 @@ import { Icon } from '../../components/md'
 import { Confirm } from '../../components/Common'
 import { formats, formatLabel, newModel, newProvider, type Model, type Provider } from './catalog'
 import { useModels } from './ModelContext'
-import { Action, Brand, SessionInfo, Sheet, Summary, Switch, useDismiss } from './Parts'
+import { Action, Brand, Sheet, Summary, Switch, useDismiss } from './Parts'
 import { Editor, Pairs } from './Editor'
 
 function Format({ provider, change, mobile }: { provider: Provider; change: (format: string) => void; mobile: boolean }) {
@@ -38,7 +38,7 @@ function Connection({ p, change, mobile, available, adding }: {
         placeholder="本地免鉴权可留空" value={p.key} onChange={e => change({ key: e.target.value })} />
       <Action label={visible ? '隐藏密钥' : '查看密钥'} cls={mobile ? 'm-prov-inline-ico' : 'ai-key-eye-btn'} icon={visible ? 'visibility_off' : 'visibility'} run={() => reveal(!visible)} />
     </div></div>
-  const url = <input type="text" aria-label="Base URL" autoComplete="off" spellCheck={false} className={`${mobile ? 'tf-input' : 'ai-gw-input'} mono`} value={p.baseUrl} onChange={e => change({ baseUrl: e.target.value })} placeholder="http://127.0.0.1:3425" />
+  const url = <input type="text" aria-label="Base URL" autoComplete="off" spellCheck={false} className={`${mobile ? 'tf-input' : 'ai-gw-input'} mono`} value={p.baseUrl} onChange={e => change({ baseUrl: e.target.value })} placeholder="https://api.example.com/v1" />
   if (!mobile) return <div className="ai-gw-form"><label className="ai-gw-field"><span className="ai-gw-label">Base URL</span>{url}</label>{format}{key}</div>
   function toggle(field: 'enabled' | 'cache' | 'balance', label: string) {
     return <div className={`m-prov-switch-row ${field === 'balance' ? 'is-divider' : ''}`}><span className="m-prov-switch-title">{label}</span>
@@ -47,7 +47,7 @@ function Connection({ p, change, mobile, available, adding }: {
   return <div className="m-prov-form-stack">
     <div className="tf-card">{toggle('enabled', '是否启用')}</div>
     <div className="tf-card">
-      <label className="tf-field"><span className="tf-label">名称</span><input className="tf-input" value={p.name} placeholder="如：辰林网关" onChange={e => change({ name: e.target.value })} /></label>
+      <label className="tf-field"><span className="tf-label">名称</span><input className="tf-input" value={p.name} placeholder="输入提供商名称" onChange={e => change({ name: e.target.value })} /></label>
       {format}{key}
       <div className="tf-field is-last"><span className="tf-label">API Base Url</span><div className="m-prov-inline-input">{url}
         {!adding && <Action label="可用模型" icon="sync" run={available} cls="m-prov-inline-ico" />}</div></div>
@@ -60,12 +60,13 @@ function AddProvider({ close, open }: { close: () => void; open: (id: string) =>
   const [draft, update] = useState(newProvider)
   const [error, setError] = useState('')
   function submit() {
-    if (!draft.name.trim() || !/^https?:\/\//i.test(draft.baseUrl) || !URL.canParse(draft.baseUrl)) return setError('请填写名称和有效的 HTTP 或 HTTPS 地址')
-    save({ ...draft, name: draft.name.trim(), baseUrl: draft.baseUrl.trim() })
+    const baseUrl = draft.baseUrl.trim()
+    if (!draft.name.trim() || !/^https?:\/\//i.test(baseUrl) || !URL.canParse(baseUrl)) return setError('请填写名称和有效的 HTTP 或 HTTPS 地址')
+    save({ ...draft, name: draft.name.trim(), baseUrl })
     close(); open(draft.id)
   }
   return <Sheet title="添加模型供应商" close={close} cls="provider-create"><div className="m-prov-sheet-head"><span className="m-prov-sheet-title">添加模型供应商</span></div>
-    <div className="provider-fields"><Connection mobile adding p={draft} change={values => update({ ...draft, ...values })} available={close} /><SessionInfo /></div>
+    <div className="provider-fields"><Connection mobile adding p={draft} change={values => update({ ...draft, ...values })} available={close} /></div>
     {error && <p role="alert">{error}</p>}
     <div className="m-medit-foot"><button className="m-medit-cancel-btn" onClick={close}>取消</button><button className="m-medit-save-btn" onClick={submit}>添加供应商</button></div>
   </Sheet>
@@ -79,13 +80,13 @@ function Available({ p, change, close }: { p: Provider; change: (models: Model[]
   }
   return <Sheet title="可用模型" close={close}>
     <div className="m-prov-sheet-head"><span className="m-prov-sheet-title">可用模型</span><div className="m-prov-sheet-head-acts">
-      <button type="button" className="m-prov-sheet-all" onClick={() => add(models)}>全选 ({models.length})</button></div></div>
+      {models.length > 0 && <button type="button" className="m-prov-sheet-all" onClick={() => add(models)}>全选 ({models.length})</button>}</div></div>
     <div className="m-prov-avail-list">{models.map(m => {
       const picked = p.models.some(item => item.id === m.id && item.enabled)
       return <div className="m-prov-avail-item" key={m.id}><Summary model={m} />
         <button type="button" aria-label={m.id} aria-pressed={picked} className={`m-prov-avail-toggle ${picked ? 'is-picked' : ''}`}
           onClick={() => picked ? change(p.models.map(item => item.id === m.id ? { ...item, enabled: false } : item)) : add([m])}><Icon name={picked ? 'check' : 'add'} /></button></div>
-    })}{!models.length && <div className="ai-gw-models-empty">{text ? '没有匹配的模型' : '暂无本地预设，请手动添加模型'}</div>}</div>
+    })}{!models.length && <div className="ai-gw-models-empty">{text ? '没有匹配的模型' : '暂无可用模型，请手动添加模型'}</div>}</div>
     <div className="m-prov-sheet-search"><input className="m-prov-sheet-input" placeholder="输入模型名称搜索" value={text} onChange={e => search(e.target.value)} /></div>
   </Sheet>
 }
@@ -110,7 +111,7 @@ function Details({ p, mobile, back, available, show }: { p: Provider; mobile: bo
       {tab === 1 && <div className="m-prov-models-list">{visible.map(m => <div className="tf-card m-prov-model-card is-clickable" key={m.id}>
         <div className="m-prov-model-row"><button className="provider-edit" onClick={() => edit(m)}><Summary model={m} showName /></button>
           <Action cls="m-prov-more-btn" icon="delete_outline" label="移除模型" run={() => ask(m)} /></div></div>)}
-        {!visible.length && <div className="tf-card m-prov-empty-card"><Icon name="inventory_2" /><strong>当前供应商还没有启用模型</strong><p>点下方箱子图标从可用模型中勾选，或手动添加新模型。</p></div>}
+        {!visible.length && <div className="tf-card m-prov-empty-card"><Icon name="inventory_2" /><strong>当前提供商尚未添加模型</strong><p>点击下方「添加新模型」手动添加。</p></div>}
       </div>}
       {tab === 2 && <div className="m-prov-adv-wrap"><Pairs items={p.headers} change={headers => change({ headers })} /></div>}
       {tab !== 2 && <div className="m-prov-dock-wrap"><div className="m-prov-dock">
@@ -118,7 +119,11 @@ function Details({ p, mobile, back, available, show }: { p: Provider; mobile: bo
           <button className="m-prov-dock-primary" onClick={addModel}><Icon name="add" />添加新模型</button></> : <>
           <Action cls="m-prov-dock-ico" label="测试连通性" icon="electrical_services" run={explain} />
           <Action cls="m-prov-dock-ico is-danger" label="删除供应商" icon="delete_outline" run={() => ask('provider')} />
-          <button className="m-prov-dock-primary" onClick={() => p.name.trim() && URL.canParse(p.baseUrl) ? back() : inform('请填写名称和有效的地址')}><Icon name="save" />保存</button></>}
+          <button className="m-prov-dock-primary" onClick={() => {
+            const url = p.baseUrl.trim()
+            if (p.name.trim() && /^https?:\/\//i.test(url) && URL.canParse(url)) back()
+            else inform('请填写名称和有效的地址')
+          }}><Icon name="save" />保存</button></>}
       </div></div>}
     </> : <div className="ai-gw-detail">
       <div className="ai-gw-detail-head"><div className="ai-gw-detail-id"><Brand brand={p.brand} name={p.name} /><span className="ai-gw-detail-name">{p.name}</span><span className={`status-pill ${p.enabled ? 'ok' : 'neutral'}`}>{p.enabled ? '已启用' : '已禁用'}</span></div>
@@ -135,7 +140,7 @@ function Details({ p, mobile, back, available, show }: { p: Provider; mobile: bo
             <Action cls="ai-gw-row-ico" label="编辑模型" icon="edit" run={() => edit(m)} /><Action cls="ai-gw-row-ico is-danger" label="删除模型" icon="delete" run={() => ask(m)} />
             <Switch label={`启用模型 ${m.id}`} value={m.enabled} change={() => changeModels(p.models.map(item => item === m ? { ...m, enabled: !m.enabled } : item))} /></div>
         </div>)}</div>
-        {!p.models.length && <div className="ai-gw-models-empty">当前供应商尚未添加模型，可选择预设或手动添加模型。</div>}
+        {!p.models.length && <div className="ai-gw-models-empty">当前供应商尚未添加模型，请点击「添加模型」手动添加。</div>}
       </div></div>}
     {available && <Available p={p} change={changeModels} close={() => show(false)} />}
     {editing && <Editor provider={p} initial={editing} close={() => edit(undefined)} save={m => {
@@ -164,21 +169,21 @@ export function Providers({ mobile = false, detail, open, back }: { mobile?: boo
     {mobile ? <div className={`m3-m-mgmt-shell m-prov-shell ${current ? 'has-dock' : ''}`}>
       {current ? content : <><h1 className="m-prov-hero-title">提供商</h1><div className="m-prov-search-pill"><Icon name="search" /><input value={text} onChange={e => search(e.target.value)} placeholder="搜索提供商" /></div>
         <div className="m-prov-list">{list.map(p => <div key={p.id} className={`m-prov-card ${p.enabled ? '' : 'is-disabled'} ${menu === p.id ? 'is-menu-open' : ''}`}>
-          <button className="provider-edit" onClick={() => open?.(p.id)}><span className={`m-prov-avatar is-${p.brand}`}>{p.brand === 'gemini' ? '✦' : p.brand === 'openai' ? 'G' : p.brand === 'gateway' ? 'M' : p.name[0]}</span>
+          <button className="provider-edit" onClick={() => open?.(p.id)}><span className={`m-prov-avatar is-${p.brand}`}>{p.brand === 'gemini' ? '✦' : p.brand === 'openai' ? 'G' : p.brand === 'gateway' ? 'M' : (p.name.trim()[0] || '?').toUpperCase()}</span>
             <span className="m-prov-card-main"><span className="m-prov-card-name">{p.name}</span><span className="m-prov-card-pills"><span className={`m-prov-pill ${p.enabled ? 'is-on' : 'is-off'}`}>{p.enabled ? '启用' : '禁用'}</span><span className="m-prov-pill is-cnt">{p.models.filter(m => m.enabled).length}个模型</span></span></span></button>
           <div className="m-prov-card-more-wrap" ref={menu === p.id ? ref : null}><Action cls="m-prov-card-more-btn" icon="more_vert" label={`${p.name} 更多`} run={() => show(menu ? '' : p.id)} />
             {menu === p.id && <div className="m-prov-card-menu"><button className="m-prov-card-menu-item is-danger" onClick={() => { ask(p); show('') }}><Icon name="delete_outline" />删除</button></div>}</div>
-        </div>)}{!list.length && <div className="ai-gw-models-empty">没有匹配的提供商</div>}</div></>}
-      <SessionInfo />
+        </div>)}{!providers.length ? <div className="tf-card m-prov-empty-card"><Icon name="hub" /><strong>还没有任何提供商</strong><p>点击右上角「+」或下方按钮添加模型提供商。</p><button type="button" className="m-prov-dock-primary" onClick={() => add(true)}><Icon name="add" />添加提供商</button></div> : !list.length && <div className="ai-gw-models-empty">没有匹配的提供商</div>}</div></>}
     </div> : <section className="m3-settings-card ai-gw-bigcard" aria-label="模型供应商">
       <div className="m3-settings-section-head ai-gw-card-head"><div className="m3-settings-section-heading"><h2 className="m3-settings-section-title">模型供应商</h2></div>
         <div className="ai-gw-head-acts">{current && <Action cls="ai-gw-icon-btn" icon="sync" label="查看可用模型" run={() => setAvailable(true)} />}
           <button type="button" className="m3-tool-btn primary" onClick={() => add(true)}><Icon name="add" />添加供应商</button></div></div>
-      <div className="ai-gw-split"><aside className="ai-gw-sidebar" aria-label="供应商列表">{[true, false].map(preset => <div key={String(preset)} className="ai-gw-group">
-        <div className="ai-gw-group-label">{preset ? '预设供应商' : '自定义供应商'}</div>
-        {providers.filter(p => !!p.preset === preset).map(p => <button type="button" key={p.id} className={`ai-gw-nav-item ${current === p ? 'active' : ''}`} onClick={() => select(p.id)}>
+      <div className="ai-gw-split"><aside className="ai-gw-sidebar" aria-label="供应商列表"><div className="ai-gw-group">
+        <div className="ai-gw-group-label">供应商列表</div>
+        {providers.map(p => <button type="button" key={p.id} className={`ai-gw-nav-item ${current === p ? 'active' : ''}`} onClick={() => select(p.id)}>
           <Brand brand={p.brand} name={p.name} /><span className="ai-gw-nav-name">{p.name}</span><span className={`ai-gw-status-dot ${!p.enabled ? 'is-off' : p.models.some(m => m.enabled) ? 'is-ok' : 'is-warn'}`} /></button>)}
-      </div>)}</aside>{content || <div className="ai-gw-models-empty">请先添加一个模型供应商</div>}</div><SessionInfo />
+        {!providers.length && <div className="ai-gw-group-empty">还没有任何提供商</div>}
+      </div></aside>{content || <div className="ai-gw-detail"><div className="ai-gw-models-empty">还没有任何提供商，点击右上角「添加供应商」开始添加。</div></div>}</div>
     </section>}
     {adding && <AddProvider close={() => add(false)} open={open || select} />}
     {deleting && <Confirm title="删除供应商" confirm="确认删除" onClose={() => ask(undefined)} onConfirm={async () => { remove(deleting.id); ask(undefined) }}>确定删除「{deleting.name}」？</Confirm>}

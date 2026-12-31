@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Icon } from '../../components/md'
 import { efforts, policies, roles, type Provider } from './catalog'
 import { useModels } from './ModelContext'
-import { Brand, SessionInfo, Sheet, Summary, Switch, useDismiss } from './Parts'
+import { Brand, Sheet, Summary, Switch, useDismiss } from './Parts'
 
 function enabled(providers: Provider[]) {
   return providers.filter(p => p.enabled).map(p => ({ ...p, models: p.models.filter(m => m.enabled) })).filter(p => p.models.length)
@@ -34,17 +34,20 @@ function RoleRow({ index, choices }: { index: number; choices: Provider[] }) {
     <div className="ai-role-controls">
       <div className={`ai-role-dropdown is-model ${model ? 'open' : ''}`}>
         <button type="button" className="ai-role-picker-trigger" aria-expanded={model} aria-label={`${role.title} 使用模型`} onClick={() => trigger('model')}>
-          <span className="ai-role-trigger-text mono">{selected ? `${selected.name} / ${route.model}` : choices.length ? '选择模型' : '暂无已启用模型'}</span>
+          <span className="ai-role-trigger-text mono">{selected ? `${selected.name} / ${route.model}` : choices.length ? '未选择模型' : '暂无可用模型'}</span>
           <md-icon className="ai-role-trigger-chevron">{model ? 'expand_less' : 'expand_more'}</md-icon>
         </button>
         {model && <div className="ai-cascade-pop">
           <div className="ai-cascade-prov-pane">
-            {!choices.length && <div className="ai-cascade-empty">暂无已启用供应商</div>}
+            {!choices.length && <div className="ai-cascade-empty">暂无可用模型，请先添加提供商并启用模型</div>}
             {choices.map(p => <button key={p.id} type="button" className={`ai-cascade-prov-opt ${p === active ? 'active' : ''} ${p === selected ? 'is-current' : ''}`}
               onMouseEnter={() => focus(p.id)} onFocus={() => focus(p.id)} onClick={() => focus(p.id)}>
               <span className="ai-cascade-prov-left"><md-icon className="ai-casc-arrow">chevron_left</md-icon><span className="ai-cascade-prov-name">{p.name}</span><span className="ai-cascade-prov-tag">{p.brand === 'local' ? '本地' : 'API'}</span></span>
               <span className="ai-cascade-prov-right">{p === selected && <md-icon className="ai-casc-check">check</md-icon>}</span>
             </button>)}
+            {selected && <button type="button" className="ai-cascade-prov-opt" onClick={() => { assign(index, { provider: '', model: '' }); set('') }}>
+              <span className="ai-cascade-prov-left"><Icon name="close" /><span className="ai-cascade-prov-name">清除选择</span></span>
+            </button>}
           </div>
           {active && <div className="ai-cascade-sub is-active" role="listbox" aria-label={`${active.name} 模型列表`}>
             {active.models.map(m => {
@@ -84,7 +87,6 @@ export function Routing({ manage }: { manage: () => void }) {
     <div className="ai-role-section-label">内置任务分工 <span className="mono">{roles.length} 项</span></div>
     <div className="ai-role-list">{roles.map((r, index) => <RoleRow key={r.title} index={index} choices={choices} />)}</div>
     <div className="ai-routing-safety-block"><div className="ai-role-section-label">凭据整理安全策略</div><Privacy mobile={false} /></div>
-    <SessionInfo />
   </section>
 }
 
@@ -93,11 +95,12 @@ function Picker({ index, close }: { index: number; close: () => void }) {
   const [filter, select] = useState('')
   const [text, search] = useState('')
   const groups = enabled(providers)
+  const hasSelection = !!(routes[index].provider && routes[index].model)
   const matches = groups.filter(p => !filter || p.id === filter).map(p => ({ ...p, models: p.models.filter(m => `${m.id} ${p.name}`.toLowerCase().includes(text.trim().toLowerCase())) })).filter(p => p.models.length)
   return <Sheet title="选择模型" close={close} cls="m-mpicker-sheet">
     <div className="m-mpicker-search"><Icon name="search" /><input value={text} onChange={e => search(e.target.value)} placeholder="输入模型名称搜索" /></div>
     <div className="m-mpicker-scroll">
-      {!matches.length && <div className="ai-gw-models-empty">没有匹配的模型</div>}
+      {!matches.length && <div className="ai-gw-models-empty">{!groups.length ? '暂无可用模型，请先添加提供商并启用模型' : '没有匹配的模型'}</div>}
       {matches.map(p => <div key={p.id} className="m-mpicker-group">
         <div className="m-mpicker-group-head"><Icon name="expand_more" /><span>{p.name}</span></div>
         <div className="m-mpicker-cards">{p.models.map(m => {
@@ -107,8 +110,11 @@ function Picker({ index, close }: { index: number; close: () => void }) {
         })}</div>
       </div>)}
     </div>
-    <div className="m-mpicker-prov-bar"><button className={`m-mpicker-prov-btn ${filter ? '' : 'active'}`} onClick={() => select('')}>全部</button>
-      {groups.map(p => <button key={p.id} className={`m-mpicker-prov-btn ${filter === p.id ? 'active' : ''}`} onClick={() => select(p.id)}><span className="m-mpicker-prov-dot">{p.name[0]}</span>{p.name}</button>)}</div>
+    {(groups.length > 0 || hasSelection) && <div className="m-mpicker-prov-bar">
+      {hasSelection && <button type="button" className="m-mpicker-prov-btn" onClick={() => { assign(index, { provider: '', model: '' }); close() }}>清除选择</button>}
+      {groups.length > 0 && <button className={`m-mpicker-prov-btn ${filter ? '' : 'active'}`} onClick={() => select('')}>全部</button>}
+      {groups.map(p => <button key={p.id} className={`m-mpicker-prov-btn ${filter === p.id ? 'active' : ''}`} onClick={() => select(p.id)}><span className="m-mpicker-prov-dot">{p.name[0]}</span>{p.name}</button>)}
+    </div>}
   </Sheet>
 }
 function Budget({ index, close }: { index: number; close: () => void }) {
@@ -139,11 +145,11 @@ export function MobileRouting() {
         <div className="m-model-role-card"><div className="m-model-role-head"><span className={`m-model-role-ico ${role.tone}`}><Icon name={role.icon} /></span>
           <div className="m-model-role-meta"><div className="m-model-role-title">{i === 2 ? '快速模型' : role.title}</div><div className="m-model-role-desc">{role.desc}</div></div></div>
           <button className="m-model-pill-trigger" onClick={() => pick(i)}><span className="m-model-pill-left">
-            {model ? <Brand brand={model.brand} name={model.id} /> : <Icon name="auto_awesome" />}<span className="m-model-pill-name mono">{model?.id || '选择模型'}</span>
+            {model ? <Brand brand={model.brand} name={model.id} /> : <Icon name="auto_awesome" />}<span className="m-model-pill-name mono">{model?.id || '未选择模型'}</span>
           </span><md-icon className="m-model-pill-chevron">expand_more</md-icon></button></div>
         <button className="m-model-seg-row" onClick={() => set(i)}><span className="m-model-seg-label">思考预算</span><span className="m-model-effort-pill"><Icon name="lightbulb" /><span>{efforts[route.effort]}</span></span></button>
       </div>
-    })}<Privacy mobile /><SessionInfo /></div>
+    })}<Privacy mobile /></div>
     {picker !== undefined && <Picker index={picker} close={() => pick(undefined)} />}
     {budget !== undefined && <Budget index={budget} close={() => set(undefined)} />}
   </div>

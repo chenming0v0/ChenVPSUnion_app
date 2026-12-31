@@ -18,7 +18,6 @@ export interface Model {
 export interface Provider extends Override {
   id: string
   brand: string
-  preset?: boolean
   models: Model[]
   available: Model[]
   headers: Pair[]
@@ -47,29 +46,34 @@ export const policies = [
 ]
 let nextId = 0
 export function newProvider(): Provider {
-  return { id: `custom-${++nextId}`, name: '', baseUrl: '', key: '', format: formats[1][0], brand: 'custom',
+  return { id: `custom-${Date.now()}-${++nextId}`, name: '', baseUrl: '', key: '', format: formats[1][0], brand: 'custom',
     enabled: true, headers: [], models: [], available: [] }
 }
 export function newModel(brand: string, id = '', ctx = '', caps: string[] = []): Model {
   return { id, ctx, brand, caps, enabled: true }
 }
-const full = ['vision', 'tools', 'reasoning']
-const flash = newModel('deepseek', 'deepseek-v4.1-flash', '1M', full)
-const mini = newModel('openai', 'gpt-5.4-mini', '1M', ['vision', 'tools'])
-const gemini = newModel('gemini', 'gemini-2.5-flash', '1M', full)
-// 本地预设目录只提供可编辑的配置模板，启用状态不表示已连接服务。
-function preset(brand: string, name: string, baseUrl: string, format: number, available: Model[], count: number): Provider {
-  return { ...newProvider(), id: brand, brand, name, baseUrl, format: formats[format][0], preset: true,
-    enabled: count > 0, available, models: available.slice(0, count) }
-}
 export function defaults() {
-  const providers = [
-    preset('deepseek', 'DeepSeek', 'https://api.deepseek.com/v1', 1, [newModel('deepseek', 'deepseek-chat', '128K', ['tools']), newModel('deepseek', 'deepseek-reasoner', '128K', ['reasoning']), flash], 2),
-    preset('local', '本地小模型 (Ollama)', 'http://127.0.0.1:11434/v1', 1, [newModel('local', 'qwen2.5:7b-instruct', '32K', ['tools']), newModel('local', 'qwen2.5:3b-instruct', '32K'), newModel('deepseek', 'deepseek-r1:8b', '64K', ['reasoning'])], 2),
-    preset('openai', 'OpenAI', 'https://api.openai.com/v1', 2, [mini, newModel('openai', 'gpt-5.4', '1M', full)], 0),
-    preset('gemini', 'Gemini', 'https://generativelanguage.googleapis.com/v1beta', 4, [gemini, newModel('gemini', 'gemini-2.5-pro', '1M', full)], 0),
-    { ...preset('gateway', 'magpie 网关', 'http://127.0.0.1:3425', 0, [newModel('anthropic', 'claude-opus-4.6', '512K', full), flash, mini, { ...gemini, enabled: false }, newModel('anthropic', 'claude-sonnet-4.6', '512K', full), newModel('local', 'glm-5.3-flash', '1M', ['vision'])], 4), preset: false, cache: true, balance: true },
+  const deepseekModels: Model[] = [
+    newModel('deepseek', 'deepseek-flash', '1M', ['vision', 'tools', 'reasoning']),
+    newModel('deepseek', 'deepseek-v4-pro', '1M', ['tools', 'reasoning']),
   ]
-  const routes = [1, 4, 0].map((i, index) => ({ provider: providers[i].id, model: providers[i].models[0].id, effort: [1, 3, 0][index] }))
-  return { providers, routes, privacy: policies.map(() => true) }
+  const providers: Provider[] = [
+    {
+      id: 'deepseek',
+      brand: 'deepseek',
+      name: 'DeepSeek',
+      baseUrl: 'https://api.deepseek.com/v1',
+      key: '',
+      format: formats[1][0],
+      enabled: false,
+      headers: [],
+      models: deepseekModels.map(m => ({ ...m, caps: [...m.caps] })),
+      available: deepseekModels.map(m => ({ ...m, caps: [...m.caps] })),
+    },
+  ]
+  return {
+    providers,
+    routes: roles.map(() => ({ provider: '', model: '', effort: 0 })),
+    privacy: policies.map(() => true),
+  }
 }

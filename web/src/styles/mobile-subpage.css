@@ -27,8 +27,7 @@
     animation: mSubCardRipple 0.56s linear both;
     will-change: transform, opacity;
   }
-  .m-search-wrap.subpage-entering:not(.prov-transition) + .m-scroller .m3-m-mgmt-shell > .m-prov-list,
-  .m-search-wrap.subpage-entering:not(.prov-transition) + .m-scroller .m3-m-mgmt-shell > .model-session {
+  .m-search-wrap.subpage-entering:not(.prov-transition) + .m-scroller .m3-m-mgmt-shell > .m-prov-list {
     animation: none;
   }
   .m-search-wrap.subpage-entering:not(.prov-transition) + .m-scroller .m3-m-mgmt-shell > :nth-child(2) { animation-delay: 0.04s; }

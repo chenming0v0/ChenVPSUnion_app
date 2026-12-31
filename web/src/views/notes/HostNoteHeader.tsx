@@ -17,8 +17,8 @@ export function HostNoteHeader({ name, count, desktop, create }: Props) {
   const [open, show] = useState(false)
   const role = routes[0]
   const usable = providers.filter(p => p.enabled && p.models.some(m => m.enabled))
-  const provider = usable.find(p => p.id === role.provider) ?? usable[0]
-  const model = provider?.models.find(m => m.id === role.model && m.enabled) ?? provider?.models.find(m => m.enabled)
+  const provider = role.provider ? usable.find(p => p.id === role.provider) : undefined
+  const model = role.model ? provider?.models.find(m => m.id === role.model && m.enabled) : undefined
   const settings = () => desktop ? navigate('settings', { settingsTab: 'ai-routing' }) : navigate('models')
   const assignment = (
     <span>整理分工：<strong>{provider?.name || '未选择提供商'}</strong> · <code className="mono">{model?.id || '未选择模型'}</code></span>

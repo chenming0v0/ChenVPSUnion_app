@@ -10,15 +10,25 @@ import './layout.css'
 // 配置跟随当前账号的 Shell 卸载，密钥与请求参数不写入持久化存储。
 function useConfiguration() {
   const [config, set] = useState(defaults)
-  const [selected, select] = useState('gateway')
+  const [selected, select] = useState('')
   const [adding, add] = useState(false)
   function save(provider: Provider) {
-    set(prev => ({ ...prev, providers: prev.providers.some(p => p.id === provider.id)
-      ? prev.providers.map(p => p.id === provider.id ? provider : p) : [...prev.providers, provider] }))
+    set(prev => ({
+      ...prev,
+      providers: prev.providers.some(p => p.id === provider.id)
+        ? prev.providers.map(p => p.id === provider.id ? provider : p)
+        : [...prev.providers, provider],
+      routes: prev.routes.map(r => r.provider === provider.id && !provider.models.some(m => m.id === r.model)
+        ? { ...r, provider: '', model: '' } : r),
+    }))
   }
   function remove(id: string) {
-    set(prev => ({ ...prev, providers: prev.providers.filter(p => p.id !== id) }))
-    select('')
+    set(prev => ({
+      ...prev,
+      providers: prev.providers.filter(p => p.id !== id),
+      routes: prev.routes.map(r => r.provider === id ? { ...r, provider: '', model: '' } : r),
+    }))
+    select(current => current === id ? '' : current)
   }
   function assign(index: number, values: Partial<typeof config.routes[number]>) {
     set(prev => ({ ...prev, routes: prev.routes.map((r, i) => i === index ? { ...r, ...values } : r) }))

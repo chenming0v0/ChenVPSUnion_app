@@ -5,7 +5,7 @@ import type { Model } from './catalog'
 
 const icons: Record<string, string> = { anthropic: 'flare', deepseek: 'water', openai: 'hub', gemini: 'auto_awesome', local: 'memory', gateway: 'deployed_code' }
 export function Brand({ brand, name }: { brand: string; name: string }) {
-  return <span className={`ai-brand-ico is-${brand}`}>{icons[brand] ? <Icon name={icons[brand]} /> : name[0]}</span>
+  return <span className={`ai-brand-ico is-${brand}`}>{icons[brand] ? <Icon name={icons[brand]} /> : (name.trim()[0] || '?')}</span>
 }
 export function Summary({ model, showName }: { model: Model; showName?: boolean }) {
   const has = (cap: string) => model.caps.includes(cap)
@@ -75,7 +75,4 @@ export function useDismiss(open: boolean, close: () => void) {
     }
   }, [open, close])
   return ref
-}
-export function SessionInfo() {
-  return <p className="model-session">本页使用可编辑的本地预设。配置仅在本次登录的当前页面有效，刷新后重置。尚未接入模型服务。</p>
 }
