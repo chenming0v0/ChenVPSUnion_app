@@ -609,7 +609,7 @@ test('同一会话内跨端切换模型、预算与提供商设置', async ({ si
   await expect(page.locator('.ai-gw-model-row')).toHaveCount(2)
   await expect(page.locator('.ai-gw-models-list')).toContainText('deepseek-flash')
   await expect(page.locator('.ai-gw-models-list')).toContainText('deepseek-v4-pro')
-  await page.locator('md-switch[aria-label="启用或禁用此供应商"]').click()
+  await page.getByRole('switch', { name: '启用或禁用此供应商' }).click()
   await expect(page.locator('.ai-gw-detail-id .status-pill')).toHaveText('已启用')
   await page.getByRole('tab', { name: '模型分工' }).click()
   await expect(button(page, '备忘与凭据整理 使用模型')).toContainText('未选择模型')
